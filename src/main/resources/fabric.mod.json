@@ -1,37 +1,28 @@
 {
   "schemaVersion": 1,
-  "id": "kivotosrailway-mod",
+  "id": "kivotosrailway",
   "version": "${version}",
-  "name": "Kivotosrailway Mod",
-  "description": "This is an example description! Tell everyone what your mod is about!",
+  "name": "KivotosRailway Mod",
+  "description": "KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（",
   "authors": [
-    "Me!"
+    "NiuBoss123",
+    "IF-chan"
   ],
   "contact": {
-    "homepage": "https://fabricmc.net/",
-    "sources": "https://github.com/FabricMC/fabric-example-mod"
+    "homepage": "https://www.kivotosrailway.com/",
+    "sources": "https://github.com/KivotosRailway/KR-Mod"
   },
-  "icon": "assets/kivotosrailway-mod/icon.png",
+  "icon": "assets/kivotosrailway/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.kivotosrailway.KivotosrailwayMod"
-    ],
-    "client": [
-      "com.kivotosrailway.client.KivotosrailwayModClient"
+      "com.kivotosrailway.KivotosRailwayMod"
     ]
   },
-  "mixins": [
-    "kivotosrailway-mod.mixins.json",
-    {
-      "config": "kivotosrailway-mod.client.mixins.json",
-      "environment": "client"
-    }
-  ],
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": "~1.20.1",
-    "java": ">=17",
+    "java": ">=21",
     "fabric-api": "*"
   }
 }
