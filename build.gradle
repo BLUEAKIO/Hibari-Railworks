@@ -61,13 +61,17 @@ java {
 }
 
 jar {
-	archiveBaseName = "KivotosRailway_Mod"
 	def projectName = project.name
 	inputs.property "projectName", projectName
 
 	from("LICENSE") {
 		rename { "${it}_$projectName"}
 	}
+}
+
+tasks.named("remapJar") {
+	// This is the distributable Fabric mod jar uploaded by the release workflow.
+	archiveBaseName = "KivotosRailway-Mod-${project.minecraft_version}"
 }
 
 // configure the maven publication

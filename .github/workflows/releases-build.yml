@@ -21,20 +21,31 @@ jobs:
       - name: setup jdk
         uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'microsoft'
 
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: resolve mod version from release tag
+        id: version
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          MOD_VERSION="${RELEASE_TAG#v}"
+          if [[ -z "$MOD_VERSION" ]]; then
+            echo "The release tag must contain a mod version, for example v1.2.3." >&2
+            exit 1
+          fi
+          echo "mod_version=$MOD_VERSION" >> "$GITHUB_OUTPUT"
+
       - name: build
-        run: ./gradlew build
+        run: ./gradlew build -Pmod_version="${{ steps.version.outputs.mod_version }}"
 
       - name: Upload Release Artifacts
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            build/libs/*[!sources].jar
-            build/libs/*[!dev].jar
+          files: build/libs/KivotosRailway-Mod-1.20.1-${{ steps.version.outputs.mod_version }}.jar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
