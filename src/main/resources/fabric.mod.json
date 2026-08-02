@@ -10,7 +10,7 @@
   ],
   "contact": {
     "homepage": "https://www.kivotosrailway.com/",
-    "sources": "https://github.com/KivotosRailway/KR-Mod"
+    "sources": "https://github.com/KivotosRailway/KR-Mod-Main"
   },
   "icon": "assets/kivotosrailway/icon.png",
   "environment": "*",
