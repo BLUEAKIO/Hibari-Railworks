@@ -10,5 +10,6 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 
 ## 鸣谢
 - GitHub Copilot：没他这个模组应该是写不出来的（
+- ChatGPT Codex：同上
 - Google Gemini：同上
 - 以及所有提供过帮助的朋友们：不管是技术上的还是精神上的，感谢你们的支持和鼓励！
