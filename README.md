@@ -22,7 +22,18 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 - 全高屏蔽门：`kr_main_psd_door`、`kr_main_psd_glass`、`kr_main_psd_glass_end`。
 - 半高屏蔽门：`kr_main_apg_door`、`kr_main_apg_glass`、`kr_main_apg_glass_end`。
 
-全高门为三格结构，半高门为两格结构。门扇、半高玻璃的动态内容均使用 KR 自有方块实体类型；屏蔽门贴图和模型位于 `assets/kivotosrailway/.../railway/platform-door`。
+全高门为三格结构，半高门为两格结构。完整全高门放置时会自动生成对应的上盖板；可单独放置的上盖板仅使用按用途拆分的物品 ID。独立上盖板在下方普通方块被放置或拆除时会保留。门扇、全高上盖板和半高玻璃的动态内容均使用 KR 自有方块实体类型；上盖板沿用 YMTR 的站名、方向箭头、路线图和线路色带显示逻辑。屏蔽门贴图和模型位于 `assets/kivotosrailway/.../railway/platform-door`。
+
+独立全高部件：
+
+- `kr_main_psd_top_door`：固定为门上盖板状态，显示门对应的站名或方向箭头。
+- `kr_main_psd_top_glass`：固定为玻璃上盖板状态，显示路线图或方向箭头。
+- `kr_main_psd_top_glass_end`：固定为端部隔断上盖板状态，不显示站名或路线图。
+- `kr_main_psd_door_only`：仅放置双门门体，不生成上盖板。
+- `kr_main_psd_glass_only`：仅放置玻璃隔断，不生成上盖板。
+- `kr_main_psd_glass_end_only`：仅放置端部隔断，不生成上盖板。
+
+每个独立部件都有自己的方块 ID，因此方块名称会正确区分“有盖板”“无盖板”和“盖板本体”。这些独立上盖板与两格门体、玻璃隔断可以上下叠放，但不形成拆除关联：拆除任一上盖板不会拆除下方结构。
 
 ## 普通方块注册
 

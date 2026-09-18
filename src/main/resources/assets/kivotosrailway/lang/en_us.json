@@ -1,8 +1,8 @@
 {
   "itemGroup.kivotosrailway.kr_minecraft_railway_facilities": "KR Minecraft | Railway Facilities",
-  "block.kivotosrailway.kr_main_psd_door": "KR Main Platform Screen Door",
-  "block.kivotosrailway.kr_main_psd_glass": "KR Main Platform Screen Door Glass",
-  "block.kivotosrailway.kr_main_psd_glass_end": "KR Main Platform Screen Door End",
+  "block.kivotosrailway.kr_main_psd_door": "KR Main Platform Screen Door (With Top Cover)",
+  "block.kivotosrailway.kr_main_psd_glass": "KR Main Platform Screen Door Glass (With Top Cover)",
+  "block.kivotosrailway.kr_main_psd_glass_end": "KR Main Platform Screen Door End (With Top Cover)",
   "item.kivotosrailway.kr_main_psd_door": "KR Main Platform Screen Door",
   "item.kivotosrailway.kr_main_psd_glass": "KR Main Platform Screen Door Glass",
   "item.kivotosrailway.kr_main_psd_glass_end": "KR Main Platform Screen Door End",
