@@ -3,5 +3,20 @@
   "block.kivotosrailway.rail_concrete_block": "鐵路混凝土",
   "block.kivotosrailway.rail_concrete_slab": "鐵路混凝土台階",
   "block.kivotosrailway.rail_concrete_stairs": "軌道混凝土樓梯",
-  "block.kivotosrailway.rail_concrete_vertical_slab": "垂直軌道混凝土階梯"
+  "block.kivotosrailway.rail_concrete_vertical_slab": "垂直軌道混凝土階梯",
+  "block.kivotosrailway.rail_concrete_quarter_piece": "橫條軌道混凝土",
+  "block.kivotosrailway.rail_concrete_vertical_quarter_piece": "垂直條軌道混凝土",
+  "itemGroup.kivotosrailway.kr_minecraft_railway_facilities": "KR Minecraft | 鐵道設施",
+  "block.kivotosrailway.kr_main_psd_door": "KR 預設全高屏蔽門",
+  "block.kivotosrailway.kr_main_psd_glass": "KR 預設全高屏蔽門玻璃隔間",
+  "block.kivotosrailway.kr_main_psd_glass_end": "KR 預設全高屏蔽門端隔板",
+  "item.kivotosrailway.kr_main_psd_door": "KR 預設全高屏蔽門",
+  "item.kivotosrailway.kr_main_psd_glass": "KR 預設全高屏蔽門玻璃隔間",
+  "item.kivotosrailway.kr_main_psd_glass_end": "KR 預設全高屏蔽門端隔接",
+  "block.kivotosrailway.kr_main_apg_door": "KR 預設半高屏蔽門",
+  "block.kivotosrailway.kr_main_apg_glass": "KR 預設半高屏蔽門玻璃隔間",
+  "block.kivotosrailway.kr_main_apg_glass_end": "KR 預設半高屏蔽門端隔板",
+  "item.kivotosrailway.kr_main_apg_door": "KR 預設半高屏蔽門",
+  "item.kivotosrailway.kr_main_apg_glass": "KR 預設半高屏蔽門玻璃隔間",
+  "item.kivotosrailway.kr_main_apg_glass_end": "KR 預設半高屏蔽門端隔斷"
 }

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,half=bottom": {
+      "model": "kivotosrailway:block/building/rail_concrete_quarter_piece"
+    },
+    "facing=north,half=top": {
+      "model": "kivotosrailway:block/building/rail_concrete_quarter_piece_top"
+    },
+    "facing=south,half=bottom": {
+      "model": "kivotosrailway:block/building/rail_concrete_quarter_piece",
+      "y": 180
+    },
+    "facing=south,half=top": {
+      "model": "kivotosrailway:block/building/rail_concrete_quarter_piece_top",
+      "y": 180
+    },
+    "facing=west,half=bottom": {
+      "model": "kivotosrailway:block/building/rail_concrete_quarter_piece",
+      "y": 270
+    },
+    "facing=west,half=top": {
+      "model": "kivotosrailway:block/building/rail_concrete_quarter_piece_top",
+      "y": 270
+    },
+    "facing=east,half=bottom": {
+      "model": "kivotosrailway:block/building/rail_concrete_quarter_piece",
+      "y": 90
+    },
+    "facing=east,half=top": {
+      "model": "kivotosrailway:block/building/rail_concrete_quarter_piece_top",
+      "y": 90
+    }
+  }
+}

@@ -24,7 +24,7 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 
 ## 普通方块注册
 
-`KivotosRailwayBlocks.java` 负责图标、线路和建筑方块。完整的线路四件套通过 `registerLineSet` 注册，固定顺序为方块、楼梯、台阶、竖直台阶；隧道混凝土四件套通过 `registerRailConcreteSet` 注册。创造模式物品顺序取决于这些方法调用的顺序。
+`KivotosRailwayBlocks.java` 负责图标、线路和建筑方块。完整线路方块通过 `registerLineSet` 注册，顺序为方块、楼梯、台阶、竖直台阶、横条和竖条；隧道混凝土使用相同顺序。横条为半高、半深的四分之一方块，竖条为位于方块四角之一的竖直四分之一方块。创造模式物品顺序取决于这些方法调用的顺序。
 
 ## 借物表
 - 隧道混凝土：贴图借用了 [Metropolis](https://github.com/DoveCotMC/Metropolis)

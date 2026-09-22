@@ -21,5 +21,5 @@
 ## 图标、线路与建筑方块
 
 - `KivotosRailwayBlocks.java` 仅负责 `kr_minecraft_line_color` 和 `kr_minecraft_building_blocks` 的普通方块。
-- 完整线路四件套使用 `registerLineSet`；登记顺序固定为方块、楼梯、台阶、竖直台阶。隧道混凝土使用 `registerRailConcreteSet`。
+- 完整线路六件套使用 `registerLineSet`；原有登记顺序固定为方块、楼梯、台阶、竖直台阶，随后追加横条（`quarter_piece`）和竖条（`vertical_quarter_piece`）。隧道混凝土使用 `registerRailConcreteSet` 并保持相同顺序。
 - 创造模式物品顺序由静态初始化中的注册调用顺序决定；重构时不得改变调用位置或顺序，像 `line_hs_*` 这类原本拆开登记的项目必须保持原位置。

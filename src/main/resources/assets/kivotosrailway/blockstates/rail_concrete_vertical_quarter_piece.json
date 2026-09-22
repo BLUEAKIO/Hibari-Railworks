@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "corner=south_east": {
+      "model": "kivotosrailway:block/building/rail_concrete_vertical_quarter_piece"
+    },
+    "corner=south_west": {
+      "model": "kivotosrailway:block/building/rail_concrete_vertical_quarter_piece",
+      "y": 90
+    },
+    "corner=north_west": {
+      "model": "kivotosrailway:block/building/rail_concrete_vertical_quarter_piece",
+      "y": 180
+    },
+    "corner=north_east": {
+      "model": "kivotosrailway:block/building/rail_concrete_vertical_quarter_piece",
+      "y": 270
+    }
+  }
+}

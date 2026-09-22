@@ -16,5 +16,7 @@
   "block.kivotosrailway.rail_concrete_block": "Rail Concrete",
   "block.kivotosrailway.rail_concrete_slab": "Rail Concrete Slab",
   "block.kivotosrailway.rail_concrete_stairs": "Rail Concrete Stairs",
-  "block.kivotosrailway.rail_concrete_vertical_slab": "Vertical Rail Concrete Slab"
+  "block.kivotosrailway.rail_concrete_vertical_slab": "Vertical Rail Concrete Slab",
+  "block.kivotosrailway.rail_concrete_quarter_piece": "Rail Concrete Quarter Piece",
+  "block.kivotosrailway.rail_concrete_vertical_quarter_piece": "Vertical Rail Concrete Quarter Piece"
 }
