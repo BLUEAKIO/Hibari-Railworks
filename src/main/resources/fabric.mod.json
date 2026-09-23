@@ -13,7 +13,6 @@
     "sources": "https://github.com/KivotosRailway/KR-Mod-Main"
   },
   "icon": "assets/kivotosrailway/icon.png",
-  "environment": "*",
   "entrypoints": {
     "main": [
       "com.kivotosrailway.KivotosRailwayMod"
