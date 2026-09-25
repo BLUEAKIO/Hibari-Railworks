@@ -1,5 +1,5 @@
 {
   "variants": {
-    "": { "model": "kivotosrailway:block/railway/platform-door/kr_main_empty" }
+    "": { "model": "kivotosrailway:block/railway/main-platform-door/kr_main_empty" }
   }
 }
