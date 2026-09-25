@@ -7,6 +7,10 @@
 - 本项目引用的 YMTR 代码以 [KivotosRailway/Yomis-Minecraft-Transit-Railway](https://github.com/KivotosRailway/Yomis-Minecraft-Transit-Railway) 为准。
 - 涉及 YMTR API、方块行为、实体类型、渲染器或放置逻辑时，必须优先查阅上述仓库的对应源码，不得仅凭记忆或其他分支推断。
 
+## Java 与构建
+
+- 本项目的编译与运行环境统一使用 Java 17；构建脚本、模组元数据和开发文档中的 Java 版本必须保持一致，未经明确要求不得提高最低 Java 版本。
+
 ## 创造模式标签页
 
 - 所有创造模式标签页只能在 `src/main/java/com/kivotosrailway/KivotosRailwayCreativeTabs.java` 注册。

@@ -18,5 +18,8 @@
   "block.kivotosrailway.kr_main_apg_glass_end": "KR 默认半高屏蔽门端部隔断",
   "item.kivotosrailway.kr_main_apg_door": "KR 默认半高屏蔽门",
   "item.kivotosrailway.kr_main_apg_glass": "KR 默认半高屏蔽门玻璃隔断",
-  "item.kivotosrailway.kr_main_apg_glass_end": "KR 默认半高屏蔽门端部隔断"
+  "item.kivotosrailway.kr_main_apg_glass_end": "KR 默认半高屏蔽门端部隔断",
+  "block.kivotosrailway.kr_main_psd_glass_color_strip": "KR 默认全高屏蔽门线路色带玻璃隔断",
+  "block.kivotosrailway.kr_main_psd_glass_color_strip_top": "KR 默认全高屏蔽门线路色带玻璃隔断上盖板",
+  "item.kivotosrailway.kr_main_psd_glass_color_strip": "KR 默认全高屏蔽门线路色带玻璃隔断"
 }
