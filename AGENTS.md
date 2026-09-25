@@ -2,6 +2,11 @@
 
 这些规则适用于项目中的人工开发者和自动化编码代理。
 
+## YMTR 源码基准
+
+- 本项目引用的 YMTR 代码以 [KivotosRailway/Yomis-Minecraft-Transit-Railway](https://github.com/KivotosRailway/Yomis-Minecraft-Transit-Railway) 为准。
+- 涉及 YMTR API、方块行为、实体类型、渲染器或放置逻辑时，必须优先查阅上述仓库的对应源码，不得仅凭记忆或其他分支推断。
+
 ## 创造模式标签页
 
 - 所有创造模式标签页只能在 `src/main/java/com/kivotosrailway/KivotosRailwayCreativeTabs.java` 注册。
