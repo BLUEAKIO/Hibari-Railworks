@@ -1,20 +1,20 @@
 {
   "multipart": [
-    { "when": { "facing": "west", "side": "left|single" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_left_edge" } },
-    { "when": { "facing": "north", "side": "left|single" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_left_edge", "y": 90 } },
-    { "when": { "facing": "east", "side": "left|single" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_left_edge", "y": 180 } },
-    { "when": { "facing": "south", "side": "left|single" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_left_edge", "y": 270 } },
-    { "when": { "facing": "west", "side": "right|single" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_right_edge" } },
-    { "when": { "facing": "north", "side": "right|single" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_right_edge", "y": 90 } },
-    { "when": { "facing": "east", "side": "right|single" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_right_edge", "y": 180 } },
-    { "when": { "facing": "south", "side": "right|single" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_right_edge", "y": 270 } },
-    { "when": { "facing": "west", "side": "left|middle" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_right" } },
-    { "when": { "facing": "north", "side": "left|middle" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_right", "y": 90 } },
-    { "when": { "facing": "east", "side": "left|middle" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_right", "y": 180 } },
-    { "when": { "facing": "south", "side": "left|middle" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_right", "y": 270 } },
-    { "when": { "facing": "west", "side": "right|middle" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_left" } },
-    { "when": { "facing": "north", "side": "right|middle" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_left", "y": 90 } },
-    { "when": { "facing": "east", "side": "right|middle" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_left", "y": 180 } },
-    { "when": { "facing": "south", "side": "right|middle" }, "apply": { "model": "kivotosrailway:block/railway/main-platform-door/psd_top_left", "y": 270 } }
+    { "when": { "facing": "west", "side": "left|single" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left_edge" } },
+    { "when": { "facing": "north", "side": "left|single" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left_edge", "y": 90 } },
+    { "when": { "facing": "east", "side": "left|single" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left_edge", "y": 180 } },
+    { "when": { "facing": "south", "side": "left|single" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left_edge", "y": 270 } },
+    { "when": { "facing": "west", "side": "right|single" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_right_edge" } },
+    { "when": { "facing": "north", "side": "right|single" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_right_edge", "y": 90 } },
+    { "when": { "facing": "east", "side": "right|single" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_right_edge", "y": 180 } },
+    { "when": { "facing": "south", "side": "right|single" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_right_edge", "y": 270 } },
+    { "when": { "facing": "west", "side": "left|middle" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_right" } },
+    { "when": { "facing": "north", "side": "left|middle" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_right", "y": 90 } },
+    { "when": { "facing": "east", "side": "left|middle" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_right", "y": 180 } },
+    { "when": { "facing": "south", "side": "left|middle" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_right", "y": 270 } },
+    { "when": { "facing": "west", "side": "right|middle" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left" } },
+    { "when": { "facing": "north", "side": "right|middle" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left", "y": 90 } },
+    { "when": { "facing": "east", "side": "right|middle" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left", "y": 180 } },
+    { "when": { "facing": "south", "side": "right|middle" }, "apply": { "model": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left", "y": 270 } }
   ]
 }
