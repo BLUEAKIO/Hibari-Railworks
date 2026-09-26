@@ -1,5 +1,9 @@
 {
   "parent": "kivotosrailway:block/railway/platform-door/kr_main_psd_glass_end_base",
+  "textures": {
+    "cap": "kivotosrailway:block/railway/platform-door/kr_main_psd_glass_end_cap",
+    "edge": "kivotosrailway:block/railway/platform-door/kr_main_psd_glass_end_cap_edge"
+  },
   "credit": "Made with Blockbench",
   "elements": [
     {
@@ -30,16 +34,16 @@
             0,
             0,
             16,
-            16
+            15
           ],
-          "texture": "#cap"
+          "texture": "#edge"
         },
         "south": {
           "uv": [
             6,
-            8.5,
             0,
-            16
+            0,
+            15
           ],
           "texture": "#edge",
           "cullface": "south"
@@ -49,9 +53,9 @@
             16,
             0,
             0,
-            16
+            15
           ],
-          "texture": "#cap",
+          "texture": "#edge",
           "cullface": "east"
         },
         "up": {
@@ -74,7 +78,7 @@
         0
       ],
       "to": [
-        16,
+        8,
         16,
         6
       ],
@@ -94,40 +98,31 @@
             16,
             0,
             0,
-            16
+            15
           ],
           "texture": "#cap"
         },
         "west": {
           "uv": [
-            0,
-            0,
             6,
-            7.5
+            0,
+            0,
+            15
           ],
           "texture": "#edge"
         },
         "south": {
           "uv": [
+            0,
+            0,
             16,
-            0,
-            0,
-            16
+            15
           ],
           "texture": "#cap"
         },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#edge"
-        },
         "up": {
           "uv": [
-            16,
+            8,
             0,
             0,
             6
@@ -136,9 +131,79 @@
         },
         "down": {
           "uv": [
+            8,
+            0,
+            0,
+            6
+          ],
+          "texture": "#edge"
+        }
+      }
+    },
+    {
+      "name": "Main particle",
+      "from": [
+        8,
+        1,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        6
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          16,
+          -0.5,
+          0
+        ]
+      },
+      "color": 6,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ],
+          "texture": "#edge"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            0,
+            15
+          ],
+          "texture": "#edge"
+        },
+        "south": {
+          "uv": [
             16,
             0,
             0,
+            15
+          ],
+          "texture": "#edge"
+        },
+        "up": {
+          "uv": [
+            16,
+            0,
+            8,
+            6
+          ],
+          "texture": "#edge"
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            8,
             6
           ],
           "texture": "#edge"
