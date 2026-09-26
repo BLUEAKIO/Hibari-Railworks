@@ -35,6 +35,8 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 
 全高屏蔽门维持三格完整结构：普通门和普通玻璃隔断自动生成 YMTR 的 `mtr:psd_top`；端部隔断与仅显示色带的隔断使用各自的 KR 内部上盖板，以保留 YMTR 的站台关联行为并控制色带渲染。端部隔断上盖板只显示直角转折的线路色带，不显示站名和箭头；仅显示色带的隔断上盖板也不显示站名和箭头。半高屏蔽门为两格结构。上盖板不可单独拿取，也没有无盖板全高部件。屏蔽门贴图和模型保持在 `assets/kivotosrailway/.../railway/platform-door`。
 
+站台方块上的屏蔽门引导地标使用本地 `assets/kivotosrailway/textures/block/railway/platform-door/kr_main_platform_arrow.png`。KR-Mod 内置的常启用资源包 `resourcepacks/platform_door_guide` 将 YMTR 的四个共享 `mtr:block/platform_arrow_*` 模型指向该贴图；修改它会同时影响使用这些模型的 YMTR 站台方块及其 PSD/APG 门，不仅限于 KR 的屏蔽门。
+
 制作其他外观和结构时，参见[屏蔽门建模与接入指南](docs/platform-door-modeling-guide.md)。
 
 默认全高与半高门按普通门式邻接供能规则支持红石开门：门体下部、上部及上部正上方任一位置周围收到红石信号，即会以手动开门的优先级打开该门；检测范围包括上方、下方和四个水平方向。门体下部正下方一格的通电红石线，以及全高门上盖板顶面铺设的通电红石线也会被识别。双门结构的任一侧收到供电时，左右两扇会同步开关。红石失电后关闭并恢复列车系统控制；锁定的门不会被红石打开。该输入每 4 游戏刻检查一次，仅作用于 KR 默认门。
@@ -46,6 +48,7 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 ## 借物表
 
 - 隧道混凝土：贴图借用了 [Metropolis](https://github.com/DoveCotMC/Metropolis)
+- 站台方块上的屏蔽门引导地标：原始贴图来自 [YMTR](https://github.com/KivotosRailway/Yomis-Minecraft-Transit-Railway)
 
 ## 鸣谢
 
