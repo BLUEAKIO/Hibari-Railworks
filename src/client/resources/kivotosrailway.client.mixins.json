@@ -4,7 +4,8 @@
   "refmap": "client-kivotosrailway-mod-refmap.json",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "CreativeModeInventoryScreenMixin"
+    "CreativeModeInventoryScreenMixin",
+    "RenderPSDAPGDoorMixin"
   ],
   "injectors": {
     "defaultRequire": 1
