@@ -21,5 +21,11 @@
   "block.kivotosrailway.rail_concrete_stairs": "Rail Concrete Stairs",
   "block.kivotosrailway.rail_concrete_vertical_slab": "Vertical Rail Concrete Slab",
   "block.kivotosrailway.rail_concrete_quarter_piece": "Rail Concrete Quarter Piece",
-  "block.kivotosrailway.rail_concrete_vertical_quarter_piece": "Vertical Rail Concrete Quarter Piece"
+  "block.kivotosrailway.rail_concrete_vertical_quarter_piece": "Vertical Rail Concrete Quarter Piece",
+  "block.kivotosrailway.rail_concrete_vertical_stairs": "Rail Concrete Vertical Stairs",
+  "block.kivotosrailway.rail_concrete_fence": "Rail Concrete Fence",
+  "block.kivotosrailway.rail_concrete_fence_gate": "Rail Concrete Fence Gate",
+  "block.kivotosrailway.rail_concrete_wall": "Rail Concrete Wall",
+  "block.kivotosrailway.rail_concrete_button": "Rail Concrete Button",
+  "block.kivotosrailway.rail_concrete_pressure_plate": "Rail Concrete Pressure Plate"
 }

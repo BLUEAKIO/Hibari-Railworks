@@ -32,6 +32,8 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 - 隧道混凝土：贴图借用了 [Metropolis](https://github.com/DoveCotMC/Metropolis)
 
 ## 鸣谢
+- Extshape：扩展的方块的响应代码
+- Metropolis：一部分与屏蔽门有关的代码的灵感
 - GitHub Copilot：没他这个模组应该是写不出来的（
 - ChatGPT Codex：同上
 - Google Gemini：同上

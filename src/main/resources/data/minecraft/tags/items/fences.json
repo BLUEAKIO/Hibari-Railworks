@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    "kivotosrailway:line_ao_fence",
+    "kivotosrailway:line_ea_fence",
+    "kivotosrailway:line_eb_fence",
+    "kivotosrailway:line_ec_fence",
+    "kivotosrailway:line_ed_fence",
+    "kivotosrailway:line_ha_fence",
+    "kivotosrailway:line_hh_fence",
+    "kivotosrailway:line_hk_fence",
+    "kivotosrailway:line_io_fence",
+    "kivotosrailway:line_iw_fence",
+    "kivotosrailway:line_ks_fence",
+    "kivotosrailway:line_lr_fence",
+    "kivotosrailway:line_me_fence",
+    "kivotosrailway:line_mh_fence",
+    "kivotosrailway:line_mk_fence",
+    "kivotosrailway:line_ms_fence",
+    "kivotosrailway:line_pm_fence",
+    "kivotosrailway:line_s1_fence",
+    "kivotosrailway:line_s2_fence",
+    "kivotosrailway:line_s3_fence",
+    "kivotosrailway:line_sc_fence",
+    "kivotosrailway:line_sh_fence",
+    "kivotosrailway:line_sk_fence",
+    "kivotosrailway:line_xa_fence",
+    "kivotosrailway:line_xb_fence",
+    "kivotosrailway:line_xc_fence",
+    "kivotosrailway:line_xd_fence",
+    "kivotosrailway:rail_concrete_fence"
+  ]
+}

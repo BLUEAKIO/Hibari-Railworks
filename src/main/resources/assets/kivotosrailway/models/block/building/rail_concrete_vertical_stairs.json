@@ -1,0 +1,6 @@
+{
+  "parent": "kivotosrailway:block/vertical_stairs",
+  "textures": {
+    "texture": "kivotosrailway:block/building/rail_concrete"
+  }
+}

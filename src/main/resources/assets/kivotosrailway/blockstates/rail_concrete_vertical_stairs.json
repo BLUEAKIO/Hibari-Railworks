@@ -1,0 +1,23 @@
+{
+  "variants": {
+    "corner=south_west": {
+      "model": "kivotosrailway:block/building/rail_concrete_vertical_stairs",
+      "uvlock": true
+    },
+    "corner=north_west": {
+      "model": "kivotosrailway:block/building/rail_concrete_vertical_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "corner=north_east": {
+      "model": "kivotosrailway:block/building/rail_concrete_vertical_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "corner=south_east": {
+      "model": "kivotosrailway:block/building/rail_concrete_vertical_stairs",
+      "y": 270,
+      "uvlock": true
+    }
+  }
+}

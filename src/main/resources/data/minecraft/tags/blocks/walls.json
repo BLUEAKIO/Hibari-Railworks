@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    "kivotosrailway:line_ao_wall",
+    "kivotosrailway:line_ea_wall",
+    "kivotosrailway:line_eb_wall",
+    "kivotosrailway:line_ec_wall",
+    "kivotosrailway:line_ed_wall",
+    "kivotosrailway:line_ha_wall",
+    "kivotosrailway:line_hh_wall",
+    "kivotosrailway:line_hk_wall",
+    "kivotosrailway:line_io_wall",
+    "kivotosrailway:line_iw_wall",
+    "kivotosrailway:line_ks_wall",
+    "kivotosrailway:line_lr_wall",
+    "kivotosrailway:line_me_wall",
+    "kivotosrailway:line_mh_wall",
+    "kivotosrailway:line_mk_wall",
+    "kivotosrailway:line_ms_wall",
+    "kivotosrailway:line_pm_wall",
+    "kivotosrailway:line_s1_wall",
+    "kivotosrailway:line_s2_wall",
+    "kivotosrailway:line_s3_wall",
+    "kivotosrailway:line_sc_wall",
+    "kivotosrailway:line_sh_wall",
+    "kivotosrailway:line_sk_wall",
+    "kivotosrailway:line_xa_wall",
+    "kivotosrailway:line_xb_wall",
+    "kivotosrailway:line_xc_wall",
+    "kivotosrailway:line_xd_wall",
+    "kivotosrailway:rail_concrete_wall"
+  ]
+}

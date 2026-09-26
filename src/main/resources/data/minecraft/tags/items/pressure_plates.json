@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    "kivotosrailway:line_ao_pressure_plate",
+    "kivotosrailway:line_ea_pressure_plate",
+    "kivotosrailway:line_eb_pressure_plate",
+    "kivotosrailway:line_ec_pressure_plate",
+    "kivotosrailway:line_ed_pressure_plate",
+    "kivotosrailway:line_ha_pressure_plate",
+    "kivotosrailway:line_hh_pressure_plate",
+    "kivotosrailway:line_hk_pressure_plate",
+    "kivotosrailway:line_io_pressure_plate",
+    "kivotosrailway:line_iw_pressure_plate",
+    "kivotosrailway:line_ks_pressure_plate",
+    "kivotosrailway:line_lr_pressure_plate",
+    "kivotosrailway:line_me_pressure_plate",
+    "kivotosrailway:line_mh_pressure_plate",
+    "kivotosrailway:line_mk_pressure_plate",
+    "kivotosrailway:line_ms_pressure_plate",
+    "kivotosrailway:line_pm_pressure_plate",
+    "kivotosrailway:line_s1_pressure_plate",
+    "kivotosrailway:line_s2_pressure_plate",
+    "kivotosrailway:line_s3_pressure_plate",
+    "kivotosrailway:line_sc_pressure_plate",
+    "kivotosrailway:line_sh_pressure_plate",
+    "kivotosrailway:line_sk_pressure_plate",
+    "kivotosrailway:line_xa_pressure_plate",
+    "kivotosrailway:line_xb_pressure_plate",
+    "kivotosrailway:line_xc_pressure_plate",
+    "kivotosrailway:line_xd_pressure_plate",
+    "kivotosrailway:rail_concrete_pressure_plate"
+  ]
+}
