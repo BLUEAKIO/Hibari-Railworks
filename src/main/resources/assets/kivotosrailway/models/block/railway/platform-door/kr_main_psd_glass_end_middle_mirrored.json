@@ -1,0 +1,6 @@
+{
+  "parent": "kivotosrailway:block/railway/platform-door/kr_main_psd_glass_end_lower_mirrored",
+  "textures": {
+    "glass": "kivotosrailway:block/railway/platform-door/kr_main_psd_glass_top_1"
+  }
+}

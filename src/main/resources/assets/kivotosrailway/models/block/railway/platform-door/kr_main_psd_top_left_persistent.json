@@ -1,0 +1,6 @@
+{
+	"parent": "kivotosrailway:block/railway/platform-door/kr_main_psd_top_left_persistent_base",
+	"textures": {
+		"particle": "kivotosrailway:block/railway/platform-door/kr_main_psd_top"
+	}
+}

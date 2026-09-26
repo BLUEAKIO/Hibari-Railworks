@@ -1,0 +1,9 @@
+{
+	"parent": "kivotosrailway:block/railway/platform-door/kr_main_psd_glass_left_base",
+	"textures": {
+		"bottom": "kivotosrailway:block/railway/platform-door/kr_main_transparent",
+		"top": "kivotosrailway:block/railway/platform-door/kr_main_black",
+		"front": "kivotosrailway:block/railway/platform-door/kr_main_psd_glass_top_1",
+		"back": "kivotosrailway:block/railway/platform-door/kr_main_psd_glass_top_back_1"
+	}
+}
