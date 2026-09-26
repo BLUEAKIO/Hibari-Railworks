@@ -1,37 +1,52 @@
 # KR-Mod
 KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 
+## 1.20.1-v1.0.2 之后的更新
+
+- 默认全高与半高屏蔽门支持红石开门，锁定的门不会因红石供能打开。
+- 新增仅显示线路色带的全高玻璃隔断；端部隔断改为直角结构，并调整了模型、贴图和色带转角。
+- 线路方块和隧道混凝土新增六种衍生形状，支持按实际水环境含水；线路色彩标签页增加搜索栏。
+- 构建环境降为 Java 17，更新 YMTR 构建依赖并补充 Architectury API，同时整理资源名称和四种语言文本。
+
+## 运行与开发环境
+
+1.20.1 分支使用 Java 17 和 Fabric。`fabric.mod.json` 声明的依赖包括 Fabric Loader 0.19.3 及以上、Fabric API、Architectury API 9.2.14 及以上、YMTR 1.20.1-3.6.2.2 及以上；当前构建使用 YMTR 1.20.1-3.6.3。
+
 ## 编辑说明
+
 - 请使用 IntelliJ IDEA 打开项目，**不可以使用 Visual Studio & Vs Code 进行的工作**
 - 开始编写前请确保环境正确；1.18.2 与 1.20.1 分支均使用 JDK 17
-- 创造模式标签页只在 `KivotosRailwayCreativeTabs.java` 注册；所有标签页 ID 和语言键必须以 `kr_minecraft_` 开头。
+- 创造模式标签页只在 `KivotosRailwayCreativeTabs.java` 注册；标签页 ID 以 `kr_minecraft_` 开头，语言键使用 `itemGroup.kivotosrailway.kr_minecraft_<name>`。
 - 新增物品时，在所属注册类提供标签页物品列表，再由 `KivotosRailwayCreativeTabs.java` 统一加入标签页。
+- 新增或修改名称时，同步检查 `en_us.json`、`zh_cn.json`、`zh_hk.json` 和 `zh_tw.json`。
 
 ## 创造模式标签页
 
-- `kivotosrailway:kr_minecraft_line_color`：图标与线路方块。
+- `kivotosrailway:kr_minecraft_line_color`：图标与线路方块，标签页内可搜索。
 - `kivotosrailway:kr_minecraft_building_blocks`：建筑方块。
 - `kivotosrailway:kr_minecraft_railway_facilities`：铁道设施与屏蔽门。
 
 ## 默认屏蔽门
 
-项目依赖 YMTR 1.20.1-3.6.2.2。默认屏蔽门使用 KR 自有 ID，并显示在“KR Minecraft | 铁道设施”标签页：
+默认屏蔽门使用 KR 自有 ID，并显示在“KR Minecraft | 铁道设施”标签页：
 
-- 全高屏蔽门：`kr_main_psd_door`、`kr_main_psd_glass`、`kr_main_psd_glass_end`。
+- 全高屏蔽门：`kr_main_psd_door`、`kr_main_psd_glass`、`kr_main_psd_glass_end`、`kr_main_psd_glass_color_strip`（仅显示色带的玻璃隔断）。
 - 半高屏蔽门：`kr_main_apg_door`、`kr_main_apg_glass`、`kr_main_apg_glass_end`。
 
-全高屏蔽门维持原有三格完整结构，放置时自动生成 YMTR 的 `mtr:psd_top` 上盖板；半高屏蔽门为两格结构。当前不提供可单独拿取的上盖板或无盖板全高部件。屏蔽门贴图和模型保持在 `assets/kivotosrailway/.../railway/platform-door`，不按部件拆分模型目录。
+全高屏蔽门维持三格完整结构：普通门和普通玻璃隔断自动生成 YMTR 的 `mtr:psd_top`；端部隔断与仅显示色带的隔断使用各自的 KR 内部上盖板，以保留 YMTR 的站台关联行为并控制色带渲染。端部隔断上盖板只显示直角转折的线路色带，不显示站名和箭头；仅显示色带的隔断上盖板也不显示站名和箭头。半高屏蔽门为两格结构。上盖板不可单独拿取，也没有无盖板全高部件。屏蔽门贴图和模型保持在 `assets/kivotosrailway/.../railway/platform-door`。
 
-默认全高与半高门按普通门式邻接供能规则支持红石开门：门体下部、上部及上部正上方任一位置周围收到红石信号，即会以手动开门的优先级打开该门；检测范围包括上方、下方和四个水平方向。门体下部正下方一格的通电红石线，以及全高门上盖板顶面铺设的通电红石线也会被识别。双门结构的任一侧收到供电时，左右两扇会同步开关。红石失电后关闭并恢复列车系统控制。该输入每 4 游戏刻检查一次，仅作用于 KR 默认门。
+默认全高与半高门按普通门式邻接供能规则支持红石开门：门体下部、上部及上部正上方任一位置周围收到红石信号，即会以手动开门的优先级打开该门；检测范围包括上方、下方和四个水平方向。门体下部正下方一格的通电红石线，以及全高门上盖板顶面铺设的通电红石线也会被识别。双门结构的任一侧收到供电时，左右两扇会同步开关。红石失电后关闭并恢复列车系统控制；锁定的门不会被红石打开。该输入每 4 游戏刻检查一次，仅作用于 KR 默认门。
 
 ## 普通方块注册
 
-`KivotosRailwayBlocks.java` 负责图标、线路和建筑方块。完整线路方块通过 `registerLineSet` 注册，顺序为方块、楼梯、台阶、竖直台阶、横条和竖条；隧道混凝土使用相同顺序。横条为半高、半深的四分之一方块，竖条为位于方块四角之一的竖直四分之一方块。创造模式物品顺序取决于这些方法调用的顺序。
+`KivotosRailwayBlocks.java` 负责图标、线路和建筑方块。完整线路方块通过 `registerLineSet` 注册，原有顺序为方块、楼梯、台阶、竖直台阶、横条和竖条，随后追加竖直楼梯、栅栏、栅栏门、墙、按钮和压力板；隧道混凝土使用相同顺序。横条为半高、半深的四分之一方块，竖条为位于方块四角之一的竖直四分之一方块。支持含水的形状在干燥位置默认无水，放入已有水的位置时才会含水。创造模式物品顺序取决于这些方法调用的顺序。
 
 ## 借物表
+
 - 隧道混凝土：贴图借用了 [Metropolis](https://github.com/DoveCotMC/Metropolis)
 
 ## 鸣谢
+
 - Extshape：扩展的方块的响应代码
 - Metropolis：一部分与屏蔽门有关的代码的灵感
 - GitHub Copilot：没他这个模组应该是写不出来的（
