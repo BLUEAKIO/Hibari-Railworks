@@ -46,11 +46,12 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
 	modImplementation "maven.modrinth:U75MCH6y:${project.ymtr_modrinth_version}"
-	// Fabric loads these from run/mods; compile against the exact installed JARs without loading them twice.
+	// Keep both APIs on the compile classpath without bundling either mod.
 	def yjcmJar = file("run/mods/${project.yjcm_jar}")
 	def anteJar = file("run/mods/${project.ante_jar}")
 	if (yjcmJar.isFile()) modCompileOnly files(yjcmJar)
-	if (anteJar.isFile()) modCompileOnly files(anteJar)
+	// ANTE was built with Architectury Loom 1.9.424; Loom 1.5.8 cannot remap it.
+	if (anteJar.isFile()) compileOnly files(anteJar)
 	
 }
 

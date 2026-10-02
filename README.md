@@ -17,7 +17,7 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 
 ## 运行与开发环境
 
-1.20.1 分支使用 Java 17 和 Fabric。`fabric.mod.json` 声明的依赖包括 Fabric Loader 0.19.3 及以上、Fabric API、Architectury API 9.2.14 及以上、YMTR 1.20.1-3.6.2.2 及以上，以及 YJCM 1.2.12+mc1.20 和 ANTE 1.1.0+1.20.1；当前构建使用 YMTR 1.20.1-3.6.3。开发时将 `MTR-YJCM-1.20-1.2.12.jar` 与 `MTR-ANTE-1.1.0+1.20.1.jar` 放入 `run/mods`。Gradle 在本地 JAR 存在时将其加入编译类路径，开发运行时由 Fabric 加载；发行环境也须分别安装这两个模组，KR-Mod 不会将它们打包进自己的发行文件。
+1.20.1 分支使用 Java 17 和 Fabric。`fabric.mod.json` 声明的依赖包括 Fabric Loader 0.19.3 及以上、Fabric API、Architectury API 9.2.14 及以上、YMTR 1.20.1-3.6.2.2，以及 YJCM 1.2.12+mc1.20 和 ANTE 1.1.0+1.20.1；当前构建也以 YMTR 1.20.1-3.6.2.2 为 API 基准。开发时将 `MTR-YJCM-1.20-1.2.12.jar` 与 `MTR-ANTE-1.1.0+1.20.1.jar` 放入 `run/mods`，由 Fabric 在开发运行时加载。Gradle 保留两者的编译引用：YJCM 使用 `modCompileOnly`，ANTE 使用 `compileOnly` 以避开旧版 Loom 对较新构建 JAR 的重映射限制；发行环境仍须分别安装，KR-Mod 不会将它们打包进自己的发行文件。
 
 ## 编辑说明
 
