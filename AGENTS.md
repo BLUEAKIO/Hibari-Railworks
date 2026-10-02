@@ -11,6 +11,7 @@
 
 - 本项目的编译与运行环境统一使用 Java 17；构建脚本、模组元数据和开发文档中的 Java 版本必须保持一致，未经明确要求不得提高最低 Java 版本。
 - 当前构建使用 YMTR 1.20.1-3.6.3，并依赖 Architectury API 9.2.14；修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。模组元数据目前声明 YMTR 最低版本为 1.20.1-3.6.2.2。
+- YJCM 与 ANTE 分别按 `run/mods` 中的 `MTR-YJCM-1.20-1.2.12.jar` 和 `MTR-ANTE-1.1.0+1.20.1.jar` 接入；Fabric 模组 ID 分别为 `jsblock` 和 `mtrsteamloco`。Gradle 仅将这两个本地 JAR 加入编译类路径，运行时由 Fabric 从 `run/mods` 加载，不能将 JAR 打包进 KR-Mod。
 
 ## 创造模式标签页
 
