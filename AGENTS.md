@@ -6,12 +6,13 @@
 
 - 本项目引用的 YMTR 代码以 [KivotosRailway/Yomis-Minecraft-Transit-Railway](https://github.com/KivotosRailway/Yomis-Minecraft-Transit-Railway) 为准。
 - 涉及 YMTR API、方块行为、实体类型、渲染器或放置逻辑时，必须优先查阅上述仓库的对应源码，不得仅凭记忆或其他分支推断。
+- 涉及 YJCM 的 PIDS、预设或配置逻辑时，查阅 [KivotosRailway/Yomis-Joban-Client-Mod](https://github.com/KivotosRailway/Yomis-Joban-Client-Mod)；涉及 ANTE 的数据或脚本接口时，查阅 [aphrodite281/mtr-ante](https://github.com/aphrodite281/mtr-ante)，并以指定版本 JAR 核对实际 API。不要把三者的客户端显示能力误认为服务端列车控制接口。
 
 ## Java 与构建
 
 - 本项目的编译与运行环境统一使用 Java 17；构建脚本、模组元数据和开发文档中的 Java 版本必须保持一致，未经明确要求不得提高最低 Java 版本。
 - 当前构建使用 YMTR 1.20.1-3.6.3，并依赖 Architectury API 9.2.14；修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。模组元数据目前声明 YMTR 最低版本为 1.20.1-3.6.2.2。
-- YJCM 与 ANTE 分别按 `run/mods` 中的 `MTR-YJCM-1.20-1.2.12.jar` 和 `MTR-ANTE-1.1.0+1.20.1.jar` 接入；Fabric 模组 ID 分别为 `jsblock` 和 `mtrsteamloco`。Gradle 仅将这两个本地 JAR 加入编译类路径，运行时由 Fabric 从 `run/mods` 加载，不能将 JAR 打包进 KR-Mod。
+- YJCM 与 ANTE 分别按 `run/mods` 中的 `MTR-YJCM-1.20-1.2.12.jar` 和 `MTR-ANTE-1.1.0+1.20.1.jar` 接入；Fabric 模组 ID 分别为 `jsblock` 和 `mtrsteamloco`，当前是运行时必需依赖。Gradle 仅在本地 JAR 存在时将其加入编译类路径；开发运行时由 Fabric 从 `run/mods` 加载，发行环境须单独安装。不得将这些 JAR 打包进 KR-Mod。修改版本时同步核对 JAR 内 `fabric.mod.json` 与本项目的依赖声明。
 
 ## 创造模式标签页
 
@@ -26,11 +27,22 @@
 
 - YMTR 构建基准为 1.20.1-3.6.3；模组元数据中的最低版本要求见“Java 与构建”。
 - 默认全高屏蔽门 ID 使用 `kr_main_psd_*`；默认半高屏蔽门 ID 使用 `kr_main_apg_*`。
-- 屏蔽门物品必须加入 `kr_minecraft_railway_facilities` 标签页；纹理和模型放在 `assets/kivotosrailway/.../railway/platform-door`，保留 PNG alpha 通道，并为相关方块使用 `RenderType.cutout()`。
+- 屏蔽门物品必须加入 `kr_minecraft_railway_facilities` 标签页；纹理和模型放在 `assets/kivotosrailway/.../railway/platform-door`，保留 PNG alpha 通道。默认门使用 `RenderType.cutout()`；Hoshino 玻璃使用透明层并将不透明框架分层绘制，不得统一改为 `cutout` 或全模型透明。
 - 全高屏蔽门保持完整三格结构：普通门与普通玻璃隔断使用 YMTR `mtr:psd_top`；端部隔断 `kr_main_psd_glass_end` 和仅显示色带的玻璃隔断 `kr_main_psd_glass_color_strip` 使用各自的内部 KR 上盖板，均继承 YMTR `BlockPSDTop` 逻辑且不提供独立物品。不得新增可单独拿取的上盖板、无盖板门体或玻璃隔断的 `kr_main_psd_top_*`、`kr_main_psd_*_only` 方块和物品，除非需求再次明确变更。
 - 端部隔断的下层、上层和顶盖模型须保持直角连接；修改贴图、几何或 UV 时同时检查普通版与 `_mirrored` 版，以及对应的方块状态和色带转角。端部顶盖只渲染线路色带，不渲染站名和箭头；仅显示色带的隔断顶盖同样不渲染站名和箭头。
 - 全高门为三格结构；半高门为两格结构，不能为半高门生成全高门顶罩。修改实体类型、渲染器、放置逻辑或屏蔽门注册前，确认普通门的动态门扇、全高上盖板及半高玻璃原有的站名和箭头仍正常工作。
 - 默认全高与半高门按普通门式邻接供能规则支持红石开门：每 4 游戏刻检查门体下部、上部及上部正上方各自周围的供能信号，覆盖上方、下方及四个水平方向；门体下部正下方一格的通电红石线、全高门上盖板顶面铺设的通电红石线也必须识别。双门结构的任一侧供电时必须同步开关左右两扇。通电期间红石属于手动开门，优先级高于列车系统，任何列车写入的关门值都必须保持门为完全开启；失电后关闭并恢复列车系统控制。锁定的门不得因红石供能打开。该规则仅适用于 KR 默认门。
+
+## Hoshino 全高屏蔽门
+
+- Hoshino 门、玻璃隔断和端部隔断分别由 `KrHoshinoPsdDoorBlock`、`KrHoshinoPsdGlassBlock`、`KrHoshinoPsdGlassEndBlock` 实现，使用内部 `KrHoshinoPsdTopBlock` 盖板；物品由 `KivotosRailwayFacilities` 登记。维护时保留三格结构、门扇动画、玻璃连接状态和端门直角连接。
+- 门扇由 `KrHoshinoPsdDoorRenderer` 分别绘制框架与玻璃；固定玻璃由 `KrHoshinoPsdLayeredModel` 分层。修改透明度、光照或模型时同时检查透过前排 Hoshino 门能否看见后排 Hoshino 门，不能只验证与默认门混用的场景。
+- 上盖板信息由 `KrHoshinoPsdTopRenderer` 从 YMTR 客户端站台和线路数据取得，并由 `KrHoshinoPsdSignTextureCache` 合成画面；刷子切换左右方向。修改站名、站台编码、分叉导向或灯效果时，应同时检查起点、终点、分叉及长站名，并保持信息只出现在面向站台的一侧。
+
+## PIDS 资源与接入状态
+
+- `assets/kivotosrailway/models/block/appliance` 下已有 PIDS、立柱、显示器和电视的模型及贴图，但尚未注册 KR 自有 PIDS 方块、物品、方块实体或渲染器；不得在文档中称其已可在游戏内使用。
+- 现有模型包含 `minecraft:geometry` 格式，不能直接当作普通 Java 方块模型使用；接入时需要明确模型转换或自定义渲染方案。到站信息以 YMTR 的站台、线路和时刻表数据为基准；YJCM 可作为预设与自动切换的参考，ANTE 可用于客户端脚本显示，但不能以客户端显示状态代替服务端控制数据。
 
 ## 图标、线路与建筑方块
 
