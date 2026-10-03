@@ -27,5 +27,12 @@
   "item.kivotosrailway.kr_main_apg_glass_end": "KR 預設半高屏蔽門端隔斷",
   "block.kivotosrailway.kr_main_psd_glass_color_strip": "KR 預設全高屏蔽門玻璃隔間（僅顯示色帶）",
   "block.kivotosrailway.kr_main_psd_glass_color_strip_top": "KR 預設全高屏蔽門玻璃隔間（僅顯示色帶，上蓋板）",
-  "item.kivotosrailway.kr_main_psd_glass_color_strip": "KR 預設全高屏蔽門玻璃隔間（僅顯示色帶）"
+  "item.kivotosrailway.kr_main_psd_glass_color_strip": "KR 預設全高屏蔽門玻璃隔間（僅顯示色帶）",
+  "block.kivotosrailway.lanzhou_psd_door": "蘭州全高屏蔽門",
+  "item.kivotosrailway.lanzhou_psd_door": "蘭州全高屏蔽門",
+  "block.kivotosrailway.lanzhou_psd_glass": "蘭州全高屏蔽門玻璃隔間",
+  "item.kivotosrailway.lanzhou_psd_glass": "蘭州全高屏蔽門玻璃隔間",
+  "block.kivotosrailway.lanzhou_psd_glass_end": "蘭州全高屏蔽門端隔板",
+  "item.kivotosrailway.lanzhou_psd_glass_end": "蘭州全高屏蔽門端隔板",
+  "block.kivotosrailway.lanzhou_psd_glass_end_top": "蘭州全高屏蔽門端部上蓋板"
 }

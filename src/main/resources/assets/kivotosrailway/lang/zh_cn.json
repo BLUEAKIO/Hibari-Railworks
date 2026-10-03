@@ -27,5 +27,12 @@
   "item.kivotosrailway.kr_main_apg_glass_end": "KR 默认半高屏蔽门端部隔断",
   "block.kivotosrailway.kr_main_psd_glass_color_strip": "KR 默认全高屏蔽门玻璃隔断（仅显示色带）",
   "block.kivotosrailway.kr_main_psd_glass_color_strip_top": "KR 默认全高屏蔽门玻璃隔断（仅显示色带，上盖板）",
-  "item.kivotosrailway.kr_main_psd_glass_color_strip": "KR 默认全高屏蔽门玻璃隔断（仅显示色带）"
+  "item.kivotosrailway.kr_main_psd_glass_color_strip": "KR 默认全高屏蔽门玻璃隔断（仅显示色带）",
+  "block.kivotosrailway.lanzhou_psd_door": "兰州全高屏蔽门",
+  "item.kivotosrailway.lanzhou_psd_door": "兰州全高屏蔽门",
+  "block.kivotosrailway.lanzhou_psd_glass": "兰州全高屏蔽门玻璃隔断",
+  "item.kivotosrailway.lanzhou_psd_glass": "兰州全高屏蔽门玻璃隔断",
+  "block.kivotosrailway.lanzhou_psd_glass_end": "兰州全高屏蔽门端部隔断",
+  "item.kivotosrailway.lanzhou_psd_glass_end": "兰州全高屏蔽门端部隔断",
+  "block.kivotosrailway.lanzhou_psd_glass_end_top": "兰州全高屏蔽门端部盖板"
 }

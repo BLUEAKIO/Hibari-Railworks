@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "kivotosrailway:item/railway/lanzhou-railway-platform-door/lanzhou_psd_glass_1"
+  }
+}
