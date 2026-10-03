@@ -1,0 +1,19 @@
+{
+	"parent": "kivotosrailway:block/railway/lanzhou-railway-platform-door/lanzhou_this_base",
+	"credit": "Made with Blockbench",
+	"texture_size": [64, 64],
+	"elements": [
+		{
+			"from": [0, 0, 8],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": {"uv": [0, 0, 8, 16], "texture": "#this"},
+				"east": {"uv": [15, 0, 16, 16], "texture": "#this"},
+				"south": {"uv": [15, 0, 16, 16], "texture": "#this"},
+				"west": {"uv": [14.5, 5.75, 16, 9.75], "texture": "#this"},
+				"up": {"uv": [8.5, 6.25, 16, 7.75], "texture": "#this"},
+				"down": {"uv": [14.5, 5.75, 16, 9.75], "texture": "#this"}
+			}
+		}
+	]
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "glass": "kivotosrailway:block/railway/lanzhou-railway-platform-door/end",
+    "white": "kivotosrailway:block/railway/lanzhou-railway-platform-door/white"
+    }
+}

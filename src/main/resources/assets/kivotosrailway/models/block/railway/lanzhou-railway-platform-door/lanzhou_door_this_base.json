@@ -1,0 +1,6 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "this": "kivotosrailway:block/railway/lanzhou-railway-platform-door/this"
+    }
+}                             
