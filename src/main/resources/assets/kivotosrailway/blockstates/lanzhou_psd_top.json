@@ -1,0 +1,8 @@
+{
+  "multipart": [
+    { "when": { "facing": "south" }, "apply": { "model": "kivotosrailway:block/railway/lanzhou-railway-platform-door/lanzhou_top_blank" } },
+    { "when": { "facing": "west" }, "apply": { "model": "kivotosrailway:block/railway/lanzhou-railway-platform-door/lanzhou_top_blank", "y": 90 } },
+    { "when": { "facing": "north" }, "apply": { "model": "kivotosrailway:block/railway/lanzhou-railway-platform-door/lanzhou_top_blank", "y": 180 } },
+    { "when": { "facing": "east" }, "apply": { "model": "kivotosrailway:block/railway/lanzhou-railway-platform-door/lanzhou_top_blank", "y": 270 } }
+  ]
+}
