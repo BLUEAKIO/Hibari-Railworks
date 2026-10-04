@@ -1,10 +1,10 @@
 {
-	"parent": "kivotosrailway:block/railway/lanzhou-railway-platform-door/lanzhou_next_base",
 	"credit": "Made with Blockbench",
+	"parent": "kivotosrailway:block/railway/lanzhou-railway-platform-door/lanzhou_next_base",
 	"texture_size": [64, 64],
 	"elements": [
 		{
-			"from": [0, 0, 8],
+			"from": [0, 0, 10],
 			"to": [16, 16, 16],
 			"faces": {
 				"north": {"uv": [0, 0, 8, 16], "texture": "#next"},
