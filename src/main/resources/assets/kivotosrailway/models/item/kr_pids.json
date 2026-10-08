@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "kivotosrailway:block/appliance/pids/vision_6_se"
+  }
+}

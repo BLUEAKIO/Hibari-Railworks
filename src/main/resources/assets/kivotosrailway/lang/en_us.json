@@ -1,5 +1,10 @@
 {
   "itemGroup.kivotosrailway.kr_minecraft_railway_facilities": "KR Minecraft | Railway Facilities",
+  "block.kivotosrailway.kr_pids": "KR Double-Sided PIDS",
+  "pids.kivotosrailway.next_trains": "Next trains",
+  "pids.kivotosrailway.no_arrivals": "No upcoming trains",
+  "pids.kivotosrailway.arriving": "Arriving",
+  "pids.kivotosrailway.minutes": "%s min",
   "block.kivotosrailway.kr_main_psd_door": "KR Main Platform Screen Door",
   "block.kivotosrailway.kr_main_psd_glass": "KR Main Platform Screen Door Glass",
   "block.kivotosrailway.kr_main_psd_glass_end": "KR Main Platform Screen Door End",
