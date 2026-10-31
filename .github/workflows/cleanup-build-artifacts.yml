@@ -8,9 +8,9 @@ on:
         type: boolean
         default: true
       keep:
-        description: Number of newest build artifacts to keep
+        description: Number of newest artifacts to keep (0 clears this repository)
         type: number
-        default: 5
+        default: 0
 
 permissions:
   actions: write
@@ -19,26 +19,36 @@ jobs:
   cleanup:
     runs-on: ubuntu-24.04
     steps:
-      - name: Remove old Artifacts uploads
+      - name: Remove old workflow artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run }}
           KEEP: ${{ inputs.keep }}
         run: |
-          if ! [[ "$KEEP" =~ ^[0-9]+$ ]] || (( KEEP < 1 )); then
-            echo 'keep must be at least 1' >&2
+          set -euo pipefail
+          if ! [[ "$KEEP" =~ ^[0-9]+$ ]]; then
+            echo 'keep must be a non-negative integer' >&2
             exit 1
           fi
           gh api --paginate "repos/$REPOSITORY/actions/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.name == "Artifacts" and .expired == false) | [.created_at, .id, .size_in_bytes] | @tsv' \
-            | sort -r \
-            | tail -n +"$((KEEP + 1))" \
-            | while IFS=$'\t' read -r created id size; do
-                if [[ "$DRY_RUN" == 'true' ]]; then
-                  echo "Would delete artifact $id ($created, $size bytes)"
-                else
-                  echo "Deleting artifact $id ($created, $size bytes)"
-                  gh api --method DELETE "repos/$REPOSITORY/actions/artifacts/$id"
-                fi
-              done
+            --jq '.artifacts[] | select(.expired == false) | [.created_at, .id, .name, .size_in_bytes] | @tsv' \
+            | sort -r > "$RUNNER_TEMP/artifacts.tsv"
+          count=0
+          bytes=0
+          index=0
+          while IFS=$'\t' read -r created id name size; do
+            ((index += 1))
+            if (( index <= KEEP )); then
+              continue
+            fi
+            ((count += 1))
+            ((bytes += size))
+            if [[ "$DRY_RUN" == 'true' ]]; then
+              echo "Would delete $name ($id, $created, $size bytes)"
+            else
+              echo "Deleting $name ($id, $created, $size bytes)"
+              gh api --method DELETE "repos/$REPOSITORY/actions/artifacts/$id"
+            fi
+          done < "$RUNNER_TEMP/artifacts.tsv"
+          echo "${DRY_RUN}: $count artifacts, $bytes bytes; kept newest $KEEP"

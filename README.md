@@ -21,6 +21,8 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 
 仓库仅跟踪 `run/mods/MTR-fabric-1.20.1-3.6.4.2.jar` 作为 CI 构建依赖；其他 `run/` 内容继续忽略。该 JAR 不会被打包进 KR-Mod。更新 YMTR 时须同步调整 `gradle.properties`、`.gitignore` 和模组元数据。
 
+若 Actions 构建物存储配额已满，在 Actions 中手动运行 `Clean old build artifacts`：先用默认 `dry_run=true` 预览，再设为 `false` 清理本仓库的旧构建物；`keep=0` 会清空本仓库的 Actions 构建物，删除后无法恢复。GitHub 的存储用量更新可能需要 6 至 12 小时，之后再重跑构建上传。正式 Release 附件不受此清理工作流影响。
+
 ## 编辑说明
 
 - 请使用 IntelliJ IDEA 打开项目，**不可以使用 Visual Studio & Vs Code 进行的工作**
