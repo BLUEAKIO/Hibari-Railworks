@@ -1,0 +1,44 @@
+name: Clean old build artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview without deleting
+        type: boolean
+        default: true
+      keep:
+        description: Number of newest build artifacts to keep
+        type: number
+        default: 5
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Remove old Artifacts uploads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          KEEP: ${{ inputs.keep }}
+        run: |
+          if ! [[ "$KEEP" =~ ^[0-9]+$ ]] || (( KEEP < 1 )); then
+            echo 'keep must be at least 1' >&2
+            exit 1
+          fi
+          gh api --paginate "repos/$REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "Artifacts" and .expired == false) | [.created_at, .id, .size_in_bytes] | @tsv' \
+            | sort -r \
+            | tail -n +"$((KEEP + 1))" \
+            | while IFS=$'\t' read -r created id size; do
+                if [[ "$DRY_RUN" == 'true' ]]; then
+                  echo "Would delete artifact $id ($created, $size bytes)"
+                else
+                  echo "Deleting artifact $id ($created, $size bytes)"
+                  gh api --method DELETE "repos/$REPOSITORY/actions/artifacts/$id"
+                fi
+              done
