@@ -11,7 +11,7 @@
 ## Java 与构建
 
 - 本项目的编译与运行环境统一使用 Java 17；构建脚本、模组元数据和开发文档中的 Java 版本必须保持一致，未经明确要求不得提高最低 Java 版本。
-- 当前构建以 YMTR 1.20.1-3.6.2.2 为 API 基准，并依赖 Architectury API 9.2.14；修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。模组元数据目前仅允许 YMTR 1.20.1-3.6.2.2；调用 YMTR API 时不得依赖仅在 3.6.3 中存在的方法。
+- 当前构建以 YMTR 1.20.1-3.6.4.2 为 API 基准，并依赖 Architectury API 9.2.14；修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。模组元数据目前仅允许 YMTR 1.20.1-3.6.4.2；以指定仓库的 1.20.1 分支源码和 `run/mods/MTR-fabric-1.20.1-3.6.4.2.jar` 核对实际 API。构建时须提供该 JAR，且不得将其打包进 KR-Mod。
 - YJCM 与 ANTE 分别按 `run/mods` 中的 `MTR-YJCM-1.20-1.2.12.jar` 和 `MTR-ANTE-1.1.0+1.20.1.jar` 接入；Fabric 模组 ID 分别为 `jsblock` 和 `mtrsteamloco`，当前是运行时必需依赖。Gradle 保留两者的编译引用：YJCM 使用 `modCompileOnly`，ANTE 因其 JAR 使用 Architectury Loom 1.9.424 构建，使用无需旧版 Loom 重映射的 `compileOnly`。开发运行时由 Fabric 从 `run/mods` 加载，发行环境须单独安装；不得将这些 JAR 打包进 KR-Mod。修改版本时同步核对 JAR 内 `fabric.mod.json` 与本项目的依赖声明。
 
 ## 创造模式标签页
@@ -25,7 +25,7 @@
 
 ## 默认屏蔽门
 
-- YMTR 构建基准为 1.20.1-3.6.2.2；模组元数据中的兼容版本要求见“Java 与构建”。
+- YMTR 构建基准为 1.20.1-3.6.4.2；模组元数据中的兼容版本要求见“Java 与构建”。
 - 默认全高屏蔽门 ID 使用 `kr_main_psd_*`；默认半高屏蔽门 ID 使用 `kr_main_apg_*`。
 - 屏蔽门物品必须加入 `kr_minecraft_railway_facilities` 标签页；纹理和模型放在 `assets/kivotosrailway/.../railway/platform-door`，保留 PNG alpha 通道。默认门使用 `RenderType.cutout()`；Hoshino 玻璃使用透明层并将不透明框架分层绘制，不得统一改为 `cutout` 或全模型透明。
 - 全高屏蔽门保持完整三格结构：普通门与普通玻璃隔断使用 YMTR `mtr:psd_top`；端部隔断 `kr_main_psd_glass_end` 和仅显示色带的玻璃隔断 `kr_main_psd_glass_color_strip` 使用各自的内部 KR 上盖板，均继承 YMTR `BlockPSDTop` 逻辑且不提供独立物品。不得新增可单独拿取的上盖板、无盖板门体或玻璃隔断的 `kr_main_psd_top_*`、`kr_main_psd_*_only` 方块和物品，除非需求再次明确变更。
