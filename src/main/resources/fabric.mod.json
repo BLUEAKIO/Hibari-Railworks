@@ -23,6 +23,7 @@
     ]
   },
   "mixins": [
+    "kivotosrailway.mixins.json",
     "kivotosrailway.client.mixins.json"
   ],
   "depends": {
