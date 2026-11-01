@@ -1,0 +1,58 @@
+{
+	"credit": "Made with Blockbench",
+	"texture_size": [64, 64],
+	"textures": {
+		"0": "glass_xianjieduanbu",
+		"particle": "glass_xianjieduanbu"
+	},
+	"elements": [
+		{
+			"from": [1, 0, 12],
+			"to": [15, 15, 14],
+			"faces": {
+				"north": {"uv": [12.5, 9, 16, 16], "texture": "#0"},
+				"east": {"uv": [0, 9, 0.5, 16], "texture": "#0"},
+				"south": {"uv": [12.5, 9, 16, 16], "texture": "#0"},
+				"west": {"uv": [15.5, 9, 16, 16], "texture": "#0"},
+				"up": {"uv": [3.5, 16, 0, 15.5], "texture": "#0"},
+				"down": {"uv": [16, 15.5, 12.5, 16], "texture": "#0"}
+			}
+		},
+		{
+			"from": [0, 15, 12],
+			"to": [15, 16, 14],
+			"faces": {
+				"north": {"uv": [0, 15.75, 3.5, 16], "texture": "#0"},
+				"east": {"uv": [0, 15.75, 0.5, 16], "texture": "#0"},
+				"south": {"uv": [0, 15.75, 3.5, 16], "texture": "#0"},
+				"west": {"uv": [0, 15.75, 0.5, 16], "texture": "#0"},
+				"up": {"uv": [3.5, 16, 0, 15.5], "texture": "#0"},
+				"down": {"uv": [3.5, 15.5, 0, 16], "texture": "#0"}
+			}
+		},
+		{
+			"from": [0, 0, 12],
+			"to": [1, 15, 14],
+			"faces": {
+				"north": {"uv": [15.5, 8.75, 16, 16], "texture": "#0"},
+				"east": {"uv": [15.5, 8.75, 16, 16], "texture": "#0"},
+				"south": {"uv": [15.5, 8.75, 16, 16], "texture": "#0"},
+				"west": {"uv": [15.5, 8.75, 16, 16], "texture": "#0"},
+				"up": {"uv": [16, 9.25, 15.5, 8.75], "texture": "#0"},
+				"down": {"uv": [16, 15.5, 15.5, 16], "texture": "#0"}
+			}
+		},
+		{
+			"from": [15, 0, 12],
+			"to": [16, 16, 14],
+			"faces": {
+				"north": {"uv": [4.5, 8.75, 5, 16], "texture": "#0"},
+				"east": {"uv": [4.25, 8.75, 4.75, 16], "texture": "#0"},
+				"south": {"uv": [5, 8.75, 5.5, 16], "texture": "#0"},
+				"west": {"uv": [0, 8.75, 0.5, 16], "texture": "#0"},
+				"up": {"uv": [5, 9.75, 4.5, 9.25], "texture": "#0"},
+				"down": {"uv": [16, 15.5, 15.5, 16], "texture": "#0"}
+			}
+		}
+	]
+}

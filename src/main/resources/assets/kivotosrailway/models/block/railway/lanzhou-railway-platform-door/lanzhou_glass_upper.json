@@ -1,23 +1,24 @@
 {
 	"credit": "Made with Blockbench",
-	"parent": "kivotosrailway:block/railway/lanzhou-railway-platform-door/lanzhou_glass_base",
 	"texture_size": [64, 64],
 	"elements": [
 		{
 			"from": [1, 0, 12],
 			"to": [15, 15, 14],
+			"color": 0,
 			"faces": {
 				"north": {"uv": [5, 9, 8.5, 16], "texture": "#glass"},
 				"east": {"uv": [0, 9, 0.5, 16], "texture": "#glass"},
 				"south": {"uv": [5, 9, 8.5, 16], "texture": "#glass"},
 				"west": {"uv": [0, 9, 0.5, 16], "texture": "#glass"},
 				"up": {"uv": [3.5, 16, 0, 15.5], "texture": "#glass"},
-				"down": {"uv": [16, 15.5, 12.5, 16], "texture": "#glass"}
+				"down": {"uv": [3.5, 15.5, 0, 16], "texture": "#glass"}
 			}
 		},
 		{
 			"from": [1, 15, 12],
 			"to": [15, 16, 14],
+			"color": 5,
 			"faces": {
 				"north": {"uv": [0, 15.75, 3.5, 16], "texture": "#glass"},
 				"east": {"uv": [0, 15.75, 0.5, 16], "texture": "#glass"},
@@ -30,10 +31,11 @@
 		{
 			"from": [0, 0, 12],
 			"to": [1, 16, 14],
+			"color": 1,
 			"faces": {
-				"north": {"uv": [4, 8.75, 4.5, 15.75], "texture": "#glass"},
+				"north": {"uv": [4, 8.75, 4.5, 16], "texture": "#glass"},
 				"east": {"uv": [0, 8.75, 0.5, 16], "texture": "#glass"},
-				"south": {"uv": [4.5, 8.75, 5, 15.75], "texture": "#glass"},
+				"south": {"uv": [4.5, 8.75, 5, 16], "texture": "#glass"},
 				"west": {"uv": [4.25, 8.75, 4.75, 16], "texture": "#glass"},
 				"up": {"uv": [4.5, 9.75, 4, 9.25], "texture": "#glass"},
 				"down": {"uv": [4, 8.25, 3.5, 8.75], "texture": "#glass"}
@@ -42,10 +44,11 @@
 		{
 			"from": [15, 0, 12],
 			"to": [16, 16, 14],
+			"color": 5,
 			"faces": {
-				"north": {"uv": [4.5, 8.75, 5, 15.75], "texture": "#glass"},
+				"north": {"uv": [4.5, 8.75, 5, 16], "texture": "#glass"},
 				"east": {"uv": [4.25, 8.75, 4.75, 16], "texture": "#glass"},
-				"south": {"uv": [4, 8.75, 4.5, 15.75], "texture": "#glass"},
+				"south": {"uv": [4, 8.75, 4.5, 16], "texture": "#glass"},
 				"west": {"uv": [0, 8.75, 0.5, 16], "texture": "#glass"},
 				"up": {"uv": [5, 9.75, 4.5, 9.25], "texture": "#glass"},
 				"down": {"uv": [4, 8.25, 3.5, 8.75], "texture": "#glass"}
