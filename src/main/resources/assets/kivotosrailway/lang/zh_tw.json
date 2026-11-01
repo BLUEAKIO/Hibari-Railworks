@@ -40,5 +40,9 @@
   "block.kivotosrailway.lanzhou_psd_glass_end": "蘭州全高屏蔽門端隔板",
   "item.kivotosrailway.lanzhou_psd_glass_end": "蘭州全高屏蔽門端隔板",
   "block.kivotosrailway.lanzhou_psd_glass_end_top": "蘭州全高屏蔽門端部上蓋板",
-  "block.kivotosrailway.lanzhou_psd_top": "蘭州全高屏蔽門上蓋板"
+  "block.kivotosrailway.lanzhou_psd_top": "蘭州全高屏蔽門上蓋板",
+  "gui.kivotosrailway.line_code": "路線代碼",
+  "gui.kivotosrailway.station_numbers": "車站編號",
+  "gui.kivotosrailway.station_number": "站號",
+  "gui.kivotosrailway.no_lines": "本站尚無接入路線"
 }

@@ -40,5 +40,9 @@
   "block.kivotosrailway.rail_concrete_fence_gate": "Rail Concrete Fence Gate",
   "block.kivotosrailway.rail_concrete_wall": "Rail Concrete Wall",
   "block.kivotosrailway.rail_concrete_button": "Rail Concrete Button",
-  "block.kivotosrailway.rail_concrete_pressure_plate": "Rail Concrete Pressure Plate"
+  "block.kivotosrailway.rail_concrete_pressure_plate": "Rail Concrete Pressure Plate",
+  "gui.kivotosrailway.line_code": "Line Code",
+  "gui.kivotosrailway.station_numbers": "Station Numbers",
+  "gui.kivotosrailway.station_number": "Station Number",
+  "gui.kivotosrailway.no_lines": "No lines serve this station"
 }
