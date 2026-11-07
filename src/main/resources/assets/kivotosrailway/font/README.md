@@ -14,8 +14,5 @@ Font License in `OFL.txt`:
 The fixed instances were generated from the original variable fonts with
 `fontTools.varLib.instancer` and are not copied from a player's installed fonts.
 
-The Tokyo PSD cover uses `noto_serif_sc_tokyo.ttf` (Google Fonts Noto Serif SC,
-variable weight) as a temporary Songti-style substitute for the Figma design's
-MO UDShinGo SC Gb4. Latin text and codes continue to use the existing Noto Sans
-SC. The serif font is licensed under the SIL Open Font License in
-`NOTO_SERIF_SC_OFL.txt`; the proprietary Figma font is not bundled.
+The Tokyu PSD cover uses the bundled Noto Sans SC regular and medium fonts.
+The proprietary font from the Figma design is not bundled.
