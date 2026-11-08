@@ -14,5 +14,7 @@ Font License in `OFL.txt`:
 The fixed instances were generated from the original variable fonts with
 `fontTools.varLib.instancer` and are not copied from a player's installed fonts.
 
-The Tokyu PSD cover uses the bundled Noto Sans SC regular and medium fonts.
-The proprietary font from the Figma design is not bundled.
+The revised Tokyu cover uses `source_han_sans_cn_regular.otf`,
+`source_han_sans_cn_medium.otf`, and `source_han_sans_cn_heavy.otf` from Adobe
+Source Han Sans CN. Their SIL Open Font License is in
+`SOURCE_HAN_SANS_LICENSE.txt`.
