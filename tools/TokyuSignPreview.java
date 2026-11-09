@@ -8,6 +8,7 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /** Local preview of the three Figma-sized sign layouts without starting Minecraft. */
 public final class TokyuSignPreview {
@@ -45,14 +46,48 @@ public final class TokyuSignPreview {
 						+ (leftward ? "-left" : "-right") + ".png"));
 			}
 		}
+		final var longRoute = IntStream.range(0, 24).mapToObj(index ->
+				new KrTokyuPsdTextureCache.Stop(
+						new KrTokyuPsdTextureCache.TextPair("车站" + (index + 1), "Station " + (index + 1)),
+						String.format("%02d", index + 1), index == 12)).toList();
+		final BufferedImage[] routeSegments = new BufferedImage[2];
 		for (int segment = 0; segment < 2; segment++) {
 			final var spec = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
 					segment == 0 ? 8 : 1, 9, segment * 8, new Color(0x1B92CD).getRGB(),
 					"ME", "07", "06", "08", "2", route, current, adjacent, current, adjacent,
-					stops, true, true);
-			ImageIO.write((BufferedImage) compose.invoke(null, spec), "png",
+					longRoute, true, true);
+			routeSegments[segment] = (BufferedImage) compose.invoke(null, spec);
+			ImageIO.write(routeSegments[segment], "png",
 					new File(args[0], "route-segment-" + segment + ".png"));
 		}
+		for (int index = 0; index < longRoute.size(); index++) {
+			final int absoluteX = Math.round(70 + index * (9 * 384 - 140F) / (longRoute.size() - 1));
+			final int segment = absoluteX / (8 * 384);
+			final int localX = absoluteX - segment * 8 * 384;
+			if (!hasBadgeInk(routeSegments[segment], localX)) {
+				throw new AssertionError("Missing route stop " + (index + 1) + " in segment " + segment);
+			}
+		}
+		final var compact = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "07", "06", "08", "2",
+				route, current, adjacent, current, adjacent, longRoute, true, true);
+		final BufferedImage compactImage = (BufferedImage) compose.invoke(null, compact);
+		ImageIO.write(compactImage, "png", new File(args[0], "route-compact.png"));
+		for (int index = 0; index < longRoute.size(); index++) {
+			final int x = Math.round(70 + index * (3 * 384 - 140F) / (longRoute.size() - 1));
+			if (!hasBadgeInk(compactImage, x)) {
+				throw new AssertionError("Missing compact route stop " + (index + 1));
+			}
+		}
+	}
+
+	private static boolean hasBadgeInk(BufferedImage image, int centerX) {
+		for (int x = Math.max(0, centerX - 16); x <= Math.min(image.getWidth() - 1, centerX + 16); x++) {
+			for (int y = 317; y < 337; y++) {
+				if ((image.getRGB(x, y) & 0xFFFFFF) == 0xFFFFFF) return true;
+			}
+		}
+		return false;
 	}
 
 	private static void set(Class<?> owner, String name, Object value) throws Exception {
