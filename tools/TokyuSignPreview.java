@@ -37,14 +37,60 @@ public final class TokyuSignPreview {
 		for (final var kind : KrTokyuPsdTextureCache.Kind.values()) {
 			for (final boolean leftward : new boolean[]{true, false}) {
 				final var spec = new KrTokyuPsdTextureCache.SignSpec(kind,
-						kind == KrTokyuPsdTextureCache.Kind.ROUTE ? 3 : kind == KrTokyuPsdTextureCache.Kind.END ? 1 : 2,
+						kind == KrTokyuPsdTextureCache.Kind.ROUTE || kind == KrTokyuPsdTextureCache.Kind.DIRECTION
+								? 3 : kind == KrTokyuPsdTextureCache.Kind.END ? 1 : 2,
 						kind == KrTokyuPsdTextureCache.Kind.ROUTE ? 3 : 0, 0,
 						new Color(0x1B92CD).getRGB(), "ME", "07", "06", "08", "2",
 						route, current, adjacent, current, adjacent, stops, leftward, true);
 				final BufferedImage image = (BufferedImage) compose.invoke(null, spec);
+				if ((image.getRGB(0, 308) & 0xFFFFFF) != 0xFFFFFF ||
+						(image.getRGB(0, 320) & 0xFFFFFF) != 0x1B92CD) {
+					throw new AssertionError("Missing Tokyu belt edge for " + kind);
+				}
 				ImageIO.write(image, "png", new File(args[0], kind.name().toLowerCase()
 						+ (leftward ? "-left" : "-right") + ".png"));
 			}
+		}
+		for (final boolean leftward : new boolean[]{true, false}) {
+			for (final boolean start : new boolean[]{true, false}) {
+				final var spec = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.DOOR,
+						2, 0, 0, new Color(0x1B92CD).getRGB(), "ME", "07",
+						start ? "" : "06", start ? "08" : "", "2", route, current,
+						start ? KrTokyuPsdTextureCache.TextPair.EMPTY : adjacent, current,
+						start ? adjacent : KrTokyuPsdTextureCache.TextPair.EMPTY,
+						List.of(), leftward, false);
+				ImageIO.write((BufferedImage) compose.invoke(null, spec), "png",
+						new File(args[0], "door-" + (start ? "start" : "terminal")
+								+ (leftward ? "-left" : "-right") + ".png"));
+			}
+		}
+		final var reference = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "10", "09", "11", "2",
+				route, current, adjacent, current, adjacent,
+				List.of(stops.get(1), stops.get(2), stops.get(3), stops.get(4)), false, true);
+		final BufferedImage referenceImage = (BufferedImage) compose.invoke(null, reference);
+		ImageIO.write(referenceImage, "png",
+				new File(args[0], "route-reference.png"));
+		final var reverse = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "10", "09", "11", "2",
+				route, current, adjacent, current, adjacent,
+				List.of(stops.get(1), stops.get(2), stops.get(3), stops.get(4)), true, true);
+		final BufferedImage reverseImage = (BufferedImage) compose.invoke(null, reverse);
+		ImageIO.write(reverseImage, "png", new File(args[0], "route-reference-left.png"));
+		if (!isRed(referenceImage, 390, 180) || !isRed(reverseImage, 727, 180)
+				|| isRed(reverseImage, 390, 180)) {
+			throw new AssertionError("Route stations did not reverse with the arrow");
+		}
+		final var shortCurrent = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "09", "08", "10", "2",
+				route, current, adjacent, current, adjacent,
+				List.of(new KrTokyuPsdTextureCache.Stop(stops.get(1).name(), "09", true),
+						new KrTokyuPsdTextureCache.Stop(stops.get(2).name(), "10", false),
+						stops.get(3), stops.get(4)), false, true);
+		final BufferedImage shortImage = (BufferedImage) compose.invoke(null, shortCurrent);
+		ImageIO.write(shortImage, "png", new File(args[0], "route-short-current.png"));
+		if (isRed(shortImage, 54, 180) || !isRed(shortImage, 54, 230)) {
+			throw new AssertionError("Current-station box did not follow the station name height");
 		}
 		final var longRoute = IntStream.range(0, 24).mapToObj(index ->
 				new KrTokyuPsdTextureCache.Stop(
@@ -61,7 +107,8 @@ public final class TokyuSignPreview {
 					new File(args[0], "route-segment-" + segment + ".png"));
 		}
 		for (int index = 0; index < longRoute.size(); index++) {
-			final int absoluteX = Math.round(70 + index * (9 * 384 - 140F) / (longRoute.size() - 1));
+			final int absoluteX = Math.round(70 + (longRoute.size() - 1 - index)
+					* (9 * 384 - 140F) / (longRoute.size() - 1));
 			final int segment = absoluteX / (8 * 384);
 			final int localX = absoluteX - segment * 8 * 384;
 			if (!hasBadgeInk(routeSegments[segment], localX)) {
@@ -74,11 +121,16 @@ public final class TokyuSignPreview {
 		final BufferedImage compactImage = (BufferedImage) compose.invoke(null, compact);
 		ImageIO.write(compactImage, "png", new File(args[0], "route-compact.png"));
 		for (int index = 0; index < longRoute.size(); index++) {
-			final int x = Math.round(70 + index * (3 * 384 - 140F) / (longRoute.size() - 1));
+			final int x = Math.round(70 + (longRoute.size() - 1 - index)
+					* (3 * 384 - 140F) / (longRoute.size() - 1));
 			if (!hasBadgeInk(compactImage, x)) {
 				throw new AssertionError("Missing compact route stop " + (index + 1));
 			}
 		}
+	}
+
+	private static boolean isRed(BufferedImage image, int x, int y) {
+		return (image.getRGB(x, y) & 0xFFFFFF) == 0xFF0000;
 	}
 
 	private static boolean hasBadgeInk(BufferedImage image, int centerX) {

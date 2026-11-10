@@ -47,6 +47,8 @@
   "item.kivotosrailway.tokyu_psd_glass": "Tokyu 全高屏蔽门玻璃隔断",
   "block.kivotosrailway.tokyu_psd_glass_end": "Tokyu 全高屏蔽门端部隔断",
   "item.kivotosrailway.tokyu_psd_glass_end": "Tokyu 全高屏蔽门端部隔断",
+  "block.kivotosrailway.tokyu_psd_glass_color_strip": "Tokyu 全高屏蔽门玻璃隔断（仅显示色带）",
+  "item.kivotosrailway.tokyu_psd_glass_color_strip": "Tokyu 全高屏蔽门玻璃隔断（仅显示色带）",
   "block.kivotosrailway.tokyu_psd_top": "Tokyu 全高屏蔽门盖板",
   "gui.kivotosrailway.line_code": "线路代码",
   "gui.kivotosrailway.station_numbers": "车站编号",

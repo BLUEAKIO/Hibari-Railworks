@@ -34,6 +34,8 @@
   "item.kivotosrailway.tokyu_psd_glass": "Tokyu Platform Screen Door Glass",
   "block.kivotosrailway.tokyu_psd_glass_end": "Tokyu Platform Screen Door End Panel",
   "item.kivotosrailway.tokyu_psd_glass_end": "Tokyu Platform Screen Door End Panel",
+  "block.kivotosrailway.tokyu_psd_glass_color_strip": "Tokyu Platform Screen Door Glass (Color Strip Only)",
+  "item.kivotosrailway.tokyu_psd_glass_color_strip": "Tokyu Platform Screen Door Glass (Color Strip Only)",
   "block.kivotosrailway.tokyu_psd_top": "Tokyu Platform Screen Door Cover",
   "itemGroup.kivotosrailway.kr_minecraft_building_blocks": "KR Minecraft | Building Blocks",
   "block.kivotosrailway.rail_concrete_block": "Rail Concrete",
