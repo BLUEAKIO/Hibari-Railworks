@@ -53,5 +53,7 @@
   "gui.kivotosrailway.line_code": "线路代码",
   "gui.kivotosrailway.station_numbers": "车站编号",
   "gui.kivotosrailway.station_number": "站号",
+  "gui.kivotosrailway.route_station_numbers": "沿线站号（同色共用）",
+  "gui.kivotosrailway.no_route_stations": "该线路暂无车站",
   "gui.kivotosrailway.no_lines": "本站暂无接入线路"
 }

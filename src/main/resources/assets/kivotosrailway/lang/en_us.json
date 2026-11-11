@@ -53,5 +53,7 @@
   "gui.kivotosrailway.line_code": "Line Code",
   "gui.kivotosrailway.station_numbers": "Station Numbers",
   "gui.kivotosrailway.station_number": "Station Number",
+  "gui.kivotosrailway.route_station_numbers": "Route Station Numbers (same color shared)",
+  "gui.kivotosrailway.no_route_stations": "No stations on this route",
   "gui.kivotosrailway.no_lines": "No lines serve this station"
 }
