@@ -13,6 +13,7 @@
   "block.kivotosrailway.rail_concrete_button": "鐵路混凝土按鈕",
   "block.kivotosrailway.rail_concrete_pressure_plate": "鐵路混凝土壓力板",
   "itemGroup.kivotosrailway.kr_minecraft_railway_facilities": "KR Minecraft | 鐵道設施",
+  "item.kivotosrailway.kr_console": "KR 控制台",
   "block.kivotosrailway.kr_pids": "KR 雙面月台資訊螢幕",
   "pids.kivotosrailway.next_trains": "即將到站",
   "pids.kivotosrailway.no_arrivals": "暫無到站列車",
@@ -55,5 +56,15 @@
   "gui.kivotosrailway.station_number": "站號",
   "gui.kivotosrailway.route_station_numbers": "沿線站號（同色共用）",
   "gui.kivotosrailway.no_route_stations": "此路線目前沒有車站",
-  "gui.kivotosrailway.no_lines": "本站尚無接入路線"
+  "gui.kivotosrailway.no_lines": "本站尚無接入路線",
+  "gui.kivotosrailway.console": "KR 控制台",
+  "gui.kivotosrailway.console_routes": "路線與車站編號",
+  "gui.kivotosrailway.console_search": "搜尋路線",
+  "gui.kivotosrailway.console_direction_count": "%s 個方向",
+  "gui.kivotosrailway.console_direction": "方向 %s/%s：%s",
+  "gui.kivotosrailway.console_no_routes": "找不到路線",
+  "gui.kivotosrailway.console_route_codes": "路線編號",
+  "gui.kivotosrailway.console_save": "儲存",
+  "gui.kivotosrailway.console_read_only": "沒有編輯權限",
+  "gui.kivotosrailway.console_waiting": "正在等待編號資料"
 }

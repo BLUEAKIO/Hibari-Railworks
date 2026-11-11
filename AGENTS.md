@@ -22,6 +22,7 @@
 - 注册方块或物品的类不得直接注册创造模式标签页；它们只提供该标签页需要展示的物品列表。
 - 新增或修改标签页名称时，同步维护 `en_us.json`、`zh_cn.json`、`zh_hk.json` 和 `zh_tw.json` 的语言键，并保持在 `KivotosRailwayCreativeTabs.java` 集中管理。
 - `kr_minecraft_line_color` 标签页使用客户端 Mixin 提供搜索栏，但仍须保持 `CATEGORY` 类型，以便物品留在全局搜索索引中；修改搜索逻辑时检查搜索结果只包含该标签页物品。
+- KR 独立控制台物品 `kr_console` 必须是 `kr_minecraft_railway_facilities` 标签页的第一项；现有屏蔽门与设施物品的相对顺序保持不变。
 
 ## 默认屏蔽门
 

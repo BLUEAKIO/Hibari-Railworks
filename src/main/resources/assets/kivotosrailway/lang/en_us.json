@@ -1,5 +1,6 @@
 {
   "itemGroup.kivotosrailway.kr_minecraft_railway_facilities": "KR Minecraft | Railway Facilities",
+  "item.kivotosrailway.kr_console": "KR Console",
   "block.kivotosrailway.kr_pids": "KR Double-Sided PIDS",
   "pids.kivotosrailway.next_trains": "Next trains",
   "pids.kivotosrailway.no_arrivals": "No upcoming trains",
@@ -55,5 +56,15 @@
   "gui.kivotosrailway.station_number": "Station Number",
   "gui.kivotosrailway.route_station_numbers": "Route Station Numbers (same color shared)",
   "gui.kivotosrailway.no_route_stations": "No stations on this route",
-  "gui.kivotosrailway.no_lines": "No lines serve this station"
+  "gui.kivotosrailway.no_lines": "No lines serve this station",
+  "gui.kivotosrailway.console": "KR Console",
+  "gui.kivotosrailway.console_routes": "Routes and station codes",
+  "gui.kivotosrailway.console_search": "Search routes",
+  "gui.kivotosrailway.console_direction_count": "%s directions",
+  "gui.kivotosrailway.console_direction": "Direction %s/%s: %s",
+  "gui.kivotosrailway.console_no_routes": "No matching routes",
+  "gui.kivotosrailway.console_route_codes": "Route codes",
+  "gui.kivotosrailway.console_save": "Save",
+  "gui.kivotosrailway.console_read_only": "No editing permission",
+  "gui.kivotosrailway.console_waiting": "Waiting for code data"
 }
