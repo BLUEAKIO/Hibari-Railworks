@@ -17,9 +17,9 @@ KivotosRailway 自有mod。借鉴多位前辈内容拼凑而成（
 
 ## 运行与开发环境
 
-1.20.1 分支使用 Java 17 和 Fabric。`fabric.mod.json` 声明的依赖包括 Fabric Loader 0.19.3 及以上、Fabric API、Architectury API 9.2.14 及以上、YMTR 1.20.1-3.6.4.2，以及 YJCM 1.2.12+mc1.20 和 ANTE 1.1.0+1.20.1；当前构建也以 YMTR 1.20.1-3.6.4.2 为 API 基准。构建前须将 `MTR-fabric-1.20.1-3.6.4.2.jar` 放入 `run/mods`，供 Gradle 编译和开发运行使用。开发时也将 `MTR-YJCM-1.20-1.2.12.jar` 与 `MTR-ANTE-1.1.0+1.20.1.jar` 放入 `run/mods`，由 Fabric 在开发运行时加载。Gradle 保留后两者的编译引用：YJCM 使用 `modCompileOnly`，ANTE 使用 `compileOnly` 以避开旧版 Loom 对较新构建 JAR 的重映射限制；发行环境仍须分别安装这三个模组，KR-Mod 不会将它们打包进自己的发行文件。
+1.20.1 分支使用 Java 17 和 Fabric。`fabric.mod.json` 声明的依赖包括 Fabric Loader 0.19.3 及以上、Fabric API、Architectury API 9.2.14 及以上、YMTR 1.20.1-3.6.5.2，以及 YJCM 1.2.12+mc1.20 和 ANTE 1.1.0+1.20.1；当前构建也以 YMTR 1.20.1-3.6.5.2 为 API 基准。构建前须将 `MTR-fabric-1.20.1-3.6.5.2.jar` 放入 `run/mods`，供 Gradle 编译和开发运行使用。开发时也将 `MTR-YJCM-1.20-1.2.12.jar` 与 `MTR-ANTE-1.1.0+1.20.1.jar` 放入 `run/mods`，由 Fabric 在开发运行时加载。Gradle 保留后两者的编译引用：YJCM 使用 `modCompileOnly`，ANTE 使用 `compileOnly` 以避开旧版 Loom 对较新构建 JAR 的重映射限制；发行环境仍须分别安装这三个模组，KR-Mod 不会将它们打包进自己的发行文件。
 
-仓库仅跟踪 `run/mods/MTR-fabric-1.20.1-3.6.4.2.jar` 作为 CI 构建依赖；其他 `run/` 内容继续忽略。该 JAR 不会被打包进 KR-Mod。更新 YMTR 时须同步调整 `gradle.properties`、`.gitignore` 和模组元数据。
+仓库仅跟踪 `run/mods/MTR-fabric-1.20.1-3.6.5.2.jar` 作为 CI 构建依赖；其他 `run/` 内容继续忽略。该 JAR 不会被打包进 KR-Mod。更新 YMTR 时须同步调整 `gradle.properties`、`.gitignore` 和模组元数据。
 
 若 Actions 构建物存储配额已满，在 Actions 中手动运行 `Clean old build artifacts`：先用默认 `dry_run=true` 预览，再设为 `false` 清理本仓库的旧构建物；`keep=0` 会清空本仓库的 Actions 构建物，删除后无法恢复。GitHub 的存储用量更新可能需要 6 至 12 小时，之后再重跑构建上传。正式 Release 附件不受此清理工作流影响。
 
@@ -54,7 +54,7 @@ Hoshino 全高屏蔽门另有门 `kr_hoshino_psd_door`、玻璃隔断 `kr_hoshin
 
 兰州全高屏蔽门使用 `lanzhou_psd_door`、`lanzhou_psd_glass`、`lanzhou_psd_glass_end`，同样在铁道设施标签页。普通门和玻璃使用不可单独拿取的兰州盖板 `lanzhou_psd_top`，端部隔断使用 `lanzhou_psd_glass_end_top`。门盖板的本站／下一站文字由 YMTR 站台和线路数据生成，刷子可切换画面；玻璃盖板以 Figma 排版为基础，从 YMTR 当前线路生成整条线路的全部车站及各站可识别的换乘线路信息，线路较长时按玻璃连续段宽度缩放。底部蓝色横条连续铺满；线路方向可随刷子的方向设置翻转。端部盖板仅绘制线路色带。门扇模型由专用渲染器随 YMTR 开度移动。兰州玻璃目前只有一组外形，刷子能调整连接状态，但尚无不同连接外形的模型。
 
-KR 的默认全高与半高门、Hoshino 与兰州全高门，以及 YMTR 原生全高与半高屏蔽门，按普通门式邻接供能规则支持红石开门：门体下部、上部及上部正上方任一位置周围收到红石信号，即会以手动开门的优先级打开该门；检测范围包括上方、下方和四个水平方向。门体下部正下方一格的通电红石线，以及全高门上盖板顶面铺设的通电红石线也会被识别。双门结构的任一侧收到供电时，左右两扇会同步开关。红石失电后关闭并恢复列车系统控制；锁定的门不会被红石打开。该输入每 4 游戏刻检查一次；YMTR 原生门由 KR-Mod 的服务端 Mixin 接入，不修改 YMTR 的方块注册或物品。
+KR 的默认全高与半高门、Hoshino、兰州和 Tokyu 全高门按普通门式邻接供能规则支持红石开门：门体下部、上部及上部正上方任一位置周围收到红石信号，即会以手动开门的优先级打开该门；检测范围包括上方、下方和四个水平方向。门体下部正下方一格的通电红石线，以及全高门上盖板顶面铺设的通电红石线也会被识别。双门结构的任一侧收到供电时，左右两扇会同步开关。红石失电后关闭并恢复列车系统控制；锁定的门不会被红石打开。该输入每 4 游戏刻检查一次。KR-Mod 不再向 YMTR 原生屏蔽门注入红石开门逻辑。
 
 ## 线路与车站编号
 
