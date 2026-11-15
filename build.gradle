@@ -47,7 +47,7 @@ dependencies {
 	modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
 	def ymtrJar = file("run/mods/${project.ymtr_jar}")
 	if (!ymtrJar.isFile()) {
-		throw new GradleException("Missing YMTR ${project.ymtr_jar} in run/mods; install the required 1.20.1-3.6.5.2 JAR before building")
+		throw new GradleException("Missing YMTR ${project.ymtr_jar} in run/mods; install the required 1.20.1-3.6.6 JAR before building")
 	}
 	modImplementation files(ymtrJar)
 	// Keep both APIs on the compile classpath without bundling either mod.

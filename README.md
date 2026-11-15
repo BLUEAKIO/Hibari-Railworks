@@ -10,7 +10,7 @@ KivotosRailway 的 Minecraft 铁道设施模组，当前开发分支面向 Fabri
 
 ## 构建
 
-使用 Java 17，并将 `MTR-fabric-1.20.1-3.6.5.2.jar` 放入 `run/mods`，然后运行 `./gradlew build`（Windows 为 `gradlew.bat build`）。运行时还需安装 Fabric API、Architectury API、YMTR、YJCM 和 ANTE；具体版本、JAR 位置及构建说明见[开发文档](docs/development.md)。
+使用 Java 17，并将 `MTR-fabric-1.20.1-3.6.6.jar` 放入 `run/mods`，然后运行 `./gradlew build`（Windows 为 `gradlew.bat build`）。运行时还需安装 Fabric API、Architectury API、YMTR、YJCM 和 ANTE；具体版本、JAR 位置及构建说明见[开发文档](docs/development.md)。
 
 ## 文档
 
