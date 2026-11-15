@@ -1,0 +1,6 @@
+{
+  "parent": "kivotosrailway:block/railway/tokyu-railway-platform-door/tokyu_psd_top_left_persistent_base",
+  "textures": {
+    "particle": "kivotosrailway:block/railway/tokyu-railway-platform-door/tokyu_psd_top"
+  }
+}

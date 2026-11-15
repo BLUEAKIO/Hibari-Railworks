@@ -1,0 +1,156 @@
+{
+  "credit": "Made with Blockbench",
+  "parent": "kivotosrailway:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_base",
+  "textures": {
+    "frame": "kivotosrailway:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_frame",
+    "glass": "kivotosrailway:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_front",
+    "glass_back": "kivotosrailway:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_back"
+  },
+  "elements": [
+    {
+      "from": [
+        12,
+        0,
+        4
+      ],
+      "to": [
+        14,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            0,
+            8,
+            9.5
+          ],
+          "texture": "#glass"
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#glass_back"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            0.5,
+            16
+          ],
+          "texture": "#glass"
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#glass"
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            9,
+            10.5
+          ],
+          "texture": "#glass"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            2,
+            14
+          ],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        4
+      ],
+      "to": [
+        14,
+        16,
+        6
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          16,
+          0,
+          2
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#glass_back"
+        },
+        "east": {
+          "uv": [
+            9.5,
+            0,
+            7,
+            10.5
+          ],
+          "texture": "#glass"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            15.5,
+            16
+          ],
+          "texture": "#glass"
+        },
+        "west": {
+          "uv": [
+            0.5,
+            0,
+            0,
+            16
+          ],
+          "texture": "#glass"
+        },
+        "up": {
+          "uv": [
+            2,
+            0,
+            12,
+            2
+          ],
+          "texture": "#glass"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#frame"
+        }
+      }
+    }
+  ]
+}

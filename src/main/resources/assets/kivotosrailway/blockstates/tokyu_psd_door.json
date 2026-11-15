@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "kivotosrailway:block/railway/tokyu-railway-platform-door/tokyu_empty"
+    }
+  }
+}

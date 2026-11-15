@@ -1,0 +1,53 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "frame": "kivotosrailway:block/railway/tokyu-railway-platform-door/tokyu_black",
+    "particle": "kivotosrailway:item/railway/tokyu-railway-platform-door/tokyu_psd_glass_1"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        0
+      ],
+      "to": [
+        4,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#top",
+          "cullface": "up"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#front"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#back"
+        },
+        "south": {
+          "texture": "#frame",
+          "cullface": "south"
+        }
+      }
+    }
+  ]
+}

@@ -11,7 +11,7 @@
 ## Java 与构建
 
 - 本项目的编译与运行环境统一使用 Java 17；构建脚本、模组元数据和开发文档中的 Java 版本必须保持一致，未经明确要求不得提高最低 Java 版本。
-- 当前构建以 YMTR 1.20.1-3.6.4.2 为 API 基准，并依赖 Architectury API 9.2.14；修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。模组元数据目前仅允许 YMTR 1.20.1-3.6.4.2；以指定仓库的 1.20.1 分支源码和 `run/mods/MTR-fabric-1.20.1-3.6.4.2.jar` 核对实际 API。构建时须提供该 JAR，且不得将其打包进 KR-Mod。
+- 当前构建以 YMTR 1.20.1-3.6.5.2 为 API 基准，并依赖 Architectury API 9.2.14；修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。模组元数据目前仅允许 YMTR 1.20.1-3.6.5.2；以指定仓库的 1.20.1 分支源码和 `run/mods/MTR-fabric-1.20.1-3.6.5.2.jar` 核对实际 API。构建时须提供该 JAR，且不得将其打包进 KR-Mod。
 - YJCM 与 ANTE 分别按 `run/mods` 中的 `MTR-YJCM-1.20-1.2.12.jar` 和 `MTR-ANTE-1.1.0+1.20.1.jar` 接入；Fabric 模组 ID 分别为 `jsblock` 和 `mtrsteamloco`，当前是运行时必需依赖。Gradle 保留两者的编译引用：YJCM 使用 `modCompileOnly`，ANTE 因其 JAR 使用 Architectury Loom 1.9.424 构建，使用无需旧版 Loom 重映射的 `compileOnly`。开发运行时由 Fabric 从 `run/mods` 加载，发行环境须单独安装；不得将这些 JAR 打包进 KR-Mod。修改版本时同步核对 JAR 内 `fabric.mod.json` 与本项目的依赖声明。
 
 ## 创造模式标签页
@@ -22,17 +22,18 @@
 - 注册方块或物品的类不得直接注册创造模式标签页；它们只提供该标签页需要展示的物品列表。
 - 新增或修改标签页名称时，同步维护 `en_us.json`、`zh_cn.json`、`zh_hk.json` 和 `zh_tw.json` 的语言键，并保持在 `KivotosRailwayCreativeTabs.java` 集中管理。
 - `kr_minecraft_line_color` 标签页使用客户端 Mixin 提供搜索栏，但仍须保持 `CATEGORY` 类型，以便物品留在全局搜索索引中；修改搜索逻辑时检查搜索结果只包含该标签页物品。
+- KR 独立控制台物品 `kr_console` 必须是 `kr_minecraft_railway_facilities` 标签页的第一项；现有屏蔽门与设施物品的相对顺序保持不变。
 
 ## 默认屏蔽门
 
-- YMTR 构建基准为 1.20.1-3.6.4.2；模组元数据中的兼容版本要求见“Java 与构建”。
+- YMTR 构建基准为 1.20.1-3.6.5.2；模组元数据中的兼容版本要求见“Java 与构建”。
 - 默认全高屏蔽门 ID 使用 `kr_main_psd_*`；默认半高屏蔽门 ID 使用 `kr_main_apg_*`。
 - 屏蔽门物品必须加入 `kr_minecraft_railway_facilities` 标签页；纹理和模型放在 `assets/kivotosrailway/.../railway/platform-door`，保留 PNG alpha 通道。默认门使用 `RenderType.cutout()`；Hoshino 玻璃使用透明层并将不透明框架分层绘制，不得统一改为 `cutout` 或全模型透明。
 - 全高屏蔽门保持完整三格结构：普通门与普通玻璃隔断使用 YMTR `mtr:psd_top`；端部隔断 `kr_main_psd_glass_end` 和仅显示色带的玻璃隔断 `kr_main_psd_glass_color_strip` 使用各自的内部 KR 上盖板，均继承 YMTR `BlockPSDTop` 逻辑且不提供独立物品。不得新增可单独拿取的上盖板、无盖板门体或玻璃隔断的 `kr_main_psd_top_*`、`kr_main_psd_*_only` 方块和物品，除非需求再次明确变更。
 - 端部隔断的下层、上层和顶盖模型须保持直角连接；修改贴图、几何或 UV 时同时检查普通版与 `_mirrored` 版，以及对应的方块状态和色带转角。端部顶盖只渲染线路色带，不渲染站名和箭头；仅显示色带的隔断顶盖同样不渲染站名和箭头。
 - 全高门为三格结构；半高门为两格结构，不能为半高门生成全高门顶罩。修改实体类型、渲染器、放置逻辑或屏蔽门注册前，确认普通门的动态门扇、全高上盖板及半高玻璃原有的站名和箭头仍正常工作。
-- 默认全高与半高门、Hoshino 全高门和兰州全高门按普通门式邻接供能规则支持红石开门：每 4 游戏刻检查门体下部、上部及上部正上方各自周围的供能信号，覆盖上方、下方及四个水平方向；门体下部正下方一格的通电红石线、全高门上盖板顶面铺设的通电红石线也必须识别。双门结构的任一侧供电时必须同步开关左右两扇。通电期间红石属于手动开门，优先级高于列车系统，任何列车写入的关门值都必须保持门为完全开启；失电后关闭并恢复列车系统控制。锁定的门不得因红石供能打开。
-- YMTR 原生 `psd_door_1`、`psd_door_2` 和 `apg_door` 通过 KR 的服务端 Mixin 复用上述红石规则；原生门实体的红石状态不得干扰继承同一 YMTR 基类的 KR 门实体，也不得改变电梯门的行为。
+- KR 默认全高与半高门、Hoshino、兰州和 Tokyu 全高门按普通门式邻接供能规则支持红石开门：每 4 游戏刻检查门体下部、上部及上部正上方各自周围的供能信号，覆盖上方、下方及四个水平方向；门体下部正下方一格的通电红石线、全高门上盖板顶面铺设的通电红石线也必须识别。双门结构的任一侧供电时必须同步开关左右两扇。通电期间红石属于手动开门，优先级高于列车系统，任何列车写入的关门值都必须保持门为完全开启；失电后关闭并恢复列车系统控制。锁定的门不得因红石供能打开。
+- KR 不向 YMTR 原生 `psd_door_1`、`psd_door_2` 和 `apg_door` 注入红石逻辑；原生门行为由 YMTR 自身决定，KR 门的红石状态不得改变电梯门行为。
 
 ## Hoshino 全高屏蔽门
 
