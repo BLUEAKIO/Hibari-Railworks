@@ -87,6 +87,11 @@
   "gui.kivotosrailway.psd_auto": "自动：沿用现有显示",
   "gui.kivotosrailway.psd_manual": "手动：显示所选交路",
   "gui.kivotosrailway.psd_clear_selection": "清空选择",
+  "gui.kivotosrailway.psd_remove": "移除",
+  "gui.kivotosrailway.psd_move_up": "上移",
+  "gui.kivotosrailway.psd_move_down": "下移",
+  "gui.kivotosrailway.psd_edit_meta": "编辑",
+  "gui.kivotosrailway.psd_repair": "修复",
   "gui.kivotosrailway.psd_show_selected": "已选（%s）",
   "gui.kivotosrailway.psd_show_candidates": "浏览交路（%s）",
   "gui.kivotosrailway.psd_search_routes": "搜索交路、种别、ID、去向或下一站",
@@ -160,5 +165,10 @@
   "gui.kivotosrailway.console_route_codes": "线路编号",
   "gui.kivotosrailway.console_save": "保存",
   "gui.kivotosrailway.console_read_only": "没有编辑权限",
-  "gui.kivotosrailway.console_waiting": "正在等待编号数据"
+  "gui.kivotosrailway.console_waiting": "正在等待编号数据",
+  "key.categories.kivotosrailway": "KR Minecraft",
+  "key.kivotosrailway.imgui_probe": "打开 ImGui 测试窗口（仅开发环境）",
+  "gui.kivotosrailway.imgui_probe": "ImGui 测试窗口",
+  "gui.kivotosrailway.imgui_probe_failed": "无法打开 ImGui 测试窗口，请查看 latest.log",
+  "gui.kivotosrailway.imgui_console_failed": "无法打开 KR 控制台；详情请查看 latest.log"
 }

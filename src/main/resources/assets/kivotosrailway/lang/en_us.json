@@ -87,6 +87,11 @@
   "gui.kivotosrailway.psd_auto": "Auto: existing display",
   "gui.kivotosrailway.psd_manual": "Manual: selected routes",
   "gui.kivotosrailway.psd_clear_selection": "Clear selection",
+  "gui.kivotosrailway.psd_remove": "Remove",
+  "gui.kivotosrailway.psd_move_up": "Up",
+  "gui.kivotosrailway.psd_move_down": "Down",
+  "gui.kivotosrailway.psd_edit_meta": "Edit",
+  "gui.kivotosrailway.psd_repair": "Repair",
   "gui.kivotosrailway.psd_show_selected": "Selected (%s)",
   "gui.kivotosrailway.psd_show_candidates": "Browse routes (%s)",
   "gui.kivotosrailway.psd_search_routes": "Search route, service, ID, destination or next stop",
@@ -160,5 +165,10 @@
   "gui.kivotosrailway.console_route_codes": "Route codes",
   "gui.kivotosrailway.console_save": "Save",
   "gui.kivotosrailway.console_read_only": "No editing permission",
-  "gui.kivotosrailway.console_waiting": "Waiting for code data"
+  "gui.kivotosrailway.console_waiting": "Waiting for code data",
+  "key.categories.kivotosrailway": "KivotosRailway",
+  "key.kivotosrailway.imgui_probe": "Open ImGui test window (development only)",
+  "gui.kivotosrailway.imgui_probe": "ImGui test window",
+  "gui.kivotosrailway.imgui_probe_failed": "Could not open ImGui test window; see latest.log",
+  "gui.kivotosrailway.imgui_console_failed": "Could not open the KR console; see latest.log"
 }
