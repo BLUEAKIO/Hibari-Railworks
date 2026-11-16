@@ -45,6 +45,8 @@ dependencies {
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
+	// External LGPL dependency: never include Extshape classes or model geometry in the KR jar.
+	modImplementation "maven.modrinth:tb7kCxSW:${project.extshape_version}"
 	def ymtrJar = file("run/mods/${project.ymtr_jar}")
 	if (!ymtrJar.isFile()) {
 		throw new GradleException("Missing YMTR ${project.ymtr_jar} in run/mods; install the required 1.20.1-3.6.6 JAR before building")
@@ -94,4 +96,44 @@ jar {
 tasks.named("remapJar") {
 	// This is the distributable Fabric mod jar uploaded by the release workflow.
 	archiveBaseName = "KivotosRailway-Mod-${project.minecraft_version}"
+}
+
+// Replace KR's generated geometry with references to the installed Extshape model
+// templates. Source assets remain available for comparison during the migration.
+tasks.named("processResources") {
+	doLast {
+		def assets = new File(destinationDir, "assets/kivotosrailway")
+		def states = new File(assets, "blockstates")
+		if (states.isDirectory()) {
+			states.eachFileMatch(~/.*_vertical_(quarter_piece|stairs)\.json/) { file ->
+				def state = new groovy.json.JsonSlurper().parse(file)
+				def variants = [:]
+				state.variants.each { key, value -> variants[key.replace("corner=", "facing=")] = value }
+				state.variants = variants
+				file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(state)) + "\n"
+			}
+		}
+		def models = new File(assets, "models/block")
+		if (models.isDirectory()) {
+			models.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+				def name = file.name
+				def shape = null
+				if (name.endsWith("_vertical_quarter_piece.json")) shape = "vertical_quarter_piece"
+				else if (name.endsWith("_vertical_stairs.json")) shape = "vertical_stairs"
+				else if (name.endsWith("_vertical_slab.json")) shape = "vertical_slab"
+				else if (name.endsWith("_quarter_piece_top.json")) shape = "quarter_piece_top"
+				else if (name.endsWith("_quarter_piece.json")) shape = "quarter_piece"
+				if (shape != null) {
+					def original = new groovy.json.JsonSlurper().parse(file)
+					def texture = original.textures?.values()?.find { it instanceof String && !it.startsWith("#") }
+					if (texture == null) throw new GradleException("Missing KR texture in ${file}")
+					def model = [
+						parent: "extshape:block/${shape}",
+						textures: [side: texture, top: texture, bottom: texture, particle: texture]
+					]
+					file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model)) + "\n"
+				}
+			}
+		}
+	}
 }

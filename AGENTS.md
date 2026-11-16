@@ -11,7 +11,7 @@
 ## Java 与构建
 
 - 本项目的编译与运行环境统一使用 Java 17；构建脚本、模组元数据和开发文档中的 Java 版本必须保持一致，未经明确要求不得提高最低 Java 版本。
-- 当前构建以 YMTR 1.20.1-3.6.6 为 API 基准，并依赖 Architectury API 9.2.14；修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。模组元数据目前仅允许 YMTR 1.20.1-3.6.6；以指定提交的源码和 `run/mods/MTR-fabric-1.20.1-3.6.6.jar` 核对实际 API。构建时须提供该 JAR，且不得将其打包进 KR-Mod。
+- 当前构建以 YMTR 1.20.1-3.6.6 为 API 基准，并依赖 Architectury API 9.2.14 与 Extshape 1.20.1 Fabric 版；修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。模组元数据目前仅允许 YMTR 1.20.1-3.6.6；以指定提交的源码和 `run/mods/MTR-fabric-1.20.1-3.6.6.jar` 核对实际 API。构建时须提供该 JAR，且不得将其打包进 KR-Mod。扩展形状方块通过 Extshape 运行时依赖提供实现，KR 的原有注册 ID 与创造模式标签页保持不变；不要将 Extshape 的 Java 实现或模型模板复制进发行 JAR。
 - YJCM 与 ANTE 分别按 `run/mods` 中的 `MTR-YJCM-1.20-1.2.12.jar` 和 `MTR-ANTE-1.1.0+1.20.1.jar` 接入；Fabric 模组 ID 分别为 `jsblock` 和 `mtrsteamloco`，当前是运行时必需依赖。Gradle 保留两者的编译引用：YJCM 使用 `modCompileOnly`，ANTE 因其 JAR 使用 Architectury Loom 1.9.424 构建，使用无需旧版 Loom 重映射的 `compileOnly`。开发运行时由 Fabric 从 `run/mods` 加载，发行环境须单独安装；不得将这些 JAR 打包进 KR-Mod。修改版本时同步核对 JAR 内 `fabric.mod.json` 与本项目的依赖声明。
 
 ## 创造模式标签页

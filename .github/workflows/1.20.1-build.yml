@@ -3,7 +3,8 @@
 # certain platforms or Java versions, and provides a first line of defence
 # against bad commits.
 
-name: 1.20.1-build
+name: Extshape integration (1.20.1)
+run-name: Extshape integration · ${{ github.ref_name }}
 on: [pull_request, push]
 
 jobs:
