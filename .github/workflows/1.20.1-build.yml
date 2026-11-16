@@ -24,3 +24,6 @@ jobs:
         run: chmod +x ./gradlew
       - name: build
         run: ./gradlew build
+
+      - name: verify legacy shape states in distributable jar
+        run: python3 scripts/check_extshape_compat.py
