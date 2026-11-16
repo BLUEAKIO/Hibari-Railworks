@@ -103,16 +103,6 @@ tasks.named("remapJar") {
 tasks.named("processResources") {
 	doLast {
 		def assets = new File(destinationDir, "assets/kivotosrailway")
-		def states = new File(assets, "blockstates")
-		if (states.isDirectory()) {
-			states.eachFileMatch(~/.*_vertical_(quarter_piece|stairs)\.json/) { file ->
-				def state = new groovy.json.JsonSlurper().parse(file)
-				def variants = [:]
-				state.variants.each { key, value -> variants[key.replace("corner=", "facing=")] = value }
-				state.variants = variants
-				file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(state)) + "\n"
-			}
-		}
 		def models = new File(assets, "models/block")
 		if (models.isDirectory()) {
 			models.eachFileRecurse(groovy.io.FileType.FILES) { file ->
