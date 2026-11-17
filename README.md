@@ -25,3 +25,7 @@ KivotosRailway 的 Minecraft 铁道设施模组，当前开发分支面向 Fabri
 - [YMTR／YJCM／ANTE 接口梳理](docs/ymtr-yjcm-ante-interfaces.md)
 - [Extshape 前置接入试验](docs/extshape-integration-trial.md)
 - [致谢与资源来源](docs/credits.md)
+
+## 许可
+
+KR-Mod 自有内容的版权声明见 [LICENSE](LICENSE)。第三方资源与依赖的来源、许可及原文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 [LICENSES/third-party](LICENSES/third-party)。
