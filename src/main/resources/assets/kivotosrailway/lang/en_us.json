@@ -182,5 +182,11 @@
   "gui.kivotosrailway.imgui_probe": "ImGui test window",
   "gui.kivotosrailway.imgui_probe_failed": "Could not open ImGui test window; see latest.log",
   "gui.kivotosrailway.imgui_font_failed": "KR console could not load a Chinese font; check the mod file and latest.log",
-  "gui.kivotosrailway.imgui_console_failed": "Could not open the KR console; see latest.log"
+  "gui.kivotosrailway.imgui_console_failed": "Could not open the KR console; see latest.log",
+  "command.kivotosrailway.backup_created": "Backup created: %s",
+  "command.kivotosrailway.backup_empty": "No KR configuration backups exist in this world",
+  "command.kivotosrailway.backup_preview": "Backup %1$s: %2$s dimensions, %3$s numbered stations, %4$s platform-door settings, %5$s missing references. Current settings are backed up before restore. Restore with /krbackup restore %1$s %6$s",
+  "command.kivotosrailway.backup_changed": "Backup changed or preview code mismatched; preview again",
+  "command.kivotosrailway.backup_restored": "Restored %s; previous settings saved as %s",
+  "command.kivotosrailway.backup_error": "KR configuration backup failed: %s; see the log"
 }

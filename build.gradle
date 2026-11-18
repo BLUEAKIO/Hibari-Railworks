@@ -74,6 +74,20 @@ dependencies {
 	
 }
 
+tasks.register("krRegressionTest", JavaExec) {
+	group = "verification"
+	description = "Run KR door and service resolver regressions without external test dependencies"
+	dependsOn tasks.named("testClasses")
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = "com.kivotosrailway.KrRegressionTests"
+	workingDir = layout.buildDirectory.dir("kr-regression-test").get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+
+tasks.named("check") {
+	dependsOn tasks.named("krRegressionTest")
+}
+
 processResources {
 	def version = project.version
 	inputs.property "version", version

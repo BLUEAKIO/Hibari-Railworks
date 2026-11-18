@@ -182,5 +182,11 @@
   "gui.kivotosrailway.imgui_probe": "ImGui 测试窗口",
   "gui.kivotosrailway.imgui_probe_failed": "无法打开 ImGui 测试窗口，请查看 latest.log",
   "gui.kivotosrailway.imgui_font_failed": "KR 控制台未找到可用的中文字体，请检查模组文件和 latest.log",
-  "gui.kivotosrailway.imgui_console_failed": "无法打开 KR 控制台；详情请查看 latest.log"
+  "gui.kivotosrailway.imgui_console_failed": "无法打开 KR 控制台；详情请查看 latest.log",
+  "command.kivotosrailway.backup_created": "已创建备份：%s",
+  "command.kivotosrailway.backup_empty": "当前世界没有 KR 配置备份",
+  "command.kivotosrailway.backup_preview": "备份 %1$s：%2$s 个维度、%3$s 个已编号车站、%4$s 项屏蔽门配置、%5$s 个失效引用。恢复前会自动备份现况；恢复命令：/krbackup restore %1$s %6$s",
+  "command.kivotosrailway.backup_changed": "备份已变化或预览码不匹配，请重新预览",
+  "command.kivotosrailway.backup_restored": "已恢复 %s；恢复前的现况备份为 %s",
+  "command.kivotosrailway.backup_error": "KR 配置备份操作失败：%s；详情请查看日志"
 }

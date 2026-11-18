@@ -182,5 +182,11 @@
   "gui.kivotosrailway.imgui_probe": "ImGui 測試視窗",
   "gui.kivotosrailway.imgui_probe_failed": "無法開啟 ImGui 測試視窗，請查看 latest.log",
   "gui.kivotosrailway.imgui_font_failed": "KR 控制台找不到可用的中文字型，請檢查模組檔案及 latest.log",
-  "gui.kivotosrailway.imgui_console_failed": "無法開啟 KR 控制台；詳情請查看 latest.log"
+  "gui.kivotosrailway.imgui_console_failed": "無法開啟 KR 控制台；詳情請查看 latest.log",
+  "command.kivotosrailway.backup_created": "已建立備份：%s",
+  "command.kivotosrailway.backup_empty": "目前世界沒有 KR 設定備份",
+  "command.kivotosrailway.backup_preview": "備份 %1$s：%2$s 個維度、%3$s 個已編號車站、%4$s 項月台幕門設定、%5$s 個失效參照。還原前會自動備份現況；指令：/krbackup restore %1$s %6$s",
+  "command.kivotosrailway.backup_changed": "備份已變更或預覽碼不符，請重新預覽",
+  "command.kivotosrailway.backup_restored": "已還原 %s；先前設定已備份為 %s",
+  "command.kivotosrailway.backup_error": "KR 設定備份失敗：%s；詳情請查看記錄"
 }
