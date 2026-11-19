@@ -23,7 +23,10 @@
     ]
   },
   "mixins": [
-    "kivotosrailway.client.mixins.json"
+    {
+      "config": "kivotosrailway.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "depends": {
     "fabricloader": ">=0.19.3",

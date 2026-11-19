@@ -15,6 +15,7 @@ KivotosRailway 的 Minecraft 铁道设施模组，当前开发分支面向 Fabri
 ## 文档
 
 - [KR 配置备份与恢复](docs/config-backup.md)
+- [KR 世界数据集中存放方案（规划）](docs/kr-world-data-storage-plan.md)
 - [版本更新摘要](docs/project-history.md)
 - [开发环境、资源与方块注册](docs/development.md)
 - [屏蔽门建模与接入](docs/platform-door-modeling-guide.md)
