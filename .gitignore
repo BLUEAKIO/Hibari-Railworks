@@ -44,3 +44,6 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+# Private development documents are kept outside this public-line repository.
+/docs/

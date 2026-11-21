@@ -1,10 +1,10 @@
 # Hibari Railworks 开发规则
 
-适用于本仓库的人工开发者和自动化编码代理。修改现有功能时先核对代码与实际依赖，再参考 docs；设计文档中的规划不等于已实现。
+适用于本仓库的人工开发者和自动化编码代理。修改现有功能时先核对代码与实际依赖；内部设计资料不随本仓库公开。
 
 ## 基准与构建
 
-- 当前目标为 Fabric 1.20.1、Java 17。修改最低版本或依赖时同步核对 `gradle.properties`、`build.gradle`、`fabric.mod.json` 和 `docs/development.md`。
+- 当前目标为 Fabric 1.20.1、Java 17。修改最低版本或依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。
 - YMTR API 基准是 `1.20.1-3.6.6`。涉及 YMTR 的方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 2604613](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/2604613ec56762a2a30d24faa1d4b7aa38d9684c)，再以 `run/mods/MTR-fabric-1.20.1-3.6.6.jar` 核对实际 API。构建必须提供该 JAR；仓库跟踪它供 CI 使用，但 KR 发行 JAR 不内嵌 YMTR。
 - Fabric API、Architectury API、Extshape、YMTR、YJCM 和 ANTE 是独立安装的运行时前置。YJCM 与 ANTE 的开发 JAR 分别由 `gradle.properties` 指定；当前 Gradle 仅在文件存在时将其加入编译类路径，不将它们打包。不要把 YJCM／ANTE 的客户端显示接口当作服务端列车控制接口。
 - 涉及 YJCM 的 PIDS／预设或 ANTE 的数据／脚本时，分别核对 [YJCM](https://github.com/KivotosRailway/Yomis-Joban-Client-Mod) 和 [ANTE](https://github.com/aphrodite281/mtr-ante) 源码及 `run/mods` 中实际使用的 JAR，不凭其他版本猜测接口。
@@ -42,6 +42,6 @@
 
 - `kr_pids` 已注册为双面、双格站台信息屏，沿用 YMTR 刷子选择站台，当前显示最近两班车。`pids.json` 是由 `KrPidsGeometry` 读取的 `minecraft:geometry`，不是普通方块模型。正式物品图标和更多显示模式尚未完成；立柱、独立显示器和电视目前只有资源，不能写成已可放置。
 - 根目录 `LICENSE` 以 GPL-3.0-or-later 授权 Hibari 有权授权的自有内容；`THIRD_PARTY_NOTICES.md` 保持简短，集中收录的第三方许可原文放 `LICENSES/third-party/` 并随 JAR 提供。字体及内嵌库还保留各自随包许可。复制或改动外部贴图、模型、字体、代码时核对文件来源、原许可与署名，不把单独安装的前置说成已打包。
-- Java 改动至少执行 `gradlew.bat build`（可在依赖已缓存时加 `--offline`）。改渲染、输入、门体或旧存档兼容时还需对应的游戏内验证；构建成功不代表这些场景已验收。只改文档时检查链接与 `git diff --check`。更新状态说明时区分代码已实现、仅在 docs 规划、尚待实机验证。
+- Java 改动至少执行 `gradlew.bat build`（可在依赖已缓存时加 `--offline`）。改渲染、输入、门体或旧存档兼容时还需对应的游戏内验证；构建成功不代表这些场景已验收。更新状态说明时区分代码已实现和尚待实机验证。
 
 - Tokyu 三个顶盖模型引用的 Hoshino 顶盖几何及其贴图是共享资源，必须保留；不要重新注册 Hoshino 门体。

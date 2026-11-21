@@ -16,14 +16,8 @@ Fabric 1.20.1 / Java 17 铁路设施模组。本仓库从 KR-Mod 整理而来，
 
 ## 构建
 
-使用 Java 17。构建需要 run/mods/MTR-fabric-1.20.1-3.6.6.jar，然后运行 ./gradlew build（Windows：gradlew.bat build）。运行时还需 Fabric API、Architectury API、Extshape、YMTR、YJCM 和 ANTE；详见 [开发说明](docs/development.md)。
+使用 Java 17。构建需要 run/mods/MTR-fabric-1.20.1-3.6.6.jar，然后运行 ./gradlew build（Windows：gradlew.bat build）。运行时还需 Fabric API、Architectury API、Extshape、YMTR、YJCM 和 ANTE。
 
-## 文档与许可
-
-- [屏蔽门建模指南](docs/platform-door-modeling-guide.md)
-- [屏蔽门显示配置](docs/player-configurable-psd-service-display.md)
-- [线路与车站编号](docs/line-and-station-codes.md)
-- [PIDS 现状](docs/pids.md)
-- [数据备份与恢复](docs/config-backup.md)
+## 许可
 
 本仓库有权授权的自有内容按 [GPL-3.0-or-later](LICENSE) 发布；第三方内容仍遵循各自的许可，来源与许可原文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 [LICENSES/third-party](LICENSES/third-party)。
