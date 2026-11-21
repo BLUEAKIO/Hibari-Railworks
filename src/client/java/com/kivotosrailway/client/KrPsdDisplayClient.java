@@ -31,7 +31,9 @@ public final class KrPsdDisplayClient {
 	private static int revision;
 	private static int nextRequestId;
 	private static int pendingRequestId = -1;
+	private static long pendingSince;
 	private static BiConsumer<Integer, Long> pendingResult;
+	public static final int TIMEOUT = -1;
 
 	private KrPsdDisplayClient() {
 	}
@@ -39,6 +41,12 @@ public final class KrPsdDisplayClient {
 	public static void register() {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (pendingRequestId >= 0 && System.nanoTime() - pendingSince > 10_000_000_000L) {
+				pendingRequestId = -1;
+				final BiConsumer<Integer, Long> callback = pendingResult;
+				pendingResult = null;
+				if (callback != null) callback.accept(TIMEOUT, 0L);
+			}
 			final ResourceKey<Level> current = client.level == null ? null : client.level.dimension();
 			if (!java.util.Objects.equals(current, dimension)) {
 				clear();
@@ -95,6 +103,7 @@ public final class KrPsdDisplayClient {
 		if (groupPos != null && (groupRange == null || groupRange.length() < 2)) return false;
 		final int requestId = nextRequestId++;
 		pendingRequestId = requestId;
+		pendingSince = System.nanoTime();
 		pendingResult = result;
 		final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
 		packet.writeVarInt(requestId);

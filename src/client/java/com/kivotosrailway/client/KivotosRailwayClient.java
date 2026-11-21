@@ -2,10 +2,6 @@ package com.kivotosrailway.client;
 
 import com.kivotosrailway.KivotosRailwayFacilities;
 import com.kivotosrailway.KivotosRailwayMod;
-import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -17,7 +13,6 @@ import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
@@ -27,25 +22,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import mtr.render.RenderPSDAPGDoor;
-import org.lwjgl.glfw.GLFW;
 
 /** Enables the alpha-tested glass and frame textures used by platform doors. */
 public final class KivotosRailwayClient implements ClientModInitializer {
-	private static KeyMapping imguiProbeKey;
-
 	@Override
 	public void onInitializeClient() {
-	if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
-		imguiProbeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.hibarirail.imgui_probe", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F10,
-				"key.categories.hibarirail"));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			while (imguiProbeKey.consumeClick()) {
-				if (client.level != null && client.screen == null) KrImGuiProbeScreen.open(client);
-			}
-		});
-		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> KrImGuiProbeScreen.shutdown());
-	}
 		KrStationCodeClient.register();
 		KrPsdDisplayClient.register();
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
@@ -58,9 +39,8 @@ public final class KivotosRailwayClient implements ClientModInitializer {
 					player.displayClientMessage(Component.translatable("gui.hibarirail.psd_target_unresolved"), true);
 				} else {
 					final Minecraft client = Minecraft.getInstance();
-					client.execute(() -> KrImGuiScreen.open(client,
-							new KrImGuiPsdConfigScreen(target.style(), target.station(), target.platform(),
-								target.front(), target.displayPos())));
+					client.execute(() -> client.setScreen(new KrConsolePsdConfigScreen(null,
+							target.style(), target.station(), target.platform(), target.front(), target.displayPos())));
 				}
 				return InteractionResult.SUCCESS;
 			}
@@ -75,7 +55,7 @@ public final class KivotosRailwayClient implements ClientModInitializer {
 			if (client.hitResult != null && client.hitResult.getType() != HitResult.Type.MISS) {
 				return InteractionResultHolder.pass(stack);
 			}
-			client.execute(() -> KrImGuiScreen.open(client, new KrImGuiConsoleScreen()));
+			client.execute(() -> client.setScreen(new KrConsoleScreen()));
 			return InteractionResultHolder.success(stack);
 		});
 		ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {

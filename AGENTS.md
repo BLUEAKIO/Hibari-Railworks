@@ -8,7 +8,7 @@
 - YMTR API 基准是 `1.20.1-3.6.6`。涉及 YMTR 的方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 2604613](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/2604613ec56762a2a30d24faa1d4b7aa38d9684c)，再以 `run/mods/MTR-fabric-1.20.1-3.6.6.jar` 核对实际 API。构建必须提供该 JAR；仓库跟踪它供 CI 使用，但 KR 发行 JAR 不内嵌 YMTR。
 - Fabric API、Architectury API、Extshape、YMTR、YJCM 和 ANTE 是独立安装的运行时前置。YJCM 与 ANTE 的开发 JAR 分别由 `gradle.properties` 指定；当前 Gradle 仅在文件存在时将其加入编译类路径，不将它们打包。不要把 YJCM／ANTE 的客户端显示接口当作服务端列车控制接口。
 - 涉及 YJCM 的 PIDS／预设或 ANTE 的数据／脚本时，分别核对 [YJCM](https://github.com/KivotosRailway/Yomis-Joban-Client-Mod) 和 [ANTE](https://github.com/aphrodite281/mtr-ante) 源码及 `run/mods` 中实际使用的 JAR，不凭其他版本猜测接口。
-- `imgui-java` 的 binding、后端及 Windows／Linux／macOS 原生库通过 Jar-in-Jar 随 KR 分发；不要误列为玩家另装的 Fabric 前置。扩展形状行为和模型父级由 Extshape 运行时提供，不复制 Extshape 的 Java 类或模型模板进发行 JAR。
+- 扩展形状行为和模型父级由 Extshape 运行时提供，不复制 Extshape 的 Java 类或模型模板进发行 JAR。
 
 ## 注册、资源与存档兼容
 
@@ -19,8 +19,8 @@
 
 ## KR 控制台与配置保存
 
-- `kr_console` 对空右键打开线路控制台，对支持的 KR 屏蔽门右键打开固定现场目标的配置页。控制台及其线路、编码、交路、屏蔽门配置与预览子页统一使用 `KrImGuiScreen` 下的 ImGui；YMTR 自带编辑页及其 KR 注入入口是另一条兼容路径。
-- 只在客户端渲染线程创建、打开和绘制 ImGui 屏幕；保留 `KrImGuiProbeScreen` 的输入、字体、GL 状态与释放流程。内置中文字体优先，系统字体仅作回退；字体全失败须提示，不以缺中文字形的默认字体假装可用。世界内门牌与闪灯继续由原方块实体渲染器绘制，不能改成 ImGui。
+- `kr_console` 对空右键打开线路控制台，对支持的 KR 屏蔽门右键打开固定现场目标的配置页。控制台及其线路、编码、交路、屏蔽门配置与预览子页统一使用 Minecraft 原生 `Screen`；YMTR 自带编辑页及其 KR 注入入口是另一条兼容路径。
+- 只在客户端渲染线程创建、打开和绘制控制台屏幕。世界内门牌与闪灯继续由原方块实体渲染器绘制。
 - 线路代码、同色车站编号、交路名称保存在 KR 数据中，不修改 YMTR 的线路或车站序列化。线路色牌面文字默认白色，玩家可在控制台改黑色，不恢复自动对比度判断。
 - 控制台及屏蔽门配置保存须等待服务端回执。保持权限、维度、对象、修订号和请求编号校验；冲突、拒绝或超时保留草稿并显示结果，不能仅凭发包就宣称保存成功。
 
