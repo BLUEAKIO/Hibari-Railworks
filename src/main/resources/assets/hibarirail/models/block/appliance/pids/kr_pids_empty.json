@@ -1,0 +1,7 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "hibarirail:block/appliance/pids/vision_6_se"
+  },
+  "elements": []
+}

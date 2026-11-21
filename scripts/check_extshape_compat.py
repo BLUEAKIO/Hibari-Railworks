@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-jars = [p for p in Path("build/libs").glob("KivotosRailway-Mod-1.20.1-*.jar")
+jars = [p for p in Path("build/libs").glob("Hibari-Railworks-1.20.1-*.jar")
         if not p.name.endswith(("-sources.jar", "-dev.jar"))]
 if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")
@@ -13,7 +13,7 @@ with ZipFile(jars[0]) as jar:
     metadata = json.loads(jar.read("fabric.mod.json"))
     assert "extshape" in metadata["depends"], "Extshape must remain a runtime dependency"
     names = set(jar.namelist())
-    root = "assets/kivotosrailway/"
+    root = "assets/hibarirail/"
     states = [n for n in names if n.startswith(root + "blockstates/")
               and n.endswith(("_vertical_quarter_piece.json", "_vertical_stairs.json"))]
     assert states, "No KR corner blocks in the jar"
@@ -30,6 +30,6 @@ with ZipFile(jars[0]) as jar:
     for name in models:
         model = json.loads(jar.read(name))
         assert model["parent"].startswith("extshape:block/"), name
-        assert model["textures"]["side"].startswith("kivotosrailway:"), name
+        assert model["textures"]["side"].startswith("hibarirail:"), name
 
 print(f"Checked {len(states)} legacy corner states and {len(models)} external model parents in {jars[0]}")

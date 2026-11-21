@@ -9,5 +9,5 @@ pluginManagement {
 	}
 }
 
-// Should match your modid
-rootProject.name = 'kivotosrailway-mod'
+// Project name; the in-game mod ID remains kivotosrailway.
+rootProject.name = 'hibari-railworks'

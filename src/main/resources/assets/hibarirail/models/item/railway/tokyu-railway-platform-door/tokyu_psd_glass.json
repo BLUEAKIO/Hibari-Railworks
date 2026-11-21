@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "hibarirail:item/railway/tokyu-railway-platform-door/tokyu_psd_glass_1"
+  }
+}

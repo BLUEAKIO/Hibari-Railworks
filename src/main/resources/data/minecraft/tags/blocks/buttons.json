@@ -1,33 +1,6 @@
 {
   "replace": false,
   "values": [
-    "kivotosrailway:line_ao_button",
-    "kivotosrailway:line_ea_button",
-    "kivotosrailway:line_eb_button",
-    "kivotosrailway:line_ec_button",
-    "kivotosrailway:line_ed_button",
-    "kivotosrailway:line_ha_button",
-    "kivotosrailway:line_hh_button",
-    "kivotosrailway:line_hk_button",
-    "kivotosrailway:line_io_button",
-    "kivotosrailway:line_iw_button",
-    "kivotosrailway:line_ks_button",
-    "kivotosrailway:line_lr_button",
-    "kivotosrailway:line_me_button",
-    "kivotosrailway:line_mh_button",
-    "kivotosrailway:line_mk_button",
-    "kivotosrailway:line_ms_button",
-    "kivotosrailway:line_pm_button",
-    "kivotosrailway:line_s1_button",
-    "kivotosrailway:line_s2_button",
-    "kivotosrailway:line_s3_button",
-    "kivotosrailway:line_sc_button",
-    "kivotosrailway:line_sh_button",
-    "kivotosrailway:line_sk_button",
-    "kivotosrailway:line_xa_button",
-    "kivotosrailway:line_xb_button",
-    "kivotosrailway:line_xc_button",
-    "kivotosrailway:line_xd_button",
-    "kivotosrailway:rail_concrete_button"
+    "hibarirail:rail_concrete_button"
   ]
 }

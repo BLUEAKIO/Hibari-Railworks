@@ -1,0 +1,176 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "south",
+        "air_left": "true",
+        "air_right": "false"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "air_left": "false",
+        "air_right": "true"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_mirrored"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "air_left": "false",
+        "air_right": "false"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_straight"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "air_left": "true",
+        "air_right": "true"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_straight"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "air_left": "true",
+        "air_right": "false"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "air_left": "false",
+        "air_right": "true"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_mirrored",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "air_left": "false",
+        "air_right": "false"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "air_left": "true",
+        "air_right": "true"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "air_left": "true",
+        "air_right": "false"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "air_left": "false",
+        "air_right": "true"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_mirrored",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "air_left": "false",
+        "air_right": "false"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_straight",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "air_left": "true",
+        "air_right": "true"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_straight",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "air_left": "true",
+        "air_right": "false"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "air_left": "false",
+        "air_right": "true"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_mirrored",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "air_left": "false",
+        "air_right": "false"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_straight",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "air_left": "true",
+        "air_right": "true"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_end_top_straight",
+        "y": 270
+      }
+    }
+  ]
+}

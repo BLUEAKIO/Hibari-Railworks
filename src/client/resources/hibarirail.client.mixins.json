@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.kivotosrailway.client.mixin",
+  "refmap": "client-hibari-railworks-refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "EditNameColorScreenBaseAccessor",
+    "EditRouteScreenMixin",
+    "EditStationScreenMixin",
+    "RenderPSDAPGDoorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

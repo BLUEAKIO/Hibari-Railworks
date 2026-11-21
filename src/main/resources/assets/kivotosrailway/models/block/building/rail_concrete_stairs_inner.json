@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/inner_stairs",
-  "textures": {
-    "bottom": "kivotosrailway:block/building/rail_concrete",
-    "top": "kivotosrailway:block/building/rail_concrete",
-    "side": "kivotosrailway:block/building/rail_concrete"
-  }
-}

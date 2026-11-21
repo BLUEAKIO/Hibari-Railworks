@@ -1,7 +1,7 @@
 """Generate the six added extshape-style variants for textured KR block sets.
 
 Run from any directory with Python 3. The original six assets are intentionally untouched.
-The existing line_hs placeholder is skipped because it has no source texture or models.
+Only the retained rail_concrete set is generated. Removed line-colour sets are excluded.
 """
 
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1] / "src/main/resources"
-ASSETS = ROOT / "assets/kivotosrailway"
+ASSETS = ROOT / "assets/hibarirail"
 LANG = ASSETS / "lang"
 SHAPES = (
     "vertical_stairs",
@@ -50,8 +50,8 @@ def model(path: str, parent: str, texture: str, texture_key: str = "texture") ->
 def generate_set(prefix: str) -> None:
     group = "building" if prefix == "rail_concrete" else "line"
     path = f"{group}/{prefix}"
-    texture = f"kivotosrailway:block/{path}"
-    block = lambda suffix: f"kivotosrailway:block/{path}_{suffix}"
+    texture = f"hibarirail:block/{path}"
+    block = lambda suffix: f"hibarirail:block/{path}_{suffix}"
     blockstate = lambda suffix, data: write_json(ASSETS / "blockstates" / f"{prefix}_{suffix}.json", data)
 
     # The model leaves the north-east quarter empty. "corner" denotes the
@@ -62,7 +62,7 @@ def generate_set(prefix: str) -> None:
                           ("north_east", 180), ("south_east", 270))
     }})
     write_json(ASSETS / "models/block" / f"{path}_vertical_stairs.json", {
-        "parent": "kivotosrailway:block/vertical_stairs",
+        "parent": "hibarirail:block/vertical_stairs",
         "textures": {"texture": texture},
     })
 
@@ -167,23 +167,23 @@ def generate_language(prefixes: list[str]) -> None:
         current = json.loads(file.read_text(encoding="utf-8"))
         updated = {}
         for key, value in current.items():
-            if key in {f"block.kivotosrailway.line_hs_{shape}" for shape in SHAPES}:
+            if key in {f"block.hibarirail.line_hs_{shape}" for shape in SHAPES}:
                 continue  # Remove artifacts from older generator runs; HS has no source texture.
             updated[key] = value
             if not key.endswith("_vertical_quarter_piece"):
                 continue
-            prefix = key.removeprefix("block.kivotosrailway.").removesuffix("_vertical_quarter_piece")
+            prefix = key.removeprefix("block.hibarirail.").removesuffix("_vertical_quarter_piece")
             if prefix not in prefixes:
                 continue
-            base = current[f"block.kivotosrailway.{prefix}_block"]
+            base = current[f"block.hibarirail.{prefix}_block"]
             if prefix != "rail_concrete":
                 if not base.endswith(old_suffix):
                     raise ValueError(f"Unexpected {locale} base name: {base}")
                 base = base.removesuffix(old_suffix)
             for shape, description in zip(SHAPES, descriptions):
-                new_key = f"block.kivotosrailway.{prefix}_{shape}"
+                new_key = f"block.hibarirail.{prefix}_{shape}"
                 updated[new_key] = f"{base} {description}" if locale == "en_us" else f"{base}{description}"
-        expected_keys = {f"block.kivotosrailway.{prefix}_{shape}"
+        expected_keys = {f"block.hibarirail.{prefix}_{shape}"
                          for prefix in prefixes for shape in SHAPES}
         if not expected_keys.issubset(updated):
             raise ValueError(f"Missing source translations in {locale}")
@@ -194,7 +194,7 @@ def generate_tags(prefixes: list[str]) -> None:
     for shape, tag in (("fence", "fences"), ("fence_gate", "fence_gates"),
                        ("wall", "walls"), ("button", "buttons"),
                        ("pressure_plate", "pressure_plates")):
-        data = {"replace": False, "values": [f"kivotosrailway:{prefix}_{shape}" for prefix in prefixes]}
+        data = {"replace": False, "values": [f"hibarirail:{prefix}_{shape}" for prefix in prefixes]}
         for kind in ("blocks", "items"):
             write_json(ROOT / "data/minecraft/tags" / kind / f"{tag}.json", data)
 
@@ -204,7 +204,7 @@ def validate(prefixes: list[str]) -> None:
         names = json.loads((LANG / f"{locale}.json").read_text(encoding="utf-8"))
         for prefix in prefixes:
             for shape in SHAPES:
-                key = f"block.kivotosrailway.{prefix}_{shape}"
+                key = f"block.hibarirail.{prefix}_{shape}"
                 if key not in names:
                     raise ValueError(f"Missing {locale} translation: {key}")
 
@@ -224,8 +224,8 @@ def validate(prefixes: list[str]) -> None:
                 def check_models(value: object) -> None:
                     if isinstance(value, dict):
                         for key, entry in value.items():
-                            if key in ("model", "parent") and isinstance(entry, str) and entry.startswith("kivotosrailway:block/"):
-                                model_file = ASSETS / "models/block" / f"{entry.removeprefix('kivotosrailway:block/')}.json"
+                            if key in ("model", "parent") and isinstance(entry, str) and entry.startswith("hibarirail:block/"):
+                                model_file = ASSETS / "models/block" / f"{entry.removeprefix('hibarirail:block/')}.json"
                                 if not model_file.is_file():
                                     raise FileNotFoundError(model_file)
                             else:
@@ -238,12 +238,7 @@ def validate(prefixes: list[str]) -> None:
 
 
 def main() -> None:
-    english = json.loads((LANG / "en_us.json").read_text(encoding="utf-8"))
-    prefixes = [key.removeprefix("block.kivotosrailway.").removesuffix("_block")
-                for key in english
-                if key.startswith("block.kivotosrailway.line_") and key.endswith("_block")
-                and key != "block.kivotosrailway.line_hs_block"]
-    prefixes.append("rail_concrete")
+    prefixes = ["rail_concrete"]
     if len(prefixes) != len(set(prefixes)):
         raise ValueError(f"Duplicate block-set prefix: {prefixes}")
     generate_vertical_stairs_parent()

@@ -1,0 +1,9 @@
+{
+  "parent": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_middle_base",
+  "textures": {
+    "bottom": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_black",
+    "top": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_transparent",
+    "front": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_bottom_2",
+    "back": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_bottom_back_2"
+  }
+}

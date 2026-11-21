@@ -1,0 +1,6 @@
+{
+  "parent": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_top_right_base",
+  "textures": {
+    "particle": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_top"
+  }
+}

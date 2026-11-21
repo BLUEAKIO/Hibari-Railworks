@@ -1,0 +1,976 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "touching_left": "air",
+        "half": "lower",
+        "facing": "west",
+        "touching_right": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_air_1"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "half": "lower",
+        "facing": "north",
+        "touching_right": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_air_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "half": "lower",
+        "facing": "east",
+        "touching_right": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_air_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "half": "lower",
+        "facing": "south",
+        "touching_right": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_air_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "half": "upper",
+        "facing": "west",
+        "touching_right": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_air_1"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "half": "upper",
+        "facing": "north",
+        "touching_right": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_air_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "half": "upper",
+        "facing": "east",
+        "touching_right": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_air_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "half": "upper",
+        "facing": "south",
+        "touching_right": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_air_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "half": "lower",
+        "facing": "west",
+        "touching_left": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_air_1"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "half": "lower",
+        "facing": "north",
+        "touching_left": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_air_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "half": "lower",
+        "facing": "east",
+        "touching_left": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_air_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "half": "lower",
+        "facing": "south",
+        "touching_left": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_air_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "half": "upper",
+        "facing": "west",
+        "touching_left": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_air_1"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "half": "upper",
+        "facing": "north",
+        "touching_left": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_air_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "half": "upper",
+        "facing": "east",
+        "touching_left": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_air_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "half": "upper",
+        "facing": "south",
+        "touching_left": "air"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_air_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "door",
+        "half": "lower",
+        "facing": "west",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_door_1"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "door",
+        "half": "lower",
+        "facing": "north",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_door_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "door",
+        "half": "lower",
+        "facing": "east",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_door_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "door",
+        "half": "lower",
+        "facing": "south",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_door_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "door",
+        "half": "upper",
+        "facing": "west",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_door_1"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "door",
+        "half": "upper",
+        "facing": "north",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_door_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "door",
+        "half": "upper",
+        "facing": "east",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_door_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "door",
+        "half": "upper",
+        "facing": "south",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_door_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "door",
+        "half": "lower",
+        "facing": "west",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_door_1"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "door",
+        "half": "lower",
+        "facing": "north",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_door_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "door",
+        "half": "lower",
+        "facing": "east",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_door_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "door",
+        "half": "lower",
+        "facing": "south",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_door_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "door",
+        "half": "upper",
+        "facing": "west",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_door_1"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "door",
+        "half": "upper",
+        "facing": "north",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_door_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "door",
+        "half": "upper",
+        "facing": "east",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_door_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "door",
+        "half": "upper",
+        "facing": "south",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_door_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "left|single",
+        "half": "lower",
+        "facing": "west",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_1"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "left|single",
+        "half": "lower",
+        "facing": "north",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "left|single",
+        "half": "lower",
+        "facing": "east",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "left|single",
+        "half": "lower",
+        "facing": "south",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "left|single",
+        "half": "upper",
+        "facing": "west",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_1"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "left|single",
+        "half": "upper",
+        "facing": "north",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "left|single",
+        "half": "upper",
+        "facing": "east",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "left|single",
+        "half": "upper",
+        "facing": "south",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "right|middle",
+        "half": "lower",
+        "facing": "west",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_middle_1"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "right|middle",
+        "half": "lower",
+        "facing": "north",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_middle_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "right|middle",
+        "half": "lower",
+        "facing": "east",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_middle_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "right|middle",
+        "half": "lower",
+        "facing": "south",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_left_middle_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "right|middle",
+        "half": "upper",
+        "facing": "west",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_middle_1"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "right|middle",
+        "half": "upper",
+        "facing": "north",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_middle_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "right|middle",
+        "half": "upper",
+        "facing": "east",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_middle_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "none",
+        "side": "right|middle",
+        "half": "upper",
+        "facing": "south",
+        "touching_right": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_left_middle_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "right|single",
+        "half": "lower",
+        "facing": "west",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_1"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "right|single",
+        "half": "lower",
+        "facing": "north",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "right|single",
+        "half": "lower",
+        "facing": "east",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "right|single",
+        "half": "lower",
+        "facing": "south",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "right|single",
+        "half": "upper",
+        "facing": "west",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_1"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "right|single",
+        "half": "upper",
+        "facing": "north",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "right|single",
+        "half": "upper",
+        "facing": "east",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "right|single",
+        "half": "upper",
+        "facing": "south",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "left|middle",
+        "half": "lower",
+        "facing": "west",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_middle_1"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "left|middle",
+        "half": "lower",
+        "facing": "north",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_middle_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "left|middle",
+        "half": "lower",
+        "facing": "east",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_middle_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "left|middle",
+        "half": "lower",
+        "facing": "south",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_bottom_right_middle_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "left|middle",
+        "half": "upper",
+        "facing": "west",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_middle_1"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "left|middle",
+        "half": "upper",
+        "facing": "north",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_middle_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "left|middle",
+        "half": "upper",
+        "facing": "east",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_middle_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "none",
+        "side": "left|middle",
+        "half": "upper",
+        "facing": "south",
+        "touching_left": "door|none"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_top_right_middle_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "touching_right": "none|door",
+        "half": "lower",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_lower_mirrored",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "touching_right": "none|door",
+        "half": "lower",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_lower_mirrored"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "touching_right": "none|door",
+        "half": "lower",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_lower_mirrored",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "touching_right": "none|door",
+        "half": "lower",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_lower_mirrored",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "touching_right": "none|door",
+        "half": "upper",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_middle_mirrored",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "touching_right": "none|door",
+        "half": "upper",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_middle_mirrored"
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "touching_right": "none|door",
+        "half": "upper",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_middle_mirrored",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_left": "air",
+        "touching_right": "none|door",
+        "half": "upper",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_middle_mirrored",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "touching_left": "none|door",
+        "half": "lower",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_lower",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "touching_left": "none|door",
+        "half": "lower",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_lower"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "touching_left": "none|door",
+        "half": "lower",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_lower",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "touching_left": "none|door",
+        "half": "lower",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_lower",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "touching_left": "none|door",
+        "half": "upper",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_middle",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "touching_left": "none|door",
+        "half": "upper",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_middle"
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "touching_left": "none|door",
+        "half": "upper",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_middle",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "touching_right": "air",
+        "touching_left": "none|door",
+        "half": "upper",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_middle",
+        "y": 180
+      }
+    }
+  ]
+}

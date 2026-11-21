@@ -1,0 +1,36 @@
+{
+	"credit": "Made with Blockbench",
+	"parent": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_base",
+	"textures": {
+		"frame": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_frame",
+		"glass": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_front",
+		"glass_back": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_back"
+	},
+	"elements": [
+		{
+			"from": [2, 0, 4],
+			"to": [4, 16, 16],
+			"faces": {
+				"north": {"uv": [8, 0, 7, 9.5], "texture": "#glass"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#glass"},
+				"south": {"uv": [0.5, 0, 0, 16], "texture": "#glass"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#glass_back"},
+				"up": {"uv": [9, 0, 4, 10.5], "texture": "#glass"},
+				"down": {"uv": [2, 0, 0, 14], "texture": "#frame"}
+			}
+		},
+		{
+			"from": [2, 0, 4],
+			"to": [16, 16, 6],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 2]},
+			"faces": {
+				"north": {"uv": [16, 0, 0, 16], "texture": "#glass_back"},
+				"east": {"uv": [0, 0, 0.5, 16], "texture": "#glass"},
+				"south": {"uv": [15.5, 0, 0, 16], "texture": "#glass"},
+				"west": {"uv": [7, 0, 9.5, 10.5], "texture": "#glass"},
+				"up": {"uv": [12, 0, 2, 2], "texture": "#glass"},
+				"down": {"uv": [12, 0, 0, 2], "texture": "#frame"}
+			}
+		}
+	]
+}

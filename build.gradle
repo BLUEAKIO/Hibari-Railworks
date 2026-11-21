@@ -29,7 +29,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"kivotosrailway-mod" {
+		"hibari-railworks" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -120,27 +120,30 @@ jar {
 	}
 	from("THIRD_PARTY_NOTICES.md")
 	from("LICENSES/third-party") {
-		into("META-INF/licenses/kr-mod")
+		into("META-INF/licenses/hibari-railworks")
 	}
 }
 
 tasks.named("sourcesJar") {
+	from("LICENSE") {
+		rename { "${it}_${project.name}" }
+	}
 	from("THIRD_PARTY_NOTICES.md")
 	from("LICENSES/third-party") {
-		into("META-INF/licenses/kr-mod")
+		into("META-INF/licenses/hibari-railworks")
 	}
 }
 
 tasks.named("remapJar") {
 	// This is the distributable Fabric mod jar uploaded by the release workflow.
-	archiveBaseName = "KivotosRailway-Mod-${project.minecraft_version}"
+	archiveBaseName = "Hibari-Railworks-${project.minecraft_version}"
 }
 
 // Replace KR's generated geometry with references to the installed Extshape model
 // templates. Source assets remain available for comparison during the migration.
 tasks.named("processResources") {
 	doLast {
-		def assets = new File(destinationDir, "assets/kivotosrailway")
+		def assets = new File(destinationDir, "assets/hibarirail")
 		def models = new File(assets, "models/block")
 		if (models.isDirectory()) {
 			models.eachFileRecurse(groovy.io.FileType.FILES) { file ->

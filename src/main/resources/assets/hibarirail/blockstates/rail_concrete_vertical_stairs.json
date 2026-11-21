@@ -1,0 +1,23 @@
+{
+  "variants": {
+    "corner=south_west": {
+      "model": "hibarirail:block/building/rail_concrete_vertical_stairs",
+      "uvlock": true
+    },
+    "corner=north_west": {
+      "model": "hibarirail:block/building/rail_concrete_vertical_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "corner=north_east": {
+      "model": "hibarirail:block/building/rail_concrete_vertical_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "corner=south_east": {
+      "model": "hibarirail:block/building/rail_concrete_vertical_stairs",
+      "y": 270,
+      "uvlock": true
+    }
+  }
+}

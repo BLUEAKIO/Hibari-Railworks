@@ -1,6 +1,6 @@
 # 第三方声明
 
-KR-Mod 自有内容的版权声明见 [LICENSE](LICENSE)。以下第三方内容遵循各自的许可；集中收录的许可原文见 [LICENSES/third-party](LICENSES/third-party)，并随发行 JAR 提供。
+Hibari Railworks 有权授权的自有内容遵循 [GPL-3.0-or-later](LICENSE)。以下第三方内容遵循各自的许可；集中收录的许可原文见 [LICENSES/third-party](LICENSES/third-party)，并随发行 JAR 提供。
 - **[YMTR／MTR](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway)**：部分屏蔽门模型、贴图与站台引导资源。其文件分别适用 MIT 或 GPL-3.0-or-later；详见 [YMTR 许可分类](LICENSES/third-party/ymtr/LICENSING.md)及同目录的许可原文。
 - **[JCM](https://github.com/DistrictOfJoban/Joban-Client-Mod)**：部分屏蔽门灯和侧边贴图；适用 [MIT](LICENSES/third-party/JCM-MIT.txt)，另保留 [YJCM 附带的署名](LICENSES/third-party/YJCM-JCM-MIT.txt)。YJCM 自有代码不属于该 MIT 授权。
 - **[Metropolis](https://github.com/DoveCotMC/Metropolis)**：隧道混凝土贴图；适用 [MIT](LICENSES/third-party/Metropolis-MIT.txt)。

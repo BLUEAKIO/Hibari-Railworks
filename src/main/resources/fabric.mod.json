@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "kivotosrailway",
+  "id": "hibarirail",
   "version": "${version}",
-  "name": "KivotosRailway Mod",
-  "description": "KivotosRailway standalone mod.",
+  "name": "Hibari Railworks 云雀铁道制作所",
+  "description": "Railway facilities, platform doors and passenger information displays for Fabric 1.20.1.",
   "authors": [
     "MisakaAkio",
     "IF-chan",
     "yiranxiaoxiong"
   ],
   "contact": {
-    "homepage": "https://www.kivotosrailway.com/",
-    "sources": "https://github.com/KivotosRailway/KR-Mod-Main"
+    "homepage": "https://github.com/BLUEAKIO/Hibari-Railworks",
+    "sources": "https://github.com/BLUEAKIO/Hibari-Railworks"
   },
-  "icon": "assets/kivotosrailway/icon.png",
+  "license": "GPL-3.0-or-later",
   "entrypoints": {
     "main": [
       "com.kivotosrailway.KivotosRailwayMod"
@@ -24,7 +24,7 @@
   },
   "mixins": [
     {
-      "config": "kivotosrailway.client.mixins.json",
+      "config": "hibarirail.client.mixins.json",
       "environment": "client"
     }
   ],

@@ -1,0 +1,6 @@
+{
+  "parent": "hibarirail:block/vertical_stairs",
+  "textures": {
+    "texture": "hibarirail:block/building/rail_concrete"
+  }
+}

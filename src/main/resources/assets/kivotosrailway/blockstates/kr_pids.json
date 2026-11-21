@@ -1,8 +1,0 @@
-{
-  "variants": {
-    "facing=north": { "model": "kivotosrailway:block/appliance/pids/kr_pids_empty" },
-    "facing=south": { "model": "kivotosrailway:block/appliance/pids/kr_pids_empty" },
-    "facing=east": { "model": "kivotosrailway:block/appliance/pids/kr_pids_empty" },
-    "facing=west": { "model": "kivotosrailway:block/appliance/pids/kr_pids_empty" }
-  }
-}

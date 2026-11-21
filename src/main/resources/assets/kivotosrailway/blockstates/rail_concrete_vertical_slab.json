@@ -1,8 +1,0 @@
-{
-  "variants": {
-    "facing=north": { "model": "kivotosrailway:block/building/rail_concrete_vertical_slab" },
-    "facing=south": { "model": "kivotosrailway:block/building/rail_concrete_vertical_slab", "y": 180 },
-    "facing=west":  { "model": "kivotosrailway:block/building/rail_concrete_vertical_slab", "y": 270 },
-    "facing=east":  { "model": "kivotosrailway:block/building/rail_concrete_vertical_slab", "y": 90 }
-  }
-}

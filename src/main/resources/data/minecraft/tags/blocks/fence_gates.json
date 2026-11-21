@@ -1,33 +1,6 @@
 {
   "replace": false,
   "values": [
-    "kivotosrailway:line_ao_fence_gate",
-    "kivotosrailway:line_ea_fence_gate",
-    "kivotosrailway:line_eb_fence_gate",
-    "kivotosrailway:line_ec_fence_gate",
-    "kivotosrailway:line_ed_fence_gate",
-    "kivotosrailway:line_ha_fence_gate",
-    "kivotosrailway:line_hh_fence_gate",
-    "kivotosrailway:line_hk_fence_gate",
-    "kivotosrailway:line_io_fence_gate",
-    "kivotosrailway:line_iw_fence_gate",
-    "kivotosrailway:line_ks_fence_gate",
-    "kivotosrailway:line_lr_fence_gate",
-    "kivotosrailway:line_me_fence_gate",
-    "kivotosrailway:line_mh_fence_gate",
-    "kivotosrailway:line_mk_fence_gate",
-    "kivotosrailway:line_ms_fence_gate",
-    "kivotosrailway:line_pm_fence_gate",
-    "kivotosrailway:line_s1_fence_gate",
-    "kivotosrailway:line_s2_fence_gate",
-    "kivotosrailway:line_s3_fence_gate",
-    "kivotosrailway:line_sc_fence_gate",
-    "kivotosrailway:line_sh_fence_gate",
-    "kivotosrailway:line_sk_fence_gate",
-    "kivotosrailway:line_xa_fence_gate",
-    "kivotosrailway:line_xb_fence_gate",
-    "kivotosrailway:line_xc_fence_gate",
-    "kivotosrailway:line_xd_fence_gate",
-    "kivotosrailway:rail_concrete_fence_gate"
+    "hibarirail:rail_concrete_fence_gate"
   ]
 }

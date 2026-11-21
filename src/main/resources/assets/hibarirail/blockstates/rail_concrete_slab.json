@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "type=bottom": { "model": "hibarirail:block/building/rail_concrete_slab" },
+    "type=top": { "model": "hibarirail:block/building/rail_concrete_slab_top" },
+    "type=double": { "model": "hibarirail:block/building/rail_concrete_block" }
+  }
+}

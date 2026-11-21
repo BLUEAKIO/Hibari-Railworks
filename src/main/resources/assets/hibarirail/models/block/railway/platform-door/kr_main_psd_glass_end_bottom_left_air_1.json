@@ -1,0 +1,7 @@
+{
+	"parent": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_left_air_base",
+	"textures": {
+		"front": "hibarirail:block/railway/platform-door/kr_main_psd_glass_diagonal_bottom_1",
+		"back": "hibarirail:block/railway/platform-door/kr_main_psd_glass_diagonal_bottom_back_1"
+	}
+}

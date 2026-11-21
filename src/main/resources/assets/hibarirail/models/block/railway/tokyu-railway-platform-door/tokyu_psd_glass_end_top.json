@@ -1,0 +1,526 @@
+{
+  "parent": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_base",
+  "textures": {
+    "cap": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_cap",
+    "edge": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_glass_end_cap_edge"
+  },
+  "credit": "Made with Blockbench",
+  "elements": [
+    {
+      "name": "Main particle",
+      "from": [
+        0,
+        1,
+        5
+      ],
+      "to": [
+        6,
+        16,
+        16
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -7.5,
+          0
+        ]
+      },
+      "color": 7,
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ],
+          "texture": "#edge"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6,
+            15
+          ],
+          "texture": "#edge",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            0,
+            15
+          ],
+          "texture": "#edge",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            2,
+            2,
+            3,
+            3
+          ],
+          "texture": "#edge",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "name": "Main particle",
+      "from": [
+        0,
+        1,
+        0
+      ],
+      "to": [
+        8,
+        16,
+        6
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -0.5,
+          0
+        ]
+      },
+      "color": 6,
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            15
+          ],
+          "texture": "#edge"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ],
+          "texture": "#edge"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            6,
+            15
+          ],
+          "texture": "#edge"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            6
+          ],
+          "texture": "#edge"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            6
+          ],
+          "texture": "#edge"
+        }
+      }
+    },
+    {
+      "name": "Main particle",
+      "from": [
+        8,
+        1,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        6
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -0.5,
+          0
+        ]
+      },
+      "color": 6,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ],
+          "texture": "#cap"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            6,
+            15
+          ],
+          "texture": "#edge"
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            0,
+            15
+          ],
+          "texture": "#cap"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            16,
+            6
+          ],
+          "texture": "#edge"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            16,
+            6
+          ],
+          "texture": "#edge"
+        }
+      }
+    },
+    {
+      "name": "Bottom part",
+      "from": [
+        0,
+        0,
+        5
+      ],
+      "to": [
+        5,
+        1,
+        16
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -7.5,
+          0
+        ]
+      },
+      "color": 6,
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            14.5,
+            5,
+            15.5
+          ],
+          "texture": "#cap",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            5,
+            14.5,
+            16,
+            15.5
+          ],
+          "texture": "#cap",
+          "cullface": "west"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            5,
+            10
+          ],
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "name": "Bottom part",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        1,
+        5
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -0.5,
+          0
+        ]
+      },
+      "color": 6,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#cap"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            5,
+            1
+          ],
+          "texture": "#cap"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#cap"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            5,
+            1
+          ],
+          "texture": "#cap"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            5
+          ],
+          "texture": "#cap"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            5
+          ],
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "name": "Bottom curve lower",
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        5.7654,
+        1,
+        16
+      ],
+      "rotation": {
+        "angle": 22.5,
+        "axis": "z",
+        "origin": [
+          5,
+          0,
+          8
+        ]
+      },
+      "color": 4,
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            14.5,
+            5.7654,
+            15.5
+          ],
+          "texture": "#cap",
+          "cullface": "south"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            5.7654,
+            11
+          ],
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "name": "Bottom curve lower",
+      "from": [
+        0,
+        0.38194,
+        5.07833
+      ],
+      "to": [
+        16,
+        1.38194,
+        5.84373
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          5,
+          -0.00606,
+          5.99933
+        ]
+      },
+      "color": 4,
+      "faces": {
+        "east": {
+          "uv": [
+            10.15627,
+            14.11806,
+            10.92167,
+            15.11806
+          ],
+          "texture": "#cap",
+          "cullface": "south"
+        },
+        "down": {
+          "uv": [
+            0,
+            10.15627,
+            16,
+            10.92167
+          ],
+          "rotation": 90,
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "name": "Bottom curve upper",
+      "from": [
+        5,
+        0.2346,
+        5
+      ],
+      "to": [
+        6,
+        1,
+        16
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "z",
+        "origin": [
+          6,
+          1,
+          8
+        ]
+      },
+      "color": 2,
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            14.5,
+            11,
+            15.2654
+          ],
+          "texture": "#cap"
+        },
+        "south": {
+          "uv": [
+            5,
+            14.5,
+            6,
+            15.2654
+          ],
+          "texture": "#cap",
+          "cullface": "south"
+        }
+      }
+    },
+    {
+      "name": "Bottom curve upper",
+      "from": [
+        0,
+        0.2346,
+        5
+      ],
+      "to": [
+        16,
+        1,
+        6
+      ],
+      "rotation": {
+        "angle": 22.5,
+        "axis": "x",
+        "origin": [
+          6,
+          1,
+          6
+        ]
+      },
+      "color": 2,
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            14.5,
+            11,
+            15.2654
+          ],
+          "rotation": 180,
+          "texture": "#cap",
+          "cullface": "south"
+        },
+        "south": {
+          "uv": [
+            0,
+            14.5,
+            16,
+            15.2654
+          ],
+          "rotation": 180,
+          "texture": "#cap"
+        }
+      }
+    }
+  ]
+}

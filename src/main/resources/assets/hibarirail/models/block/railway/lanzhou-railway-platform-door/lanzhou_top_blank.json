@@ -1,0 +1,6 @@
+{
+  "parent": "hibarirail:block/railway/lanzhou-railway-platform-door/lanzhou_line_base",
+  "textures": {
+    "line": "hibarirail:block/railway/lanzhou-railway-platform-door/empty"
+  }
+}

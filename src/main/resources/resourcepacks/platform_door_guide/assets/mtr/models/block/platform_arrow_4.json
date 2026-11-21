@@ -1,6 +1,6 @@
 {
   "textures": {
-    "arrow": "kivotosrailway:block/railway/platform-door/kr_main_platform_arrow"
+    "arrow": "hibarirail:block/railway/platform-door/kr_main_platform_arrow"
   },
   "elements": [
     {

@@ -1,0 +1,219 @@
+package com.kivotosrailway.client;
+
+import com.kivotosrailway.KrTokyuPsdDoorBlock;
+import com.kivotosrailway.KrTokyuPsdDoorBlockEntity;
+import com.kivotosrailway.KrTokyuPsdGlassBlock;
+import com.kivotosrailway.KrTokyuPsdGlassColorStripBlock;
+import com.kivotosrailway.KrTokyuPsdGlassEndBlock;
+import com.kivotosrailway.KrTokyuPsdTopBlock;
+import com.kivotosrailway.KrTokyuPsdTopBlockEntity;
+import com.kivotosrailway.KrPsdDisplayStyle;
+import com.kivotosrailway.client.KrTokyuPsdTextureCache.Kind;
+import com.kivotosrailway.client.KrTokyuPsdTextureCache.SignSpec;
+import com.kivotosrailway.client.KrTokyuPsdTextureCache.Stop;
+import com.kivotosrailway.client.KrTokyuPsdTextureCache.TextPair;
+import com.mojang.blaze3d.vertex.PoseStack;
+import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.BlockPSDTop;
+import mtr.block.IBlock;
+import mtr.client.ClientData;
+import mtr.client.IDrawing;
+import mtr.data.IGui;
+import mtr.mappings.BlockEntityRendererMapper;
+import mtr.mappings.UtilitiesClient;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Automatically alternates route glass / door / direction glass / door across one Tokyu run. */
+public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTokyuPsdTopBlockEntity> {
+	private static final int DEFAULT_BLUE = 0xFF1B92CD;
+	private static final float SIGN_Z = 2F / 16 - IGui.SMALL_OFFSET;
+	private static final int MAX_SCAN = 128;
+
+	public KrTokyuPsdTopRenderer(BlockEntityRenderDispatcher dispatcher) {
+		super(dispatcher);
+	}
+
+	@Override
+	public void render(KrTokyuPsdTopBlockEntity entity, float tickDelta, PoseStack matrices,
+			MultiBufferSource buffers, int light, int overlay) {
+		final Level level = entity.getLevel();
+		if (level == null) return;
+		final BlockPos pos = entity.getBlockPos();
+		final BlockState top = entity.getBlockState();
+		final BlockState below = level.getBlockState(pos.below());
+		final Block block = below.getBlock();
+		final boolean door = block instanceof KrTokyuPsdDoorBlock;
+		final boolean glass = block instanceof KrTokyuPsdGlassBlock;
+		final boolean end = block instanceof KrTokyuPsdGlassEndBlock;
+		final boolean colorStripOnly = block instanceof KrTokyuPsdGlassColorStripBlock;
+		if (!door && !glass && !end && !colorStripOnly) return;
+		if (door && below.getValue(BlockPSDAPGDoorBase.SIDE) != IBlock.EnumSide.LEFT) return;
+
+		final Direction facing = top.getValue(BlockPSDTop.FACING);
+		final Direction left = facing.getCounterClockWise();
+		int glassLeft = 0;
+		int glassRight = 0;
+		if (glass) {
+			while (glassLeft < MAX_SCAN && isGlass(level, pos.relative(left, glassLeft + 1), facing)) glassLeft++;
+			while (glassRight < MAX_SCAN && isGlass(level, pos.relative(left.getOpposite(), glassRight + 1), facing)) glassRight++;
+		}
+		final int segmentStart = glassLeft / 8 * 8;
+		final int glassPanels = glassLeft + glassRight + 1;
+		final int panels = door ? 2 : glass ? Math.min(8, glassPanels - segmentStart) : 1;
+		final int doorGroupsToLeft = glass ? doorGroupsToLeft(level, pos.relative(left, glassLeft), left, facing) : 0;
+		final Kind kind = door ? Kind.DOOR : end || colorStripOnly ? Kind.END : doorGroupsToLeft % 2 == 0 ? Kind.ROUTE : Kind.DIRECTION;
+		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
+		final KrPsdDisplaySnapshot display = KrPsdDisplaySources.read(KrPsdDisplayStyle.TOKYU,
+				platformId, facing.getOpposite(), pos);
+		final KrPsdDisplaySnapshot.RouteView route = display.primary();
+		final int routeIndex = route == null ? -1 : route.platformIndex();
+		final int color = route == null ? DEFAULT_BLUE : 0xFF000000 | route.color();
+		final String code = display.stationId() < 0 || route == null ? "" :
+				KrStationCodeClient.stationNumber(display.stationId(), route.color());
+		final String stationCode = stationSuffix(code);
+		final String lineCode = route == null ? "" : KrStationCodeClient.lineCode(route.color());
+		final String previousCode = numberAt(route, routeIndex - 1);
+		final String nextCode = numberAt(route, routeIndex + 1);
+		final boolean leftward = (top.getValue(BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
+		final int open = door && level.getBlockEntity(pos.below()) instanceof KrTokyuPsdDoorBlockEntity leaf
+				? leaf.getDoorOpenValue() : 0;
+		final boolean lampOn = open >= BlockPSDAPGDoorBase.MAX_OPEN_VALUE ||
+				open > 0 && (System.currentTimeMillis() / 500) % 2 == 0;
+		final SignSpec spec = new SignSpec(kind, panels, kind == Kind.ROUTE ? glassPanels : 0,
+				kind == Kind.ROUTE ? segmentStart : 0, color, lineCode, stationCode,
+				previousCode, nextCode, display.platformName(),
+				splitName(route == null ? "" : route.name().split("\\|\\|", 2)[0]),
+				splitName(route == null ? "" : route.destination(routeIndex)),
+				stationAt(route, routeIndex - 1), stationAt(route, routeIndex), stationAt(route, routeIndex + 1),
+				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward, lampOn);
+		final ResourceLocation texture = KrTokyuPsdTextureCache.get(spec);
+
+		matrices.pushPose();
+		matrices.translate(0.5, 1, 0.5);
+		UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());
+		UtilitiesClient.rotateZDegrees(matrices, 180);
+		matrices.translate(-0.5, 0, 0);
+		final float width = door ? 2 : 1;
+		final float u0 = glass ? (float) (glassLeft - segmentStart) / panels : 0;
+		final float u1 = glass ? (float) (glassLeft - segmentStart + 1) / panels : 1;
+		IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
+				0, 0, SIGN_Z, width, 1, SIGN_Z, u0, 0, u1, 1,
+				Direction.NORTH, 0xFFFFFFFF, light);
+		if (display.needsServiceBoard() && !end && !colorStripOnly) {
+			final ResourceLocation services = KrPsdMultiServiceTextureCache.get(KrPsdDisplayStyle.TOKYU,
+					display, panels * 384,
+					door ? KrPsdMultiServiceTextureCache.canvasHeight(KrPsdDisplayStyle.TOKYU)
+							: KrTokyuPsdTextureCache.HEIGHT);
+			final float faceHeight = door ? 0.9F : 1F;
+			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(services)),
+					0, 0, SIGN_Z - 0.002F, width, faceHeight, SIGN_Z - 0.002F,
+					u0, 0, u1, 1, Direction.NORTH, 0xFFFFFFFF, light);
+		}
+		if (end && top.getValue(BlockPSDTop.AIR_LEFT) != top.getValue(BlockPSDTop.AIR_RIGHT)) {
+			final boolean exposedLeft = top.getValue(BlockPSDTop.AIR_LEFT);
+			final var vertices = buffers.getBuffer(RenderType.entityCutout(texture));
+			final float outerZ = -0.5F - IGui.SMALL_OFFSET;
+			final float sideX = (exposedLeft ? 6F : 10F) / 16 + (exposedLeft ? IGui.SMALL_OFFSET : -IGui.SMALL_OFFSET);
+			IDrawing.drawTexture(matrices, vertices,
+					exposedLeft ? 0 : sideX, 0, outerZ,
+					exposedLeft ? sideX : 1, 1, outerZ,
+					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, light);
+			IDrawing.drawTexture(matrices, vertices,
+					sideX, 0, exposedLeft ? outerZ : SIGN_Z,
+					sideX, 1, exposedLeft ? SIGN_Z : outerZ,
+					0, 0, 1, 1,
+					exposedLeft ? Direction.EAST : Direction.WEST, 0xFFFFFFFF, light);
+		}
+		matrices.popPose();
+	}
+
+	private static boolean isGlass(Level level, BlockPos pos, Direction facing) {
+		final BlockState state = level.getBlockState(pos);
+		return state.getBlock() instanceof KrTokyuPsdTopBlock && state.getValue(BlockPSDTop.FACING) == facing
+				&& level.getBlockState(pos.below()).getBlock() instanceof KrTokyuPsdGlassBlock;
+	}
+
+	/** Count complete door groups, not individual leaves; stop at a break in the Tokyu run. */
+	private static int doorGroupsToLeft(Level level, BlockPos glassStart, Direction left, Direction facing) {
+		int groups = 0;
+		boolean previousDoor = false;
+		for (int distance = 1; distance <= MAX_SCAN; distance++) {
+			final BlockPos cursor = glassStart.relative(left, distance);
+			final BlockState top = level.getBlockState(cursor);
+			if (!(top.getBlock() instanceof KrTokyuPsdTopBlock) || top.getValue(BlockPSDTop.FACING) != facing) break;
+			final Block below = level.getBlockState(cursor.below()).getBlock();
+			final boolean isDoor = below instanceof KrTokyuPsdDoorBlock;
+			if (!isDoor && !(below instanceof KrTokyuPsdGlassBlock)
+					&& !(below instanceof KrTokyuPsdGlassColorStripBlock)
+					&& !(below instanceof KrTokyuPsdGlassEndBlock)) break;
+			if (isDoor && !previousDoor) groups++;
+			previousDoor = isDoor;
+		}
+		return groups;
+	}
+
+	private static String stationSuffix(String code) {
+		return code.contains("-") ? code.substring(code.lastIndexOf('-') + 1) : code;
+	}
+
+	private static TextPair stationAt(KrPsdDisplaySnapshot.RouteView route, int index) {
+		final KrPsdDisplaySnapshot.Stop stop = route == null ? null : route.stop(index);
+		return stop == null ? TextPair.EMPTY : splitName(stop.name());
+	}
+
+	private static String numberAt(KrPsdDisplaySnapshot.RouteView route, int index) {
+		final KrPsdDisplaySnapshot.Stop stop = route == null ? null : route.stop(index);
+		return stop == null ? "" : stationSuffix(stop.code());
+	}
+
+	private static List<Stop> stops(KrPsdDisplaySnapshot.RouteView route, int currentIndex) {
+		if (route == null || currentIndex < 0) return List.of();
+		final List<Stop> stations = new ArrayList<>();
+		long previousStationId = -1;
+		int currentStationIndex = -1;
+		for (int i = 0; i < route.stops().size(); i++) {
+			final KrPsdDisplaySnapshot.Stop station = route.stop(i);
+			if (station.stationId() < 0) continue;
+			if (station.stationId() != previousStationId) {
+				stations.add(new Stop(splitName(station.name()), stationSuffix(station.code()), false));
+				previousStationId = station.stationId();
+			}
+			if (i == currentIndex) currentStationIndex = stations.size() - 1;
+		}
+		if (currentStationIndex < 0) return List.of();
+		final List<Stop> result = new ArrayList<>(stations.size());
+		for (int index = 0; index < stations.size(); index++) {
+			final Stop stop = stations.get(index);
+			result.add(new Stop(stop.name(), stop.code(), index == currentStationIndex));
+		}
+		return List.copyOf(result);
+	}
+
+	private static TextPair splitName(String name) {
+		if (name == null || name.isBlank()) return TextPair.EMPTY;
+		String cjk = "";
+		String latin = "";
+		for (final String part : name.split("\\|")) {
+			if (IGui.isCjk(part)) {
+				if (cjk.isBlank()) cjk = part.trim();
+			} else if (latin.isBlank()) latin = part.trim();
+		}
+		return new TextPair(cjk, latin);
+	}
+
+	@Override
+	public boolean shouldRenderOffScreen(KrTokyuPsdTopBlockEntity entity) {
+		return true;
+	}
+}

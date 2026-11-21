@@ -1,7 +1,0 @@
-{
-  "variants": {
-    "type=bottom": { "model": "kivotosrailway:block/building/rail_concrete_slab" },
-    "type=top": { "model": "kivotosrailway:block/building/rail_concrete_slab_top" },
-    "type=double": { "model": "kivotosrailway:block/building/rail_concrete_block" }
-  }
-}

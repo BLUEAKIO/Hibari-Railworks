@@ -1,33 +1,29 @@
-# KR-Mod
+# Hibari Railworks 云雀铁道制作所
 
-KivotosRailway 的 Minecraft 铁道设施模组，当前开发分支面向 Fabric 1.20.1 与 Java 17。
+Fabric 1.20.1 / Java 17 铁路设施模组。本仓库从 KR-Mod 整理而来，模组 ID 与内容命名空间现为 hibarirail；Java 包名保留原有名称。
 
-## 主要内容
+## 现有内容
 
-- KR 默认全高／半高、Hoshino、兰州和 Tokyu 屏蔽门；包含动态站台导向及 KR 门的红石开门逻辑。结构与贴图见[屏蔽门建模指南](docs/platform-door-modeling-guide.md)，Tokyu 排版见[专项说明](docs/tokyu-psd.md)。
-- `kr_console` 可集中编辑线路代码、沿线站号和交路名称；对着 KR 屏蔽门右键可设置其显示内容。见[线路与车站编号](docs/line-and-station-codes.md)和[屏蔽门显示配置](docs/player-configurable-psd-service-display.md)。
-- `kr_pids` 双面站台信息屏，以及线路、隧道混凝土和建筑方块。见[PIDS 现状](docs/pids.md)和[开发与资源说明](docs/development.md)。
+- KR 默认全高屏蔽门、半高站台门、兰州与 Tokyu 全高屏蔽门，含站台显示和 KR 门的红石开门逻辑。
+- kr_console：线路代码、同色车站编号、交路名称及屏蔽门显示配置。
+- kr_pids 双面站台信息屏、隧道混凝土建筑方块。
+
+本仓库不注册线路色建筑方块、标志方块、对应创造模式标签页或 Hoshino 全高屏蔽门。Tokyu 顶盖仍复用三份原 Hoshino 顶盖几何模型；它们是 Tokyu 运行所需的通用资源。线路颜色及牌面文字颜色配置仍供现有屏蔽门显示使用。
+
+## 存档兼容
+
+本仓库的模组 ID 为 hibarirail，原 KR-Mod 保持不变。旧方块 ID 不会自动映射到新命名空间，线路色及 Hoshino 方块也已移除；打开旧世界前请先备份。线路编号与屏蔽门配置继续读取旧名称的数据文件，但未进行方块 ID 迁移。
 
 ## 构建
 
-使用 Java 17，并将 `MTR-fabric-1.20.1-3.6.6.jar` 放入 `run/mods`，然后运行 `./gradlew build`（Windows 为 `gradlew.bat build`）。运行时还需安装 Fabric API、Architectury API、YMTR、YJCM、ANTE 和 Extshape；具体版本、JAR 位置及构建说明见[开发文档](docs/development.md)。
+使用 Java 17。构建需要 run/mods/MTR-fabric-1.20.1-3.6.6.jar，然后运行 ./gradlew build（Windows：gradlew.bat build）。运行时还需 Fabric API、Architectury API、Extshape、YMTR、YJCM 和 ANTE；详见 [开发说明](docs/development.md)。
 
-## 文档
+## 文档与许可
 
-- [KR 配置备份与恢复](docs/config-backup.md)
-- [KR 世界数据集中存放方案（规划）](docs/kr-world-data-storage-plan.md)
-- [版本更新摘要](docs/project-history.md)
-- [开发环境、资源与方块注册](docs/development.md)
-- [屏蔽门建模与接入](docs/platform-door-modeling-guide.md)
-- [屏蔽门显示配置与未完成事项](docs/player-configurable-psd-service-display.md)
+- [屏蔽门建模指南](docs/platform-door-modeling-guide.md)
+- [屏蔽门显示配置](docs/player-configurable-psd-service-display.md)
 - [线路与车站编号](docs/line-and-station-codes.md)
 - [PIDS 现状](docs/pids.md)
-- [Hoshino 显示设计备忘](docs/hoshino-psd-service-display-plan.md)
-- [Tokyu 屏蔽门](docs/tokyu-psd.md)
-- [YMTR／YJCM／ANTE 接口梳理](docs/ymtr-yjcm-ante-interfaces.md)
-- [Extshape 前置接入试验](docs/extshape-integration-trial.md)
-- [致谢与资源来源](docs/credits.md)
+- [数据备份与恢复](docs/config-backup.md)
 
-## 许可
-
-KR-Mod 自有内容的版权声明见 [LICENSE](LICENSE)。第三方资源与依赖的来源、许可及原文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 [LICENSES/third-party](LICENSES/third-party)。
+本仓库有权授权的自有内容按 [GPL-3.0-or-later](LICENSE) 发布；第三方内容仍遵循各自的许可，来源与许可原文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 [LICENSES/third-party](LICENSES/third-party)。

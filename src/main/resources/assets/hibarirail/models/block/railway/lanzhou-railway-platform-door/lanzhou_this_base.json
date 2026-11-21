@@ -1,0 +1,6 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "this": "hibarirail:block/railway/lanzhou-railway-platform-door/this"
+    }
+}
