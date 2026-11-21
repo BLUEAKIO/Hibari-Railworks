@@ -20,7 +20,8 @@ Add -AllowHistoryRewrite only when replacing an unrelated branch history.
 #>
 [CmdletBinding()]
 param(
-    [string]$PreviewRef = 'origin/demo/current-tree-transition',
+    [Parameter(Mandatory = $true)]
+    [string]$PreviewRef,
     [string]$TargetBranch = '1.20.1',
     [string]$Remote = 'origin',
     [switch]$Publish,
