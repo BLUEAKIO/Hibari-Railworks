@@ -85,10 +85,15 @@ if ($modJson.id -ne 'hibarirail' -or $modJson.license -ne 'GPL-3.0-or-later') {
 }
 $tracked = @(Invoke-Git @('ls-tree', '-r', '--name-only', 'HEAD'))
 $forbidden = @($tracked | Where-Object {
+    $_ -match '^docs/' -or
     $_ -match '^src/main/java/com/kivotosrailway/KrHoshinoPsd' -or
     $_ -match '^src/main/resources/assets/hibarirail/.*/(?:line_[^/]*|icon_[^/]*|kr_hoshino_psd_[^/]*)\.(?:json|png)$'
 })
 if ($forbidden.Count -gt 0) { throw "Excluded files are present: $($forbidden -join ', ')" }
+$docsChanges = @(Invoke-Git @('log', '--format=', '--name-only', "$hibariSha..$localSha", '--', 'docs/'))
+if ($docsChanges.Count -gt 0) {
+    throw 'Commits to synchronize contain docs/ changes. Rewrite the preview history before publishing.'
+}
 $mergeCommits = @(Invoke-Git @('rev-list', '--min-parents=2', "$hibariSha..$localSha"))
 if ($mergeCommits.Count -gt 0) { throw "Review merge commits separately: $($mergeCommits -join ', ')" }
 
