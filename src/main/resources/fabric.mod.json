@@ -20,6 +20,9 @@
     ],
     "client": [
       "com.kivotosrailway.client.KivotosRailwayClient"
+    ],
+    "modmenu": [
+      "com.kivotosrailway.client.KrModMenuIntegration"
     ]
   },
   "mixins": [
@@ -28,6 +31,7 @@
       "environment": "client"
     }
   ],
+  "suggests": {"modmenu": ">=7.2.2"},
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": "~1.20.1",

@@ -62,10 +62,10 @@ public final class KrConsoleRouteCodesScreen extends Screen {
 		KrStationCodeClient.request();
 		final int left = Math.max(16, width / 2 - 170);
 		final int right = Math.min(width - 16, width / 2 + 170);
-		final String value = lineCode == null ? KrStationCodeClient.lineCode(color) : lineCode.getValue();
+		final String value = lineCode == null ? KrStationCodeClient.lineCode(routes.get(0).id, color) : lineCode.getValue();
 		if (lineCode == null) initialLineCode = value;
 		if (textColorButton == null) {
-			initialTextColorMode = KrStationCodeClient.lineTextColor(color);
+			initialTextColorMode = KrStationCodeClient.lineTextColor(routes.get(0).id, color);
 			textColorMode = initialTextColorMode;
 		}
 		directionButton = addRenderableWidget(Button.builder(Component.empty(), ignored -> {
@@ -87,7 +87,8 @@ public final class KrConsoleRouteCodesScreen extends Screen {
 		}).bounds(left + codeWidth + 8, 87, right - left - codeWidth - 8, 20).build());
 		refreshTextColor();
 		for (final Row row : rows) {
-			final String number = row.field == null ? KrStationCodeClient.stationNumber(row.stationId, color) : row.field.getValue();
+			final String number = row.field == null
+					? KrStationCodeClient.stationNumber(row.stationId, routes.get(0).id, color) : row.field.getValue();
 			if (row.field == null) row.initialValue = number;
 			row.field = new EditBox(font, right - 80, 0, 80, 18, Component.translatable("gui.hibarirail.station_number"));
 			row.field.setMaxLength(24);
@@ -164,15 +165,15 @@ public final class KrConsoleRouteCodesScreen extends Screen {
 			for (final Row row : rows) row.initialValue = row.field.getValue().trim();
 		}
 		if (KrStationCodeClient.isReady() && revision != KrStationCodeClient.revision()) {
-			final String latestCode = KrStationCodeClient.lineCode(color);
+			final String latestCode = KrStationCodeClient.lineCode(routes.get(0).id, color);
 			if (lineCode.getValue().equals(initialLineCode)) lineCode.setValue(latestCode);
 			initialLineCode = latestCode;
-			final int latestTextColor = KrStationCodeClient.lineTextColor(color);
+			final int latestTextColor = KrStationCodeClient.lineTextColor(routes.get(0).id, color);
 			if (textColorMode == initialTextColorMode) textColorMode = latestTextColor;
 			initialTextColorMode = latestTextColor;
 			refreshTextColor();
 			for (final Row row : rows) {
-				final String latest = KrStationCodeClient.stationNumber(row.stationId, color);
+				final String latest = KrStationCodeClient.stationNumber(row.stationId, routes.get(0).id, color);
 				if (row.field.getValue().equals(row.initialValue)) row.field.setValue(latest);
 				row.initialValue = latest;
 			}

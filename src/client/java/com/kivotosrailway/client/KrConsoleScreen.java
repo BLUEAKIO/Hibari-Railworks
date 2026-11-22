@@ -54,8 +54,11 @@ public final class KrConsoleScreen extends Screen {
 					.bounds(left, ROW_START + slot * ROW_HEIGHT, panelWidth, 20).build();
 			routeButtons.add(addRenderableWidget(button));
 		}
+		addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.settings_title"),
+				ignored -> minecraft.setScreen(new KrSettingsScreen(this)))
+				.bounds(width / 2 - 144, height - 28, 140, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
-				.bounds(width / 2 - 70, height - 28, 140, 20).build());
+				.bounds(width / 2 + 4, height - 28, 140, 20).build());
 		rebuildRoutes();
 	}
 
@@ -68,14 +71,18 @@ public final class KrConsoleScreen extends Screen {
 		final String filter = query.trim().toLowerCase(Locale.ROOT);
 		final Map<String, LineGroup> grouped = new LinkedHashMap<>();
 		ClientData.ROUTES.stream().sorted(Comparator.comparingLong(route -> route.id)).forEach(route -> {
-			final String name = route.name.split("\\|", 2)[0].trim();
-			grouped.computeIfAbsent(route.color + ":" + name.toLowerCase(Locale.ROOT),
+			final String name = KrLineIdentity.displayName(route);
+			final String code = KrStationCodeClient.lineCode(route.id, route.color);
+			final String key = route.color + ":" + (code.isBlank()
+					? KrStationCodeClient.importMtrLineInfo() ? name.toLowerCase(Locale.ROOT) : "temporary"
+					: code.toUpperCase(Locale.ROOT));
+			grouped.computeIfAbsent(key,
 					ignored -> new LineGroup(name, route.color)).routes.add(route);
 		});
 		grouped.values().forEach(line -> {
 			line.routes.sort(Comparator.comparing(KrConsoleScreen::direction).thenComparingLong(route -> route.id));
 			if (filter.isEmpty() || line.name.toLowerCase(Locale.ROOT).contains(filter)
-					|| KrStationCodeClient.lineCode(line.color).toLowerCase(Locale.ROOT).contains(filter)
+					|| KrStationCodeClient.lineCode(line.routes.get(0).id, line.color).toLowerCase(Locale.ROOT).contains(filter)
 					|| line.routes.stream().anyMatch(route -> Long.toString(route.id).contains(filter)
 							|| direction(route).toLowerCase(Locale.ROOT).contains(filter))) lines.add(line);
 		});
@@ -92,10 +99,11 @@ public final class KrConsoleScreen extends Screen {
 			button.visible = index < lines.size();
 			if (!button.visible) continue;
 			final LineGroup line = lines.get(index);
-			final String code = KrStationCodeClient.lineCode(line.color);
+			final String code = KrStationCodeClient.lineCode(line.routes.get(0).id, line.color);
 			final String details = line.routes.size() == 1 ? direction(line.routes.get(0))
 					: Component.translatable("gui.hibarirail.console_direction_count", line.routes.size()).getString();
-			final String label = (code.isBlank() ? "" : code + "  ") + line.name + "  ·  " + details;
+			final String label = (code.isBlank() || code.equalsIgnoreCase(line.name) ? "" : code + "  ")
+					+ line.name + "  ·  " + details;
 			button.setMessage(Component.literal(font.plainSubstrByWidth(label, button.getWidth() - 14)));
 		}
 	}

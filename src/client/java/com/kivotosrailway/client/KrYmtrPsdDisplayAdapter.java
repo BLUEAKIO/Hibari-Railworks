@@ -96,19 +96,22 @@ final class KrYmtrPsdDisplayAdapter implements KrPsdDisplaySource {
 			final Station station = ClientData.DATA_CACHE.platformIdToStation.get(stopPlatformId);
 			stops.add(new KrPsdDisplaySnapshot.Stop(stopPlatformId, station == null ? -1 : station.id,
 					station == null ? "" : station.name,
-					station == null ? "" : KrStationCodeClient.stationNumber(station.id, route.color)));
+					station == null ? "" : KrStationCodeClient.stationNumber(station.id, route.id, route.color)));
 			final String destination = i == platformIndex || i == boardingIndex
 					? ClientData.DATA_CACHE.getFormattedRouteDestination(route, i, "") : "";
 			destinations.add(destination == null ? "" : destination);
 			previous.add(KrPsdServiceResolver.previousBoardingIndex(route, i, ClientData.DATA_CACHE));
 			next.add(KrPsdServiceResolver.nextBoardingIndex(route, i, ClientData.DATA_CACHE));
 		}
-		return new KrPsdDisplaySnapshot.RouteView(route.id, route.name, KrStationCodeClient.routeServiceName(route.id),
+		return new KrPsdDisplaySnapshot.RouteView(route.id, KrLineIdentity.displayName(route), KrStationCodeClient.routeServiceName(route.id),
 				route.color, lineNumber(route), stops, destinations, platformIndex,
 				boardingIndex, previous, next);
 	}
 
 	private static String lineNumber(Route route) {
+		final String official = KrStationCodeClient.lineCode(route.id, route.color);
+		if (!official.isBlank()) return official;
+		if (!KrStationCodeClient.importMtrLineInfo()) return "";
 		if (route.lightRailRouteNumber != null && !route.lightRailRouteNumber.isBlank())
 			return route.lightRailRouteNumber.trim();
 		final java.util.regex.Matcher matcher = java.util.regex.Pattern

@@ -22,6 +22,7 @@ public final class KrRegressionTests {
 		doorOpeningPriority();
 		serviceStopSelection();
 		configurationSnapshotRoundTrip();
+		lineCodeAnchorMigration();
 		System.out.println("KR door, service resolver and configuration snapshot regressions passed");
 	}
 
@@ -41,7 +42,7 @@ public final class KrRegressionTests {
 		check(restoredCodes.lineCode(0x56FF02).isEmpty(), "empty backup clears old line code");
 
 		final KrPsdDisplayData.Scope scope = new KrPsdDisplayData.Scope(
-				KrPsdDisplayStyle.TOKYU, 101, 201, Direction.NORTH);
+				KrPsdDisplayStyle.LANZHOU, 101, 201, Direction.NORTH);
 		final KrPsdDisplayData.GroupScope group = new KrPsdDisplayData.GroupScope(scope,
 				new KrPsdDoorGroup.Range(new BlockPos(0, 64, 0), new BlockPos(2, 64, 0)));
 		final KrPsdDisplayData originalDisplay = new KrPsdDisplayData();
@@ -54,6 +55,57 @@ public final class KrRegressionTests {
 		restoredDisplay.replaceFrom(new KrPsdDisplayData().snapshot());
 		check(restoredDisplay.entries().isEmpty() && restoredDisplay.groupEntries().isEmpty(),
 				"empty backup clears old display settings");
+	}
+
+	private static void lineCodeAnchorMigration() {
+		final int oldColor = 0x2288CC;
+		final int newColor = 0xCC8822;
+		final CompoundTag old = new CompoundTag();
+		final CompoundTag lines = new CompoundTag();
+		lines.putString(Integer.toString(oldColor), "A1");
+		old.put("lines", lines);
+		final CompoundTag textColors = new CompoundTag();
+		textColors.putInt(Integer.toString(oldColor), KrStationCodes.TEXT_COLOR_BLACK);
+		old.put("line_text_colors", textColors);
+		final CompoundTag station = new CompoundTag();
+		station.putString(Integer.toString(oldColor), "A1-01");
+		final CompoundTag stations = new CompoundTag();
+		stations.put("101", station);
+		old.put("stations", stations);
+		final KrStationCodes codes = new KrStationCodes();
+		codes.replaceFrom(old);
+		check(codes.save(new CompoundTag()).contains("line_records"), "old color data gains code records");
+		codes.moveColor(oldColor, newColor);
+		check("A1".equals(codes.lineCode(newColor)), "code survives route recolor");
+		check("A1-01".equals(codes.stationNumber(101, newColor)), "station number follows code after recolor");
+		codes.setLineCode(newColor, "B2");
+		check("A1-01".equals(codes.stationNumber(101, newColor)), "station number follows code rename");
+		codes.bindRouteCode(501, "B2");
+		codes.moveColor(newColor, 0x44BB66);
+		check("B2".equals(codes.lineCode(501, 0x44BB66)), "route keeps official code after recolor");
+		check("A1-01".equals(codes.stationNumber(101, 501, 0x44BB66)),
+				"route resolves its station number through the code");
+		codes.setImportMtrLineInfo(false);
+		equal(1, (int) codes.settingsRevision(), "setting revision advances once");
+		codes.setImportMtrLineInfo(false);
+		equal(1, (int) codes.settingsRevision(), "unchanged setting keeps revision");
+		final KrStationCodes reloaded = new KrStationCodes();
+		reloaded.replaceFrom(codes.save(new CompoundTag()));
+		check(!reloaded.importMtrLineInfo(), "world import setting survives save and restore");
+		check("A1-01".equals(reloaded.stationNumber(101, 501, 0x44BB66)), "code record survives reload");
+		final KrStationCodes sameColor = new KrStationCodes();
+		sameColor.setStationNumber(101, oldColor, "TEMP-01");
+		sameColor.assignCodeToRoutes(List.of(1L), oldColor, "", "A1", List.of(101L));
+		sameColor.assignCodeToRoutes(List.of(2L), oldColor, "", "B2", List.of(101L));
+		sameColor.setStationNumber(101, 1L, oldColor, "A1-01");
+		sameColor.setStationNumber(101, 2L, oldColor, "B2-01");
+		check("A1-01".equals(sameColor.stationNumber(101, 1L, oldColor)), "first same-color route uses its code");
+		check("B2-01".equals(sameColor.stationNumber(101, 2L, oldColor)), "second same-color route stays separate");
+		final KrStationCodes sameColorReloaded = new KrStationCodes();
+		sameColorReloaded.replaceFrom(sameColor.save(new CompoundTag()));
+		check("A1-01".equals(sameColorReloaded.stationNumber(101, 1L, oldColor))
+				&& "B2-01".equals(sameColorReloaded.stationNumber(101, 2L, oldColor)),
+				"same-color code bindings survive reload");
 	}
 
 	private static void doorOpeningPriority() {

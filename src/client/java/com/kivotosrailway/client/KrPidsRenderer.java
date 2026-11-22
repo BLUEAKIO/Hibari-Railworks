@@ -93,7 +93,7 @@ public final class KrPidsRenderer implements BlockEntityRenderer<KrPidsBlockEnti
                     if (!message.isBlank()) draw(pose, buffers, font, firstName(message), 10, y + 13, 1.55F, 228, WHITE);
                     continue;
                 }
-                final String routeName = firstName(route.name);
+                final String routeName = KrLineIdentity.displayName(route);
                 final String destination = message.isBlank()
                         ? firstName(ClientData.DATA_CACHE.getFormattedRouteDestination(
                                 route, entry.currentStationIndex, "")) : firstName(message);

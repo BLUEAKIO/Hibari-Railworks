@@ -6,13 +6,18 @@ import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 public final class KrStationCodeClient {
 	private static final Map<Integer, String> LINE_CODES = new HashMap<>();
+	private static final Map<Long, String> ROUTE_CODES = new HashMap<>();
+	private record LineRecord(int textColor, Map<Long, String> stationNumbers) { }
+	private static final Map<String, LineRecord> LINE_RECORDS = new HashMap<>();
 	private static final Map<Integer, Integer> LINE_TEXT_COLORS = new HashMap<>();
 	private static final Map<Long, Map<Integer, String>> STATION_NUMBERS = new HashMap<>();
 	private static final Map<Long, String> ROUTE_SERVICE_NAMES = new HashMap<>();
@@ -21,6 +26,8 @@ public final class KrStationCodeClient {
 	private static int nextConsoleRequestId;
 	private static int lastConsoleRequestId;
 	private static int lastConsoleResult = -1;
+	private static boolean importMtrLineInfo = true;
+	private static long settingsRevision;
 
 	private KrStationCodeClient() {
 	}
@@ -92,6 +99,28 @@ public final class KrStationCodeClient {
 		return requestId;
 	}
 
+	public static int saveLineSource(long expectedRevision, boolean expected, boolean enabled) {
+		final var level = Minecraft.getInstance().level;
+		if (level == null || !ClientPlayNetworking.canSend(KrStationCodeNetworking.LINE_SOURCE_UPDATE)) return -1;
+		final int requestId = ++nextConsoleRequestId;
+		final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
+		packet.writeVarInt(requestId);
+		packet.writeResourceLocation(level.dimension().location());
+		packet.writeLong(expectedRevision);
+		packet.writeBoolean(expected);
+		packet.writeBoolean(enabled);
+		ClientPlayNetworking.send(KrStationCodeNetworking.LINE_SOURCE_UPDATE, packet);
+		return requestId;
+	}
+
+	public static boolean importMtrLineInfo() {
+		return importMtrLineInfo;
+	}
+
+	public static long settingsRevision() {
+		return settingsRevision;
+	}
+
 	private static boolean valid(String value, int maxLength) {
 		return value != null && value.trim().length() <= maxLength;
 	}
@@ -147,8 +176,22 @@ public final class KrStationCodeClient {
 		return LINE_CODES.getOrDefault(color, "");
 	}
 
+	public static String lineCode(long routeId, int color) {
+		return ROUTE_CODES.getOrDefault(routeId, lineCode(color));
+	}
+
+	private static LineRecord lineRecord(long routeId, int color) {
+		final String code = lineCode(routeId, color);
+		return LINE_RECORDS.get(code.trim().toUpperCase(Locale.ROOT));
+	}
+
 	public static int lineTextColor(int color) {
 		return LINE_TEXT_COLORS.getOrDefault(color, KrStationCodes.TEXT_COLOR_WHITE);
+	}
+
+	public static int lineTextColor(long routeId, int color) {
+		final LineRecord record = lineRecord(routeId, color);
+		return record == null ? lineTextColor(color) : record.textColor();
 	}
 
 	public static boolean isReady() {
@@ -163,12 +206,22 @@ public final class KrStationCodeClient {
 		return STATION_NUMBERS.getOrDefault(stationId, Map.of()).getOrDefault(color, "");
 	}
 
+	public static String stationNumber(long stationId, long routeId, int color) {
+		final LineRecord record = lineRecord(routeId, color);
+		return record == null ? stationNumber(stationId, color)
+				: record.stationNumbers().getOrDefault(stationId, "");
+	}
+
 	public static String routeServiceName(long routeId) {
 		return ROUTE_SERVICE_NAMES.getOrDefault(routeId, "");
 	}
 
 	private static void clear() {
+		importMtrLineInfo = true;
+		settingsRevision = 0;
 		LINE_CODES.clear();
+		ROUTE_CODES.clear();
+		LINE_RECORDS.clear();
 		LINE_TEXT_COLORS.clear();
 		STATION_NUMBERS.clear();
 		ROUTE_SERVICE_NAMES.clear();
@@ -178,12 +231,31 @@ public final class KrStationCodeClient {
 	private static void apply(CompoundTag snapshot) {
 		clear();
 		if (snapshot == null) return;
+		importMtrLineInfo = !snapshot.contains("import_mtr_line_info") || snapshot.getBoolean("import_mtr_line_info");
+		settingsRevision = snapshot.getLong("settings_revision");
 		final CompoundTag lines = snapshot.getCompound("lines");
 		for (final String color : lines.getAllKeys()) {
 			try {
 				LINE_CODES.put(Integer.parseInt(color), lines.getString(color));
 			} catch (NumberFormatException ignored) {
 			}
+		}
+		final CompoundTag routeCodes = snapshot.getCompound("route_line_codes");
+		for (final String routeId : routeCodes.getAllKeys()) {
+			try { ROUTE_CODES.put(Long.parseLong(routeId), routeCodes.getString(routeId)); }
+			catch (NumberFormatException ignored) { }
+		}
+		final CompoundTag records = snapshot.getCompound("line_records");
+		for (final String code : records.getAllKeys()) {
+			final CompoundTag record = records.getCompound(code);
+			final Map<Long, String> numbers = new HashMap<>();
+			final CompoundTag stations = record.getCompound("stations");
+			for (final String stationId : stations.getAllKeys()) {
+				try { numbers.put(Long.parseLong(stationId), stations.getString(stationId)); }
+				catch (NumberFormatException ignored) { }
+			}
+			LINE_RECORDS.put(code.trim().toUpperCase(Locale.ROOT),
+					new LineRecord(record.getInt("text_color"), Map.copyOf(numbers)));
 		}
 		final CompoundTag textColors = snapshot.getCompound("line_text_colors");
 		for (final String color : textColors.getAllKeys()) {

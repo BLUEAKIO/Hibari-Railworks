@@ -125,10 +125,11 @@ public final class KrConfigBackup {
 				KrStationCodes.get(level).replaceFrom(data.codes);
 				KrPsdDisplayData.get(level).replaceFrom(data.display);
 				for (final var player : level.players()) {
-					KrStationCodeNetworking.sendSnapshot(player);
 					KrPsdDisplayNetworking.sendSnapshot(player);
 				}
 			}
+			for (final var player : server.getPlayerList().getPlayers())
+				KrStationCodeNetworking.sendSnapshot(player);
 			source.sendSuccess(() -> Component.translatable("command.hibarirail.backup_restored", name, safety), true);
 			return 1;
 		} catch (Exception error) {

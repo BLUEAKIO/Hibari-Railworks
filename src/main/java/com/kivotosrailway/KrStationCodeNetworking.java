@@ -32,6 +32,7 @@ public final class KrStationCodeNetworking {
 	public static final ResourceLocation CONSOLE_LINE_UPDATE = id("console_line_update");
 	public static final ResourceLocation CONSOLE_SERVICE_UPDATE = id("console_service_update");
 	public static final ResourceLocation CONSOLE_RESULT = id("console_save_result");
+	public static final ResourceLocation LINE_SOURCE_UPDATE = id("line_source_update");
 	public static final int RESULT_OK = 0;
 	public static final int RESULT_NO_PERMISSION = 1;
 	public static final int RESULT_INVALID_TARGET = 2;
@@ -163,6 +164,35 @@ public final class KrStationCodeNetworking {
 			final String newName = packet.readUtf(MAX_SERVICE_NAME_LENGTH).trim();
 			server.execute(() -> saveConsoleService(player, requestId, routeId, oldName, newName));
 		});
+		ServerPlayNetworking.registerGlobalReceiver(LINE_SOURCE_UPDATE, (server, player, handler, packet, responseSender) -> {
+			final int requestId = packet.readVarInt();
+			final ResourceLocation dimension = packet.readResourceLocation();
+			final long expectedRevision = packet.readLong();
+			final boolean expected = packet.readBoolean();
+			final boolean enabled = packet.readBoolean();
+			if (!UPDATE_WINDOWS.computeIfAbsent(player.getUUID(), id -> new UpdateWindow()).allow(System.nanoTime())) {
+				server.execute(() -> sendConsoleResult(player, requestId, RESULT_RATE_LIMIT));
+				return;
+			}
+			server.execute(() -> saveLineSource(player, requestId, dimension, expectedRevision, expected, enabled));
+		});
+	}
+
+	private static void saveLineSource(ServerPlayer player, int requestId, ResourceLocation dimension,
+			long expectedRevision, boolean expected, boolean enabled) {
+		int result = RESULT_OK;
+		if (RailwayData.hasNoPermission(player)) result = RESULT_NO_PERMISSION;
+		else if (!player.serverLevel().dimension().location().equals(dimension)) result = RESULT_INVALID_TARGET;
+		else {
+			final KrStationCodes codes = KrStationCodes.get(player.server.overworld());
+			if (codes.settingsRevision() != expectedRevision || codes.importMtrLineInfo() != expected)
+				result = RESULT_CONFLICT;
+			else {
+				codes.setImportMtrLineInfo(enabled);
+				for (final ServerPlayer connected : player.server.getPlayerList().getPlayers()) sendSnapshot(connected);
+			}
+		}
+		sendConsoleResult(player, requestId, result);
 	}
 
 	private record CodeChange(String oldValue, String newValue) { }
@@ -181,9 +211,17 @@ public final class KrStationCodeNetworking {
 					.filter(entry -> entry.id == routeId && entry.color == color).findFirst().orElse(null);
 			if (route == null) result = RESULT_INVALID_TARGET;
 			else {
+				final KrStationCodes codes = KrStationCodes.get(level);
+				codes.rememberRoutes(railway.routes);
+				final String currentCode = codes.lineCode(routeId, color);
+				final String temporaryName = route.name.split("\\|", 2)[0].trim();
+				final var lineRoutes = railway.routes.stream().filter(candidate -> candidate.color == color
+						&& (currentCode.isBlank()
+							? codes.lineCode(candidate.id, color).isBlank()
+								&& (!KrStationCodes.get(player.server.overworld()).importMtrLineInfo() || candidate.name.split("\\|", 2)[0].trim().equalsIgnoreCase(temporaryName))
+							: codes.lineCode(candidate.id, color).equalsIgnoreCase(currentCode))).toList();
 				final Set<Long> stationIds = new HashSet<>();
-				for (final Route sameColorRoute : railway.routes) {
-					if (sameColorRoute.color != color) continue;
+				for (final Route sameColorRoute : lineRoutes) {
 					for (final var platform : sameColorRoute.platformIds) {
 						final Station station = railway.dataCache.platformIdToStation.get(platform.platformId);
 						if (station != null) stationIds.add(station.id);
@@ -191,18 +229,21 @@ public final class KrStationCodeNetworking {
 				}
 				if (!stationIds.containsAll(changes.keySet())) result = RESULT_INVALID_TARGET;
 				else {
-					final KrStationCodes codes = KrStationCodes.get(level);
-					if (!codes.lineCode(color).equals(oldCode) || codes.lineTextColor(color) != oldTextColor
-							|| changes.entrySet().stream().anyMatch(entry -> !codes.stationNumber(entry.getKey(), color)
+					if (!codes.lineCode(routeId, color).equals(oldCode)
+							|| codes.lineTextColor(routeId, color) != oldTextColor
+							|| changes.entrySet().stream().anyMatch(entry -> !codes.stationNumber(entry.getKey(), routeId, color)
 									.equals(entry.getValue().oldValue()))) result = RESULT_CONFLICT;
 					else {
 						if (!newCode.equals(oldCode)) {
-							applyRouteCode(railway, codes, route, color, newCode);
-							// An explicit console edit wins over the legacy recolor migration fallback.
-							if (!codes.lineCode(color).equals(newCode)) codes.setLineCode(color, newCode);
+							codes.assignCodeToRoutes(lineRoutes.stream().map(entry -> entry.id).toList(),
+								color, oldCode, newCode, stationIds);
+							if (lineRoutes.size() == railway.routes.stream().filter(entry -> entry.color == color).count()
+								&& (codes.lineCode(color).isBlank() || codes.lineCode(color).equals(oldCode)))
+								codes.setLineCode(color, newCode);
+							for (final Route lineRoute : lineRoutes) codes.rememberRouteColor(lineRoute.id, color);
 						}
-						if (newTextColor != oldTextColor) codes.setLineTextColor(color, newTextColor);
-						changes.forEach((stationId, change) -> codes.setStationNumber(stationId, color, change.newValue()));
+						if (newTextColor != oldTextColor) codes.setLineTextColor(routeId, color, newTextColor);
+						changes.forEach((stationId, change) -> codes.setStationNumber(stationId, routeId, color, change.newValue()));
 						DIRTY_LEVELS.add(level.dimension());
 						sendSnapshot(player);
 					}
@@ -246,7 +287,7 @@ public final class KrStationCodeNetworking {
 		final ServerLevel level = player.serverLevel();
 		final RailwayData railway = RailwayData.getInstance(level);
 		if (railway == null || railway.routes.stream().noneMatch(route -> route.id == routeId && route.color == color)) return;
-		KrStationCodes.get(level).setLineTextColor(color, mode);
+		KrStationCodes.get(level).setLineTextColor(routeId, color, mode);
 		DIRTY_LEVELS.add(level.dimension());
 	}
 
@@ -276,7 +317,7 @@ public final class KrStationCodeNetworking {
 		}
 		if (!stationIds.containsAll(changes.keySet())) return;
 		final KrStationCodes codes = KrStationCodes.get(level);
-		changes.forEach((stationId, value) -> codes.setStationNumber(stationId, color, value));
+		changes.forEach((stationId, value) -> codes.setStationNumber(stationId, routeId, color, value));
 		DIRTY_LEVELS.add(level.dimension());
 	}
 
@@ -316,6 +357,7 @@ public final class KrStationCodeNetworking {
 		}
 		codes.rememberRouteColor(target.id, color);
 		if (!keepExistingCode) codes.setLineCode(color, value);
+		codes.bindRouteCode(target.id, value);
 	}
 
 	private static boolean serves(Route route, Station station, RailwayData railway) {
@@ -334,6 +376,9 @@ public final class KrStationCodeNetworking {
 	}
 
 	private static void sendSnapshot(ServerPlayer player, CompoundTag snapshot) {
+		final KrStationCodes worldSettings = KrStationCodes.get(player.server.overworld());
+		snapshot.putBoolean("import_mtr_line_info", worldSettings.importMtrLineInfo());
+		snapshot.putLong("settings_revision", worldSettings.settingsRevision());
 		final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
 		packet.writeNbt(snapshot);
 		ServerPlayNetworking.send(player, SNAPSHOT, packet);

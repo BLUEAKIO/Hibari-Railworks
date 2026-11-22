@@ -11,6 +11,10 @@ repositories {
 		name = "Architectury"
 		url = "https://maven.architectury.dev/"
 	}
+	maven {
+		name = "Terraformers"
+		url = "https://maven.terraformersmc.com/releases/"
+	}
 
 	exclusiveContent {
 		forRepository {
@@ -46,6 +50,7 @@ dependencies {
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
+	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	// External LGPL dependency: never include Extshape classes or model geometry in the KR jar.
 	modImplementation "maven.modrinth:tb7kCxSW:${project.extshape_version}"
 	def ymtrJar = file("run/mods/${project.ymtr_jar}")

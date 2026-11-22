@@ -80,9 +80,9 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		final int routeIndex = route == null ? -1 : route.platformIndex();
 		final int color = route == null ? DEFAULT_BLUE : 0xFF000000 | route.color();
 		final String code = display.stationId() < 0 || route == null ? "" :
-				KrStationCodeClient.stationNumber(display.stationId(), route.color());
+				KrStationCodeClient.stationNumber(display.stationId(), route.id(), route.color());
 		final String stationCode = stationSuffix(code);
-		final String lineCode = route == null ? "" : KrStationCodeClient.lineCode(route.color());
+		final String lineCode = route == null ? "" : KrStationCodeClient.lineCode(route.id(), route.color());
 		final String previousCode = numberAt(route, routeIndex - 1);
 		final String nextCode = numberAt(route, routeIndex + 1);
 		final boolean leftward = (top.getValue(BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
