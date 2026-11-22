@@ -131,6 +131,5 @@ public final class KivotosRailwayFacilities {
 		output.accept(MAIN_APG_DOOR);
 		output.accept(MAIN_APG_GLASS);
 		output.accept(MAIN_APG_GLASS_END);
-		KrStandalonePsd.appendItems(output);
 	}
 }

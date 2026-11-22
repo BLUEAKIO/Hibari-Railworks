@@ -6,7 +6,7 @@
 
 - 当前目标为 Fabric 1.20.1、Java 17。修改最低版本或依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。
 - YMTR API 基准是 `1.20.1-3.6.6`。涉及 YMTR 的方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 2604613](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/2604613ec56762a2a30d24faa1d4b7aa38d9684c)，再以 `run/mods/MTR-fabric-1.20.1-3.6.6.jar` 核对实际 API。构建必须提供该 JAR；仓库跟踪它供 CI 使用，但 KR 发行 JAR 不内嵌 YMTR。
-- Fabric API、Architectury API 和 Extshape 是运行时前置；YMTR、YJCM 和 ANTE 是可选铁路兼容模组。原有门款及线路控制台仍依赖 YMTR；未装 YMTR 时只注册独立半高门和玻璃。YJCM 与 ANTE 的开发 JAR 分别由 `gradle.properties` 指定；当前 Gradle 仅在文件存在时将其加入编译类路径，不将它们打包。不要把 YJCM／ANTE 的客户端显示接口当作服务端列车控制接口。
+- Fabric API、Architectury API 和 Extshape 是运行时前置；YMTR、YJCM 和 ANTE 是可选铁路兼容模组。屏蔽门及线路控制台仍依赖 YMTR；未装 YMTR 时只注册隧道混凝土建筑方块。YJCM 与 ANTE 的开发 JAR 分别由 `gradle.properties` 指定；当前 Gradle 仅在文件存在时将其加入编译类路径，不将它们打包。不要把 YJCM／ANTE 的客户端显示接口当作服务端列车控制接口。
 - 涉及 YJCM 的 PIDS／预设或 ANTE 的数据／脚本时，分别核对 [YJCM](https://github.com/KivotosRailway/Yomis-Joban-Client-Mod) 和 [ANTE](https://github.com/aphrodite281/mtr-ante) 源码及 `run/mods` 中实际使用的 JAR，不凭其他版本猜测接口。
 - 扩展形状行为和模型父级由 Extshape 运行时提供，不复制 Extshape 的 Java 类或模型模板进发行 JAR。
 

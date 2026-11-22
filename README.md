@@ -6,7 +6,7 @@ Fabric 1.20.1 / Java 17 铁路设施模组。本仓库从 KR-Mod 整理而来，
 
 - KR 默认全高屏蔽门、半高站台门、兰州与 Tokyu 全高屏蔽门，含站台显示和 KR 门的红石开门逻辑。
 - kr_console：线路代码、同色车站编号、交路名称及屏蔽门显示配置；可进入存档级设置页。装有 Mod Menu 时，也可从模组列表打开该设置页。
-- 隧道混凝土建筑方块；未安装 YMTR 时可使用独立半高屏蔽门及玻璃，门由红石控制。
+- 隧道混凝土建筑方块；屏蔽门和线路控制台需要 YMTR。
 
 本仓库不注册线路色建筑方块、标志方块、对应创造模式标签页或 Hoshino 全高屏蔽门。Tokyu 顶盖仍复用三份原 Hoshino 顶盖几何模型；它们是 Tokyu 运行所需的通用资源。线路颜色及牌面文字颜色配置仍供现有屏蔽门显示使用。
 
@@ -14,9 +14,11 @@ Fabric 1.20.1 / Java 17 铁路设施模组。本仓库从 KR-Mod 整理而来，
 
 本仓库的模组 ID 为 hibarirail，原 KR-Mod 保持不变。旧方块 ID 不会自动映射到新命名空间，线路色及 Hoshino 方块也已移除；打开旧世界前请先备份。线路编号与屏蔽门配置首次读取时从旧名称的数据文件迁入世界内 `hibarirail/dimensions/`；旧文件保留。
 
+实验性的 `hibarirail:kr_standalone_apg_door` 和 `hibarirail:kr_standalone_apg_glass` 已移除。使用过这两个方块的存档在升级后无法解析对应 ID，请先备份。
+
 ## 构建
 
-使用 Java 17。构建需要 `run/mods/MTR-fabric-1.20.1-3.6.6.jar`，然后运行 `./gradlew build`（Windows：`gradlew.bat build`）。独立半高门运行时需要 Fabric API、Architectury API 和 Extshape；原有门款及线路控制台还需 YMTR。
+使用 Java 17。构建需要 `run/mods/MTR-fabric-1.20.1-3.6.6.jar`，然后运行 `./gradlew build`（Windows：`gradlew.bat build`）。运行时需要 Fabric API、Architectury API 和 Extshape；屏蔽门及线路控制台还需 YMTR。
 
 ## 许可
 

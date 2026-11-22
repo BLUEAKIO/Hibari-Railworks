@@ -22,7 +22,6 @@ public final class KivotosRailwayCreativeTabs {
 
 	public static void registerStandalone() {
 		register("kr_minecraft_building_blocks", "itemGroup.hibarirail.kr_minecraft_building_blocks", KivotosRailwayBlocks.buildingBlocksIconBlock().asItem(), KivotosRailwayBlocks::appendBuildingItems);
-		register("kr_minecraft_railway_facilities", "itemGroup.hibarirail.kr_minecraft_railway_facilities", KrStandalonePsd.DOOR_ITEM, KrStandalonePsd::appendItems);
 	}
 
 	private static void register(String id, String translationKey, Item icon, java.util.function.Consumer<CreativeModeTab.Output> items) {

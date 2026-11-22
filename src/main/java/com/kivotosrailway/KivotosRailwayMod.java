@@ -13,7 +13,6 @@ public class KivotosRailwayMod implements ModInitializer {
 	public void onInitialize() {
 		KrWorldDataStore.register();
 		KivotosRailwayBlocks.registerAll();
-		KrStandalonePsd.registerAll();
 		if (FabricLoader.getInstance().isModLoaded("mtr")) {
 			KrStationCodeNetworking.register();
 			KrPsdDisplayNetworking.register();

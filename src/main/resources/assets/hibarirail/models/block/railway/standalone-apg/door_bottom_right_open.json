@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/door_bottom_right_open",
-  "textures": {
-    "bottom": "hibarirail:block/railway/platform-door/kr_main_apg_door_bottom_right",
-    "top": "hibarirail:block/railway/platform-door/kr_main_apg_door_top_right"
-  }
-}
