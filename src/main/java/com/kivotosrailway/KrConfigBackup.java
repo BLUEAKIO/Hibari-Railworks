@@ -80,16 +80,21 @@ public final class KrConfigBackup {
 	private static int list(CommandSourceStack source) {
 		try {
 			final Path directory = directory(source.getServer());
-			if (!Files.isDirectory(directory)) {
+			final Path legacy = legacyDirectory(source.getServer());
+			if (!Files.isDirectory(directory) && !Files.isDirectory(legacy)) {
 				source.sendSuccess(() -> Component.translatable("command.hibarirail.backup_empty"), false);
 				return 1;
 			}
-			final List<String> names;
-			try (var files = Files.list(directory)) {
-				names = files.filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
-						&& path.getFileName().toString().matches(FILE_PATTERN))
-						.map(path -> path.getFileName().toString()).sorted().toList();
+			final Set<String> found = new HashSet<>();
+			for (final Path candidate : List.of(directory, legacy)) {
+				if (!Files.isDirectory(candidate, LinkOption.NOFOLLOW_LINKS)) continue;
+				try (var files = Files.list(candidate)) {
+					files.filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
+							&& path.getFileName().toString().matches(FILE_PATTERN))
+							.map(path -> path.getFileName().toString()).forEach(found::add);
+				}
 			}
+			final List<String> names = found.stream().sorted().toList();
 			if (names.isEmpty()) source.sendSuccess(() -> Component.translatable("command.hibarirail.backup_empty"), false);
 			else names.stream().skip(Math.max(0, names.size() - 20)).forEach(name -> source.sendSuccess(
 					() -> Component.literal(name), false));
@@ -174,7 +179,10 @@ public final class KrConfigBackup {
 
 	private static Backup readBackup(MinecraftServer server, String name) throws Exception {
 		if (!name.matches(FILE_PATTERN)) throw new IOException("Invalid backup filename");
-		final Path directory = directory(server);
+		final Path current = directory(server);
+		final Path legacy = legacyDirectory(server);
+		final Path directory = Files.isRegularFile(current.resolve(name), LinkOption.NOFOLLOW_LINKS)
+				? current : legacy;
 		final Path file = directory.resolve(name).normalize();
 		if (!file.getParent().equals(directory) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
 				|| Files.size(file) > MAX_BYTES) throw new IOException("Backup file unavailable or too large");
@@ -236,6 +244,11 @@ public final class KrConfigBackup {
 	}
 
 	private static Path directory(MinecraftServer server) {
+		return server.getWorldPath(LevelResource.ROOT).resolve(KivotosRailwayMod.MOD_ID)
+				.resolve("backups").toAbsolutePath().normalize();
+	}
+
+	private static Path legacyDirectory(MinecraftServer server) {
 		return server.getWorldPath(LevelResource.ROOT).resolve("kr-config-backups").toAbsolutePath().normalize();
 	}
 
@@ -246,7 +259,11 @@ public final class KrConfigBackup {
 		final Path marker = directory.resolve("world.id");
 		if (!Files.exists(marker)) {
 			try {
-				Files.writeString(marker, UUID.randomUUID().toString(), StandardCharsets.US_ASCII,
+				final Path legacy = legacyDirectory(server).resolve("world.id");
+				if (Files.isSymbolicLink(legacy)) throw new IOException("Legacy world marker is a symlink");
+				final String id = Files.isRegularFile(legacy, LinkOption.NOFOLLOW_LINKS)
+						? Files.readString(legacy, StandardCharsets.US_ASCII).trim() : UUID.randomUUID().toString();
+				Files.writeString(marker, id, StandardCharsets.US_ASCII,
 						java.nio.file.StandardOpenOption.CREATE_NEW);
 			} catch (java.nio.file.FileAlreadyExistsException ignored) {
 			}

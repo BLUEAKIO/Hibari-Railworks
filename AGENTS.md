@@ -6,13 +6,13 @@
 
 - 当前目标为 Fabric 1.20.1、Java 17。修改最低版本或依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。
 - YMTR API 基准是 `1.20.1-3.6.6`。涉及 YMTR 的方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 2604613](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/2604613ec56762a2a30d24faa1d4b7aa38d9684c)，再以 `run/mods/MTR-fabric-1.20.1-3.6.6.jar` 核对实际 API。构建必须提供该 JAR；仓库跟踪它供 CI 使用，但 KR 发行 JAR 不内嵌 YMTR。
-- Fabric API、Architectury API、Extshape、YMTR、YJCM 和 ANTE 是独立安装的运行时前置。YJCM 与 ANTE 的开发 JAR 分别由 `gradle.properties` 指定；当前 Gradle 仅在文件存在时将其加入编译类路径，不将它们打包。不要把 YJCM／ANTE 的客户端显示接口当作服务端列车控制接口。
+- Fabric API、Architectury API 和 Extshape 是运行时前置；YMTR、YJCM 和 ANTE 是可选铁路兼容模组。原有门款及线路控制台仍依赖 YMTR；未装 YMTR 时只注册独立半高门和玻璃。YJCM 与 ANTE 的开发 JAR 分别由 `gradle.properties` 指定；当前 Gradle 仅在文件存在时将其加入编译类路径，不将它们打包。不要把 YJCM／ANTE 的客户端显示接口当作服务端列车控制接口。
 - 涉及 YJCM 的 PIDS／预设或 ANTE 的数据／脚本时，分别核对 [YJCM](https://github.com/KivotosRailway/Yomis-Joban-Client-Mod) 和 [ANTE](https://github.com/aphrodite281/mtr-ante) 源码及 `run/mods` 中实际使用的 JAR，不凭其他版本猜测接口。
 - 扩展形状行为和模型父级由 Extshape 运行时提供，不复制 Extshape 的 Java 类或模型模板进发行 JAR。
 
 ## 注册、资源与存档兼容
 
-- 创造模式标签页只在 KivotosRailwayCreativeTabs.java 注册；保留的标签页 ID 继续使用 kr_minecraft_ 前缀，并维护四种语言。不要恢复线路色与标志方块标签页；kr_console 始终排在铁道设施页第一项。
+- 创造模式标签页只在 KivotosRailwayCreativeTabs.java 注册；保留的标签页 ID 继续使用 kr_minecraft_ 前缀，并维护四种语言。不要恢复线路色与标志方块标签页；YMTR 集成模式下 kr_console 排在铁道设施页第一项。
 - 方块与物品的现有注册 ID、创造模式顺序和世界 NBT 键属于存档兼容边界。重构门体、线路形状或数据结构时，不擅自重命名 ID、改变放置高度或清除旧配置。
 - KivotosRailwayBlocks.java 仅管理隧道混凝土建筑方块。先登记原六件套，再登记竖直楼梯、栅栏、栅栏门、墙、按钮、压力板；保持原顺序。新增资源同步维护 blockstate、模型、物品模型、标签和四种语言。形状资源生成器只应处理 rail_concrete。
 - 竖直台阶、横条、竖条和竖直楼梯经 `KrExtshapeCompatBlocks` 接入 Extshape；`processResources` 才把发行模型转换为 `extshape:block/...` 父级。检查旧世界的方向、碰撞、掉落和含水状态；干燥位置不能凭空出现水。
@@ -22,6 +22,7 @@
 - `kr_console` 对空右键打开线路控制台，对支持的 KR 屏蔽门右键打开固定现场目标的配置页。控制台及其线路、编码、交路、屏蔽门配置与预览子页统一使用 Minecraft 原生 `Screen`；YMTR 自带编辑页及其 KR 注入入口是另一条兼容路径。
 - 只在客户端渲染线程创建、打开和绘制控制台屏幕。世界内门牌与闪灯继续由原方块实体渲染器绘制。
 - 线路代码、同色车站编号、交路名称保存在 KR 数据中，不修改 YMTR 的线路或车站序列化。线路色牌面文字默认白色，玩家可在控制台改黑色，不恢复自动对比度判断。
+- KR 线路与屏蔽门配置写入存档内 `hibarirail/dimensions/<维度>/config.dat`；旧 `SavedData` 文件首次读取时迁入并保留。公开历史不得加入内部 `docs/`。
 - 已填写的线路代码是文字颜色和站号的正式存储键，Route ID 绑定代码；未填写时才用 YMTR 颜色作临时键。旧颜色存档必须可迁移且可恢复。独立设置页可经 Mod Menu 或控制台进入，线路临时信息来源开关对整个存档生效，只允许有编辑权限的玩家修改；关闭来源不清除已保存数据。
 - 控制台及屏蔽门配置保存须等待服务端回执。保持权限、维度、对象、修订号和请求编号校验；冲突、拒绝或超时保留草稿并显示结果，不能仅凭发包就宣称保存成功。
 
@@ -39,9 +40,8 @@
 - 保留自动与未定制单交路的原款画面；其他多交路显示使用服务牌。盖板信息只出现在面向站台的一侧；修改画面时核对起终点、分叉、长站名、双交路、透明层和灯，不重复绘制文字或背景。
 - 文字清晰度按实际显示面积与像素密度比较，不只比较纹理倍率。各款贴图缓存共用 `KrPsdTextureQuality` 的密度与纹理上限；改变布局时同时核对预览、溢出判定、连续玻璃宽度与资源重载后的缓存释放。
 
-## PIDS、许可与验证
+## 许可与验证
 
-- `kr_pids` 已注册为双面、双格站台信息屏，沿用 YMTR 刷子选择站台，当前显示最近两班车。`pids.json` 是由 `KrPidsGeometry` 读取的 `minecraft:geometry`，不是普通方块模型。正式物品图标和更多显示模式尚未完成；立柱、独立显示器和电视目前只有资源，不能写成已可放置。
 - 根目录 `LICENSE` 以 GPL-3.0-or-later 授权 Hibari 有权授权的自有内容；`THIRD_PARTY_NOTICES.md` 保持简短，集中收录的第三方许可原文放 `LICENSES/third-party/` 并随 JAR 提供。字体及内嵌库还保留各自随包许可。复制或改动外部贴图、模型、字体、代码时核对文件来源、原许可与署名，不把单独安装的前置说成已打包。
 - Java 改动至少执行 `gradlew.bat build`（可在依赖已缓存时加 `--offline`）。改渲染、输入、门体或旧存档兼容时还需对应的游戏内验证；构建成功不代表这些场景已验收。更新状态说明时区分代码已实现和尚待实机验证。
 

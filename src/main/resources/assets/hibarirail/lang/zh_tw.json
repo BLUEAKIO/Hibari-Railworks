@@ -14,11 +14,6 @@
   "block.hibarirail.rail_concrete_pressure_plate": "鐵路混凝土壓力板",
   "itemGroup.hibarirail.kr_minecraft_railway_facilities": "KR Minecraft | 鐵道設施",
   "item.hibarirail.kr_console": "KR 控制台",
-  "block.hibarirail.kr_pids": "KR 雙面月台資訊螢幕",
-  "pids.hibarirail.next_trains": "即將到站",
-  "pids.hibarirail.no_arrivals": "暫無到站列車",
-  "pids.hibarirail.arriving": "即將到站",
-  "pids.hibarirail.minutes": "%s 分鐘",
   "block.hibarirail.kr_main_psd_door": "KR 預設全高屏蔽門",
   "block.hibarirail.kr_main_psd_glass": "KR 預設全高屏蔽門玻璃隔間",
   "block.hibarirail.kr_main_psd_glass_end": "KR 預設全高屏蔽門端隔板",
@@ -189,5 +184,7 @@
   "command.hibarirail.backup_preview": "備份 %1$s：%2$s 個維度、%3$s 個已編號車站、%4$s 項月台門設定、%5$s 個失效參照。還原前會自動備份現況；指令：/krbackup restore %1$s %6$s",
   "command.hibarirail.backup_changed": "備份已變更或預覽碼不符，請重新預覽",
   "command.hibarirail.backup_restored": "已還原 %s；先前設定已備份為 %s",
-  "command.hibarirail.backup_error": "KR 設定備份失敗：%s；詳情請查看紀錄"
+  "command.hibarirail.backup_error": "KR 設定備份失敗：%s；詳情請查看紀錄",
+  "block.hibarirail.kr_standalone_apg_door": "獨立月台門",
+  "block.hibarirail.kr_standalone_apg_glass": "獨立月台門玻璃"
 }

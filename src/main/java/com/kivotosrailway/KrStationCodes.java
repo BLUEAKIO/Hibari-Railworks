@@ -14,7 +14,7 @@ import java.util.Map;
 public final class KrStationCodes extends SavedData {
 	public static final int TEXT_COLOR_WHITE = 0;
 	public static final int TEXT_COLOR_BLACK = 1;
-	private static final String DATA_NAME = "kivotosrailway_station_codes";
+	static final String DATA_NAME = "kivotosrailway_station_codes";
 	private final Map<Integer, String> lineCodes = new HashMap<>();
 	/** A line code owns the durable metadata; color only resolves imported MTR routes to it. */
 	private final Map<String, LineRecord> linesByCode = new HashMap<>();
@@ -68,7 +68,7 @@ public final class KrStationCodes extends SavedData {
 	}
 
 	public static KrStationCodes get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(KrStationCodes::load, KrStationCodes::new, DATA_NAME);
+		return KrWorldDataStore.codes(level);
 	}
 
 	public String lineCode(int color) {
@@ -380,7 +380,7 @@ public final class KrStationCodes extends SavedData {
 		return tag;
 	}
 
-	private static KrStationCodes load(CompoundTag tag) {
+	static KrStationCodes load(CompoundTag tag) {
 		final KrStationCodes data = new KrStationCodes();
 		if (tag.contains("import_mtr_line_info")) data.importMtrLineInfo = tag.getBoolean("import_mtr_line_info");
 		data.settingsRevision = tag.getLong("settings_revision");

@@ -1,11 +1,6 @@
 {
   "itemGroup.hibarirail.kr_minecraft_railway_facilities": "KR Minecraft | Railway Facilities",
   "item.hibarirail.kr_console": "KR Console",
-  "block.hibarirail.kr_pids": "KR Double-Sided PIDS",
-  "pids.hibarirail.next_trains": "Next trains",
-  "pids.hibarirail.no_arrivals": "No upcoming trains",
-  "pids.hibarirail.arriving": "Arriving",
-  "pids.hibarirail.minutes": "%s min",
   "block.hibarirail.kr_main_psd_door": "KR Main Platform Screen Door",
   "block.hibarirail.kr_main_psd_glass": "KR Main Platform Screen Door Glass",
   "block.hibarirail.kr_main_psd_glass_end": "KR Main Platform Screen Door End",
@@ -189,5 +184,7 @@
   "command.hibarirail.backup_preview": "Backup %1$s: %2$s dimensions, %3$s numbered stations, %4$s platform-door settings, %5$s missing references. Current settings are backed up before restore. Restore with /krbackup restore %1$s %6$s",
   "command.hibarirail.backup_changed": "Backup changed or preview code mismatched; preview again",
   "command.hibarirail.backup_restored": "Restored %s; previous settings saved as %s",
-  "command.hibarirail.backup_error": "KR configuration backup failed: %s; see the log"
+  "command.hibarirail.backup_error": "KR configuration backup failed: %s; see the log",
+  "block.hibarirail.kr_standalone_apg_door": "Standalone Platform Door",
+  "block.hibarirail.kr_standalone_apg_glass": "Standalone Platform Glass"
 }

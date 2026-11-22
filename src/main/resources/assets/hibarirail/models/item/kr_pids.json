@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "hibarirail:block/appliance/pids/vision_6_se"
-  }
-}

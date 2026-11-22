@@ -1,6 +1,7 @@
 package com.kivotosrailway;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,12 +11,18 @@ public class KivotosRailwayMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		KrStationCodeNetworking.register();
-		KrPsdDisplayNetworking.register();
-		KrConfigBackup.register();
+		KrWorldDataStore.register();
 		KivotosRailwayBlocks.registerAll();
-		KivotosRailwayFacilities.registerAll();
-		KivotosRailwayCreativeTabs.registerAll();
+		KrStandalonePsd.registerAll();
+		if (FabricLoader.getInstance().isModLoaded("mtr")) {
+			KrStationCodeNetworking.register();
+			KrPsdDisplayNetworking.register();
+			KrConfigBackup.register();
+			KivotosRailwayFacilities.registerAll();
+			KivotosRailwayCreativeTabs.registerAll();
+		} else {
+			KivotosRailwayCreativeTabs.registerStandalone();
+		}
 		LOGGER.info("Hibari Railworks initialized");
 	}
 }

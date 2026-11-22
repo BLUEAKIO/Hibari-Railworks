@@ -31,6 +31,9 @@ repositories {
 
 loom {
 	splitEnvironmentSourceSets()
+	if (project.hasProperty("krStandaloneRun")) {
+		runs.server.runDir = "build/standalone-run"
+	}
 
 	mods {
 		"hibari-railworks" {
@@ -57,7 +60,7 @@ dependencies {
 	if (!ymtrJar.isFile()) {
 		throw new GradleException("Missing YMTR ${project.ymtr_jar} in run/mods; install the required 1.20.1-3.6.6 JAR before building")
 	}
-	modImplementation files(ymtrJar)
+	modCompileOnly files(ymtrJar)
 	// Keep both APIs on the compile classpath without bundling either mod.
 	def yjcmJar = file("run/mods/${project.yjcm_jar}")
 	def anteJar = file("run/mods/${project.ante_jar}")
@@ -72,6 +75,7 @@ tasks.register("krRegressionTest", JavaExec) {
 	description = "Run KR door and service resolver regressions without external test dependencies"
 	dependsOn tasks.named("testClasses")
 	classpath = sourceSets.test.runtimeClasspath
+	classpath += sourceSets.main.compileClasspath
 	mainClass = "com.kivotosrailway.KrRegressionTests"
 	workingDir = layout.buildDirectory.dir("kr-regression-test").get().asFile
 	doFirst { workingDir.mkdirs() }

@@ -14,7 +14,7 @@ import java.util.Map;
 
 /** Per-dimension, per-style display selection, separate from YMTR route data. */
 public final class KrPsdDisplayData extends SavedData {
-	private static final String DATA_NAME = "kivotosrailway_psd_display";
+	static final String DATA_NAME = "kivotosrailway_psd_display";
 	/** Packet/data safety bound, unrelated to the capacity of any door sign layout. */
 	public static final int MAX_ROUTE_IDS = 4096;
 	public static final int MAX_LABEL_LENGTH = 64;
@@ -83,7 +83,7 @@ public final class KrPsdDisplayData extends SavedData {
 	public static final Config WAITING = new Config(true, List.of(), 0);
 
 	public static KrPsdDisplayData get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(KrPsdDisplayData::load, KrPsdDisplayData::new, DATA_NAME);
+		return KrWorldDataStore.displays(level);
 	}
 
 	public Config get(Scope scope) {
@@ -232,7 +232,7 @@ public final class KrPsdDisplayData extends SavedData {
 		return tag == null ? Map.of() : load(tag).groupEntries();
 	}
 
-	private static KrPsdDisplayData load(CompoundTag tag) {
+	static KrPsdDisplayData load(CompoundTag tag) {
 		final KrPsdDisplayData data = new KrPsdDisplayData();
 		final ListTag list = tag.getList("entries", Tag.TAG_COMPOUND);
 		for (int i = 0; i < list.size(); i++) {
