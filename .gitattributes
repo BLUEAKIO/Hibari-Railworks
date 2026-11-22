@@ -7,3 +7,6 @@
 # These are Windows script files and should use crlf
 *.bat           text eol=crlf
 
+# This tracked Gradle file already uses CRLF in the repository.
+build.gradle    whitespace=cr-at-eol
+
