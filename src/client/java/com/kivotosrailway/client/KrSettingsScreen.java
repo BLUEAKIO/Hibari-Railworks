@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
-/** Shared world settings, reachable from Mod Menu and the KR console. */
+/** Shared world settings, reachable from the KR console. */
 public final class KrSettingsScreen extends Screen {
 	private final Screen parent;
 	private final KrConsoleSaveStatus saveStatus = new KrConsoleSaveStatus();
