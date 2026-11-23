@@ -44,7 +44,9 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 				}
 				return InteractionResult.SUCCESS;
 			}
-			return InteractionResult.PASS;
+			final Minecraft client = Minecraft.getInstance();
+			client.execute(() -> client.setScreen(new KrConsoleScreen()));
+			return InteractionResult.SUCCESS;
 		});
 		UseItemCallback.EVENT.register((player, level, hand) -> {
 			final var stack = player.getItemInHand(hand);
