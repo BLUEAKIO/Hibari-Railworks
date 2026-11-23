@@ -1,4 +1,5 @@
 {
+  "tooltip.hibarirail.experimental": "该物件非正式版本，请谨慎使用",
   "gui.hibarirail.storage_error": "写入存档失败，草稿已保留；请检查服务器日志后重试",
   "itemGroup.hibarirail.kr_minecraft_building_blocks": "KR Minecraft | 建筑方块",
   "block.hibarirail.rail_concrete_block": "铁路混凝土",
