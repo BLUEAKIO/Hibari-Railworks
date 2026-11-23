@@ -125,10 +125,14 @@ public final class KrConfigBackup {
 				return 0;
 			}
 			final String safety = writeBackup(server, "kr-before-restore");
+			final List<KrWorldDataStore.RestoreEntry> replacements = new ArrayList<>();
 			for (final DimensionData data : backup.dimensions) {
 				final ServerLevel level = level(server, data.id);
-				KrStationCodes.get(level).replaceFrom(data.codes);
-				KrPsdDisplayData.get(level).replaceFrom(data.display);
+				replacements.add(new KrWorldDataStore.RestoreEntry(level, data.codes, data.display));
+			}
+			KrWorldDataStore.restore(server, replacements);
+			for (final DimensionData data : backup.dimensions) {
+				final ServerLevel level = level(server, data.id);
 				for (final var player : level.players()) {
 					KrPsdDisplayNetworking.sendSnapshot(player);
 				}
@@ -143,6 +147,7 @@ public final class KrConfigBackup {
 	}
 
 	private static String writeBackup(MinecraftServer server, String prefix) throws IOException {
+		KrWorldDataStore.flushAllOrThrow(server);
 		final JsonObject root = new JsonObject();
 		root.addProperty("formatVersion", FORMAT_VERSION);
 		root.addProperty("worldId", worldId(server));

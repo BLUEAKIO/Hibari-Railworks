@@ -8,7 +8,13 @@ import mtr.data.TransportMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceLocation;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,13 +24,83 @@ public final class KrRegressionTests {
 	private KrRegressionTests() {
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
 		doorOpeningPriority();
 		serviceStopSelection();
 		configurationSnapshotRoundTrip();
 		lineCodeAnchorMigration();
+		worldDataFiles();
 		System.out.println("KR door, service resolver and configuration snapshot regressions passed");
 	}
+
+	private static CompoundTag config(String code) {
+		final KrStationCodes codes = new KrStationCodes();
+		codes.setLineCode(0x56FF02, code);
+		final CompoundTag data = new CompoundTag();
+		data.putInt("schema_version", 1);
+		data.put("station_codes", codes.save(new CompoundTag()));
+		data.put("psd_display", new KrPsdDisplayData().save(new CompoundTag()));
+		return data;
+	}
+
+	private static void worldDataFiles() throws Exception {
+		final Path root = Files.createTempDirectory("kr-world-data-test-");
+		try {
+			final Path overworld = KrWorldDataStore.fileFor(root, new ResourceLocation("minecraft", "overworld"));
+			final Path nether = KrWorldDataStore.fileFor(root, new ResourceLocation("minecraft", "the_nether"));
+			KrWorldDataStore.writeTag(overworld, config("OLD"));
+			KrWorldDataStore.writeTag(nether, config("NETHER"));
+			check("OLD".equals(KrStationCodes.load(KrWorldDataStore.readConfig(overworld)
+					.getCompound("station_codes")).lineCode(0x56FF02)), "independent file survives reload");
+			final CompoundTag unsupported = config("BAD");
+			unsupported.putInt("schema_version", 2);
+			KrWorldDataStore.writeTag(overworld, unsupported);
+			expectIOException(() -> KrWorldDataStore.readConfig(overworld), "future schema is rejected");
+			KrWorldDataStore.writeTag(overworld, config("OLD"));
+
+			final CompoundTag journal = new CompoundTag();
+			journal.putInt("version", 1);
+			final ListTag dimensions = new ListTag();
+			for (final String id : List.of("minecraft:overworld", "minecraft:the_nether")) {
+				final CompoundTag entry = new CompoundTag();
+				entry.putString("id", id);
+				entry.put("config", config(id.endsWith("overworld") ? "OLD" : "NETHER"));
+				dimensions.add(entry);
+			}
+			journal.put("dimensions", dimensions);
+			KrWorldDataStore.writeTag(root.resolve("restore.pending"), journal);
+			KrWorldDataStore.writeTag(overworld, config("NEW"));
+			KrWorldDataStore.recoverPending(root);
+			check(!Files.exists(root.resolve("restore.pending")), "recovery clears completed journal");
+			check("OLD".equals(KrStationCodes.load(KrWorldDataStore.readConfig(overworld)
+					.getCompound("station_codes")).lineCode(0x56FF02)), "interrupted restore rolls back first dimension");
+			check("NETHER".equals(KrStationCodes.load(KrWorldDataStore.readConfig(nether)
+					.getCompound("station_codes")).lineCode(0x56FF02)), "interrupted restore keeps second dimension");
+
+			final CompoundTag malformed = journal.copy();
+			malformed.getList("dimensions", 10).getCompound(1).putString("id", "minecraft:overworld");
+			KrWorldDataStore.writeTag(root.resolve("restore.pending"), malformed);
+			expectIOException(() -> KrWorldDataStore.recoverPending(root), "duplicate dimension journal is rejected");
+			check("OLD".equals(KrStationCodes.load(KrWorldDataStore.readConfig(overworld)
+					.getCompound("station_codes")).lineCode(0x56FF02)), "bad journal does not overwrite data");
+		} finally {
+			try (var paths = Files.walk(root)) {
+				for (final Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+			}
+		}
+	}
+
+	private static void expectIOException(IoAction action, String message) throws Exception {
+		try {
+			action.run();
+			throw new AssertionError(message);
+		} catch (IOException expected) {
+			// Rejection is the expected result.
+		}
+	}
+
+	@FunctionalInterface
+	private interface IoAction { void run() throws Exception; }
 
 	private static void configurationSnapshotRoundTrip() {
 		final KrStationCodes originalCodes = new KrStationCodes();

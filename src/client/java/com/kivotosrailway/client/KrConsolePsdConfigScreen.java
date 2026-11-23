@@ -473,7 +473,8 @@ public final class KrConsolePsdConfigScreen extends Screen {
 							? "gui.hibarirail.psd_conflict" : status == KrPsdDisplayNetworking.NO_PERMISSION
 							? "gui.hibarirail.console_read_only" : status == KrPsdDisplayNetworking.DISCONNECTED
 							? "gui.hibarirail.psd_not_ready" : status == KrPsdDisplayNetworking.AMBIGUOUS
-							? "gui.hibarirail.psd_ambiguous" : "gui.hibarirail.psd_invalid").getString();
+							? "gui.hibarirail.psd_ambiguous" : status == KrPsdDisplayNetworking.STORAGE_ERROR
+							? "gui.hibarirail.storage_error" : "gui.hibarirail.psd_invalid").getString();
 				}
 			})) {
 			saving = false;

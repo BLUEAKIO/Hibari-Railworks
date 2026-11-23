@@ -1,4 +1,5 @@
 {
+  "gui.hibarirail.storage_error": "寫入存檔失敗，草稿已保留；請檢查伺服器日誌後重試",
   "itemGroup.hibarirail.kr_minecraft_building_blocks": "KR Minecraft | 建築方塊",
   "block.hibarirail.rail_concrete_block": "鐵路混凝土",
   "block.hibarirail.rail_concrete_slab": "鐵路混凝土台階",

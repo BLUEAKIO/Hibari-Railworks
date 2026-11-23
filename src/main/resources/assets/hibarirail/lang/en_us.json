@@ -1,4 +1,5 @@
 {
+  "gui.hibarirail.storage_error": "Could not save to disk; your draft is unchanged. Check the server log and retry",
   "itemGroup.hibarirail.kr_minecraft_railway_facilities": "KR Minecraft | Railway Facilities",
   "item.hibarirail.kr_console": "KR Console",
   "block.hibarirail.kr_main_psd_door": "KR Main Platform Screen Door",

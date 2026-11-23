@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,6 +34,7 @@ public final class KrPsdDisplayNetworking {
 	public static final int CONFLICT = 3;
 	public static final int DISCONNECTED = 4;
 	public static final int AMBIGUOUS = 5;
+	public static final int STORAGE_ERROR = 6;
 	private static final Map<UUID, Long> LAST_SAVE = new ConcurrentHashMap<>();
 	private static final Map<UUID, Long> LAST_REQUEST = new ConcurrentHashMap<>();
 
@@ -178,7 +180,14 @@ public final class KrPsdDisplayNetworking {
 				sendResult(player, requestId, CONFLICT, data.getGroup(groupScope).revision());
 				return;
 			}
-			revision = data.setGroup(groupScope, manual, routeIds, metadata).revision();
+			try {
+				revision = KrWorldDataStore.update(level, (codes, next) ->
+						next.setGroup(groupScope, manual, routeIds, metadata).revision());
+			} catch (IOException error) {
+				KivotosRailwayMod.LOGGER.error("Failed to save KR door group display", error);
+				sendResult(player, requestId, STORAGE_ERROR, expectedRevision);
+				return;
+			}
 		} else {
 			if (data.get(scope).revision() != expectedRevision) {
 				sendResult(player, requestId, CONFLICT, data.get(scope).revision());
@@ -188,10 +197,19 @@ public final class KrPsdDisplayNetworking {
 				sendResult(player, requestId, CONFLICT, data.get(scope).revision());
 				return;
 			}
-			revision = data.set(scope, manual, routeIds, metadata).revision();
-			if (batch) data.groupEntries().keySet().stream()
-					.filter(key -> key.platform().equals(scope) && data.getGroup(key).manual())
-					.forEach(key -> data.setGroup(key, false, List.of(), Map.of()));
+			try {
+				revision = KrWorldDataStore.update(level, (codes, next) -> {
+				final long nextRevision = next.set(scope, manual, routeIds, metadata).revision();
+				if (batch) next.groupEntries().keySet().stream()
+						.filter(key -> key.platform().equals(scope) && next.getGroup(key).manual())
+						.forEach(key -> next.setGroup(key, false, List.of(), Map.of()));
+				return nextRevision;
+			});
+			} catch (IOException error) {
+				KivotosRailwayMod.LOGGER.error("Failed to save KR platform display", error);
+				sendResult(player, requestId, STORAGE_ERROR, expectedRevision);
+				return;
+			}
 		}
 		sendResult(player, requestId, OK, revision);
 		for (final ServerPlayer viewer : level.players()) sendSnapshot(viewer);

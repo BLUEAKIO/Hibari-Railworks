@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -39,6 +40,7 @@ public final class KrStationCodeNetworking {
 	public static final int RESULT_INVALID_VALUE = 3;
 	public static final int RESULT_RATE_LIMIT = 4;
 	public static final int RESULT_CONFLICT = 5;
+	public static final int RESULT_STORAGE_ERROR = 6;
 	public static final int MAX_CODE_LENGTH = 24;
 	public static final int MAX_SERVICE_NAME_LENGTH = 32;
 	public static final int MAX_BATCH_ENTRIES = 1024;
@@ -188,8 +190,16 @@ public final class KrStationCodeNetworking {
 			if (codes.settingsRevision() != expectedRevision || codes.importMtrLineInfo() != expected)
 				result = RESULT_CONFLICT;
 			else {
-				codes.setImportMtrLineInfo(enabled);
-				for (final ServerPlayer connected : player.server.getPlayerList().getPlayers()) sendSnapshot(connected);
+				try {
+					KrWorldDataStore.update(player.server.overworld(), (next, displays) -> {
+						next.setImportMtrLineInfo(enabled);
+						return null;
+					});
+					for (final ServerPlayer connected : player.server.getPlayerList().getPlayers()) sendSnapshot(connected);
+				} catch (IOException error) {
+					KivotosRailwayMod.LOGGER.error("Failed to save KR line source setting", error);
+					result = RESULT_STORAGE_ERROR;
+				}
 			}
 		}
 		sendConsoleResult(player, requestId, result);
@@ -234,18 +244,26 @@ public final class KrStationCodeNetworking {
 							|| changes.entrySet().stream().anyMatch(entry -> !codes.stationNumber(entry.getKey(), routeId, color)
 									.equals(entry.getValue().oldValue()))) result = RESULT_CONFLICT;
 					else {
-						if (!newCode.equals(oldCode)) {
-							codes.assignCodeToRoutes(lineRoutes.stream().map(entry -> entry.id).toList(),
-								color, oldCode, newCode, stationIds);
-							if (lineRoutes.size() == railway.routes.stream().filter(entry -> entry.color == color).count()
-								&& (codes.lineCode(color).isBlank() || codes.lineCode(color).equals(oldCode)))
-								codes.setLineCode(color, newCode);
-							for (final Route lineRoute : lineRoutes) codes.rememberRouteColor(lineRoute.id, color);
+						try {
+							KrWorldDataStore.update(level, (next, displays) -> {
+								if (!newCode.equals(oldCode)) {
+									next.assignCodeToRoutes(lineRoutes.stream().map(entry -> entry.id).toList(),
+											color, oldCode, newCode, stationIds);
+									if (lineRoutes.size() == railway.routes.stream().filter(entry -> entry.color == color).count()
+											&& (next.lineCode(color).isBlank() || next.lineCode(color).equals(oldCode)))
+										next.setLineCode(color, newCode);
+									for (final Route lineRoute : lineRoutes) next.rememberRouteColor(lineRoute.id, color);
+								}
+								if (newTextColor != oldTextColor) next.setLineTextColor(routeId, color, newTextColor);
+								changes.forEach((stationId, change) -> next.setStationNumber(stationId, routeId, color, change.newValue()));
+								return null;
+							});
+							DIRTY_LEVELS.add(level.dimension());
+							sendSnapshot(player);
+						} catch (IOException error) {
+							KivotosRailwayMod.LOGGER.error("Failed to save KR line configuration", error);
+							result = RESULT_STORAGE_ERROR;
 						}
-						if (newTextColor != oldTextColor) codes.setLineTextColor(routeId, color, newTextColor);
-						changes.forEach((stationId, change) -> codes.setStationNumber(stationId, routeId, color, change.newValue()));
-						DIRTY_LEVELS.add(level.dimension());
-						sendSnapshot(player);
 					}
 				}
 			}
@@ -265,9 +283,17 @@ public final class KrStationCodeNetworking {
 				final KrStationCodes codes = KrStationCodes.get(level);
 				if (!codes.routeServiceName(routeId).equals(oldName)) result = RESULT_CONFLICT;
 				else {
-					codes.setRouteServiceName(routeId, newName);
-					DIRTY_LEVELS.add(level.dimension());
-					sendSnapshot(player);
+					try {
+						KrWorldDataStore.update(level, (next, displays) -> {
+							next.setRouteServiceName(routeId, newName);
+							return null;
+						});
+						DIRTY_LEVELS.add(level.dimension());
+						sendSnapshot(player);
+					} catch (IOException error) {
+						KivotosRailwayMod.LOGGER.error("Failed to save KR route service name", error);
+						result = RESULT_STORAGE_ERROR;
+					}
 				}
 			}
 		}
@@ -287,8 +313,15 @@ public final class KrStationCodeNetworking {
 		final ServerLevel level = player.serverLevel();
 		final RailwayData railway = RailwayData.getInstance(level);
 		if (railway == null || railway.routes.stream().noneMatch(route -> route.id == routeId && route.color == color)) return;
-		KrStationCodes.get(level).setLineTextColor(routeId, color, mode);
-		DIRTY_LEVELS.add(level.dimension());
+		try {
+			KrWorldDataStore.update(level, (codes, displays) -> {
+				codes.setLineTextColor(routeId, color, mode);
+				return null;
+			});
+			DIRTY_LEVELS.add(level.dimension());
+		} catch (IOException error) {
+			KivotosRailwayMod.LOGGER.error("Failed to save KR line text color", error);
+		}
 	}
 
 	private static void updateRouteService(ServerPlayer player, long routeId, String name) {
@@ -296,8 +329,15 @@ public final class KrStationCodeNetworking {
 		final ServerLevel level = player.serverLevel();
 		final RailwayData railway = RailwayData.getInstance(level);
 		if (railway == null || railway.routes.stream().noneMatch(route -> route.id == routeId)) return;
-		KrStationCodes.get(level).setRouteServiceName(routeId, name);
-		DIRTY_LEVELS.add(level.dimension());
+		try {
+			KrWorldDataStore.update(level, (codes, displays) -> {
+				codes.setRouteServiceName(routeId, name);
+				return null;
+			});
+			DIRTY_LEVELS.add(level.dimension());
+		} catch (IOException error) {
+			KivotosRailwayMod.LOGGER.error("Failed to save KR route service name", error);
+		}
 	}
 
 	private static void updateBatch(ServerPlayer player, long routeId, int color, Map<Long, String> changes) {
@@ -316,9 +356,15 @@ public final class KrStationCodeNetworking {
 			}
 		}
 		if (!stationIds.containsAll(changes.keySet())) return;
-		final KrStationCodes codes = KrStationCodes.get(level);
-		changes.forEach((stationId, value) -> codes.setStationNumber(stationId, routeId, color, value));
-		DIRTY_LEVELS.add(level.dimension());
+		try {
+			KrWorldDataStore.update(level, (codes, displays) -> {
+				changes.forEach((stationId, value) -> codes.setStationNumber(stationId, routeId, color, value));
+				return null;
+			});
+			DIRTY_LEVELS.add(level.dimension());
+		} catch (IOException error) {
+			KivotosRailwayMod.LOGGER.error("Failed to save KR station numbers", error);
+		}
 	}
 
 	private static void update(ServerPlayer player, boolean station, long id, int color, String value) {
@@ -326,16 +372,25 @@ public final class KrStationCodeNetworking {
 		final ServerLevel level = player.serverLevel();
 		final RailwayData railway = RailwayData.getInstance(level);
 		if (railway == null) return;
+		final Route route;
 		if (station) {
 			final Station target = railway.stations.stream().filter(entry -> entry.id == id).findFirst().orElse(null);
-			if (target == null || railway.routes.stream().noneMatch(route -> route.color == color && serves(route, target, railway))) return;
-			KrStationCodes.get(level).setStationNumber(id, color, value);
+			if (target == null || railway.routes.stream().noneMatch(entry -> entry.color == color && serves(entry, target, railway))) return;
+			route = null;
 		} else {
-			final Route target = railway.routes.stream().filter(entry -> entry.id == id).findFirst().orElse(null);
-			if (target == null || target.color != color) return;
-			applyRouteCode(railway, KrStationCodes.get(level), target, color, value);
+			route = railway.routes.stream().filter(entry -> entry.id == id && entry.color == color).findFirst().orElse(null);
+			if (route == null) return;
 		}
-		DIRTY_LEVELS.add(level.dimension());
+		try {
+			KrWorldDataStore.update(level, (codes, displays) -> {
+				if (station) codes.setStationNumber(id, color, value);
+				else applyRouteCode(railway, codes, route, color, value);
+				return null;
+			});
+			DIRTY_LEVELS.add(level.dimension());
+		} catch (IOException error) {
+			KivotosRailwayMod.LOGGER.error("Failed to save KR route or station code", error);
+		}
 	}
 
 	private static void applyRouteCode(RailwayData railway, KrStationCodes codes, Route target, int color, String value) {
