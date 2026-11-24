@@ -50,6 +50,7 @@ final class KrConsoleSaveStatus {
 			case KrStationCodeNetworking.RESULT_RATE_LIMIT -> "gui.hibarirail.console_rate_limit";
 			case KrStationCodeNetworking.RESULT_CONFLICT -> "gui.hibarirail.console_conflict";
 			case KrStationCodeNetworking.RESULT_STORAGE_ERROR -> "gui.hibarirail.storage_error";
+			case KrStationCodeNetworking.RESULT_CODE_COLLISION -> "gui.hibarirail.code_collision_retry";
 			default -> "gui.hibarirail.console_send_failed";
 		};
 		return result;

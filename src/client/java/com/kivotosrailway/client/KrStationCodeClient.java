@@ -12,6 +12,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public final class KrStationCodeClient {
 	private static final Map<Integer, String> LINE_CODES = new HashMap<>();
@@ -58,7 +59,8 @@ public final class KrStationCodeClient {
 	}
 
 	public static int saveConsoleLine(long routeId, int color, String oldCode, String newCode,
-			int oldTextColor, int newTextColor, Map<Long, String> oldValues, Map<Long, String> newValues) {
+			int oldTextColor, int newTextColor, Map<Long, String> oldValues, Map<Long, String> newValues,
+			boolean confirmCodeCollision) {
 		if (!ClientPlayNetworking.canSend(KrStationCodeNetworking.CONSOLE_LINE_UPDATE)
 				|| !valid(oldCode, KrStationCodeNetworking.MAX_CODE_LENGTH)
 				|| !valid(newCode, KrStationCodeNetworking.MAX_CODE_LENGTH)
@@ -81,6 +83,7 @@ public final class KrStationCodeClient {
 			packet.writeUtf(oldValues.get(stationId).trim(), KrStationCodeNetworking.MAX_CODE_LENGTH);
 			packet.writeUtf(value.trim(), KrStationCodeNetworking.MAX_CODE_LENGTH);
 		});
+		packet.writeBoolean(confirmCodeCollision);
 		ClientPlayNetworking.send(KrStationCodeNetworking.CONSOLE_LINE_UPDATE, packet);
 		return requestId;
 	}
@@ -180,6 +183,11 @@ public final class KrStationCodeClient {
 		return ROUTE_CODES.getOrDefault(routeId, lineCode(color));
 	}
 
+	public static boolean hasLineRecord(String code) {
+		return code != null && !code.trim().isEmpty()
+				&& LINE_RECORDS.containsKey(code.trim().toUpperCase(Locale.ROOT));
+	}
+
 	private static LineRecord lineRecord(long routeId, int color) {
 		final String code = lineCode(routeId, color);
 		return LINE_RECORDS.get(code.trim().toUpperCase(Locale.ROOT));
@@ -214,6 +222,19 @@ public final class KrStationCodeClient {
 
 	public static String routeServiceName(long routeId) {
 		return ROUTE_SERVICE_NAMES.getOrDefault(routeId, "");
+	}
+
+	/** Read-only copies for the current dimension's console health report. */
+	public static Map<Long, String> configuredRouteCodes() {
+		return Map.copyOf(ROUTE_CODES);
+	}
+
+	public static Set<String> configuredLineRecords() {
+		return Set.copyOf(LINE_RECORDS.keySet());
+	}
+
+	public static Map<Long, String> configuredRouteServices() {
+		return Map.copyOf(ROUTE_SERVICE_NAMES);
 	}
 
 	private static void clear() {

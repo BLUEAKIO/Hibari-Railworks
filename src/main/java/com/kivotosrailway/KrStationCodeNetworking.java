@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 
 import java.io.IOException;
@@ -41,6 +42,7 @@ public final class KrStationCodeNetworking {
 	public static final int RESULT_RATE_LIMIT = 4;
 	public static final int RESULT_CONFLICT = 5;
 	public static final int RESULT_STORAGE_ERROR = 6;
+	public static final int RESULT_CODE_COLLISION = 7;
 	public static final int MAX_CODE_LENGTH = 24;
 	public static final int MAX_SERVICE_NAME_LENGTH = 32;
 	public static final int MAX_BATCH_ENTRIES = 1024;
@@ -152,8 +154,9 @@ public final class KrStationCodeNetworking {
 					return;
 				}
 			}
+			final boolean confirmCodeCollision = packet.readableBytes() > 0 && packet.readBoolean();
 			server.execute(() -> saveConsoleLine(player, requestId, routeId, color,
-					oldCode, newCode, oldTextColor, newTextColor, changes));
+					oldCode, newCode, oldTextColor, newTextColor, changes, confirmCodeCollision));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(CONSOLE_SERVICE_UPDATE, (server, player, handler, packet, responseSender) -> {
 			final int requestId = packet.readVarInt();
@@ -208,7 +211,8 @@ public final class KrStationCodeNetworking {
 	private record CodeChange(String oldValue, String newValue) { }
 
 	private static void saveConsoleLine(ServerPlayer player, int requestId, long routeId, int color,
-			String oldCode, String newCode, int oldTextColor, int newTextColor, Map<Long, CodeChange> changes) {
+			String oldCode, String newCode, int oldTextColor, int newTextColor,
+			Map<Long, CodeChange> changes, boolean confirmCodeCollision) {
 		int result = RESULT_OK;
 		if (RailwayData.hasNoPermission(player)) result = RESULT_NO_PERMISSION;
 		else if (newTextColor < KrStationCodes.TEXT_COLOR_WHITE || newTextColor > KrStationCodes.TEXT_COLOR_BLACK
@@ -243,6 +247,13 @@ public final class KrStationCodeNetworking {
 							|| codes.lineTextColor(routeId, color) != oldTextColor
 							|| changes.entrySet().stream().anyMatch(entry -> !codes.stationNumber(entry.getKey(), routeId, color)
 									.equals(entry.getValue().oldValue()))) result = RESULT_CONFLICT;
+					else if (!confirmCodeCollision && !newCode.isBlank()
+							&& !KrLineCodeCollision.key(newCode).equals(KrLineCodeCollision.key(oldCode))
+							&& (codes.hasLineRecord(newCode) || !KrLineCodeCollision.find(railway.routes.stream().map(candidate ->
+								new KrLineCodeCollision.Assignment(candidate.id, candidate.color,
+									codes.lineCode(candidate.id, candidate.color))).toList(),
+								lineRoutes.stream().map(candidate -> candidate.id).toList(), newCode).isEmpty()))
+							result = RESULT_CODE_COLLISION;
 					else {
 						try {
 							KrWorldDataStore.update(level, (next, displays) -> {
@@ -380,6 +391,19 @@ public final class KrStationCodeNetworking {
 		} else {
 			route = railway.routes.stream().filter(entry -> entry.id == id && entry.color == color).findFirst().orElse(null);
 			if (route == null) return;
+			final KrStationCodes codes = KrStationCodes.get(level);
+			final Integer previousColor = codes.previousRouteColor(id);
+			final boolean continuingColorMigration = previousColor != null && previousColor != color
+					&& KrLineCodeCollision.key(value).equals(KrLineCodeCollision.key(codes.lineCode(previousColor)));
+			if (!value.isBlank() && !KrLineCodeCollision.key(value)
+					.equals(KrLineCodeCollision.key(codes.lineCode(id, color)))
+					&& !continuingColorMigration
+					&& (codes.hasLineRecord(value) || !KrLineCodeCollision.find(railway.routes.stream().map(candidate ->
+							new KrLineCodeCollision.Assignment(candidate.id, candidate.color,
+									codes.lineCode(candidate.id, candidate.color))).toList(), Set.of(id), value).isEmpty())) {
+				player.displayClientMessage(Component.translatable("gui.hibarirail.code_collision_legacy"), false);
+				return;
+			}
 		}
 		try {
 			KrWorldDataStore.update(level, (codes, displays) -> {

@@ -54,11 +54,17 @@ public final class KrConsoleScreen extends Screen {
 					.bounds(left, ROW_START + slot * ROW_HEIGHT, panelWidth, 20).build();
 			routeButtons.add(addRenderableWidget(button));
 		}
+		final int footerWidth = Math.min(360, width - 32);
+		final int footerButtonWidth = (footerWidth - 12) / 3;
+		final int footerLeft = (width - footerWidth) / 2;
 		addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.settings_title"),
 				ignored -> minecraft.setScreen(new KrSettingsScreen(this)))
-				.bounds(width / 2 - 144, height - 28, 140, 20).build());
+				.bounds(footerLeft, height - 28, footerButtonWidth, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.health_title"),
+				ignored -> minecraft.setScreen(new KrConsoleHealthScreen(this)))
+				.bounds(footerLeft + footerButtonWidth + 6, height - 28, footerButtonWidth, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
-				.bounds(width / 2 + 4, height - 28, 140, 20).build());
+				.bounds(footerLeft + 2 * (footerButtonWidth + 6), height - 28, footerButtonWidth, 20).build());
 		rebuildRoutes();
 	}
 

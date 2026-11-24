@@ -189,6 +189,14 @@ public final class KrPsdDisplayClient {
 		return revision;
 	}
 
+	public static Map<KrPsdDisplayData.Scope, KrPsdDisplayData.Config> configuredPlatforms() {
+		return ready ? Map.copyOf(CONFIGS) : Map.of();
+	}
+
+	public static Map<KrPsdDisplayData.GroupScope, KrPsdDisplayData.Config> configuredGroups() {
+		return ready ? Map.copyOf(GROUPS) : Map.of();
+	}
+
 	private static void clear() {
 		final BiConsumer<Integer, Long> callback = pendingResult;
 		CONFIGS.clear();

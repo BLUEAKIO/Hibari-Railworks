@@ -79,6 +79,10 @@ public final class KrStationCodes extends SavedData {
 		return routeLineCodes.getOrDefault(routeId, lineCode(color));
 	}
 
+	public boolean hasLineRecord(String code) {
+		return !codeKey(code).isEmpty() && linesByCode.containsKey(codeKey(code));
+	}
+
 	public void bindRouteCode(long routeId, String code) {
 		if (code.isBlank()) routeLineCodes.remove(routeId);
 		else routeLineCodes.put(routeId, code.trim());

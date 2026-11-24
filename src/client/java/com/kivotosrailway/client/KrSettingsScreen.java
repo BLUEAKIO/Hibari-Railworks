@@ -22,7 +22,7 @@ public final class KrSettingsScreen extends Screen {
 	private ResourceKey<Level> openedDimension;
 
 	public KrSettingsScreen(Screen parent) {
-		super(Component.translatable("gui.kivotosrailway.settings_title"));
+		super(Component.translatable("gui.hibarirail.settings_title"));
 		this.parent = parent;
 	}
 
@@ -40,7 +40,7 @@ public final class KrSettingsScreen extends Screen {
 			source = !source;
 			updateButton();
 		}).bounds((width - panelWidth) / 2, height / 2 - 18, panelWidth, 20).build());
-		saveButton = addRenderableWidget(Button.builder(Component.translatable("gui.kivotosrailway.console_save"),
+		saveButton = addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.console_save"),
 				ignored -> save()).bounds(width / 2 - 105, height - 32, 100, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), ignored -> onClose())
 				.bounds(width / 2 + 5, height - 32, 100, 20).build());
@@ -49,14 +49,14 @@ public final class KrSettingsScreen extends Screen {
 	}
 
 	private void updateButton() {
-		sourceButton.setMessage(Component.translatable("gui.kivotosrailway.settings_mtr_source",
+		sourceButton.setMessage(Component.translatable("gui.hibarirail.settings_mtr_source",
 				Component.translatable(source ? "options.on" : "options.off")));
 	}
 
 	private void save() {
 		if (!KrStationCodeClient.isReady() || !ClientData.hasPermission() || saveStatus.pending()) return;
 		if (source == initialSource) {
-			saveStatus.notice("gui.kivotosrailway.console_no_changes");
+			saveStatus.notice("gui.hibarirail.console_no_changes");
 			return;
 		}
 		saveStatus.begin(KrStationCodeClient.saveLineSource(initialSettingsRevision, initialSource, source));
@@ -84,14 +84,14 @@ public final class KrSettingsScreen extends Screen {
 		saveButton.active = editable && source != initialSource;
 		renderBackground(graphics);
 		graphics.drawCenteredString(font, title, width / 2, height / 2 - 75, 0xFFFFFF);
-		graphics.drawCenteredString(font, Component.translatable("gui.kivotosrailway.settings_scope"),
+		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.settings_scope"),
 				width / 2, height / 2 - 55, 0xAAAAAA);
-		graphics.drawCenteredString(font, Component.translatable("gui.kivotosrailway.settings_mtr_explain"),
+		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.settings_mtr_explain"),
 				width / 2, height / 2 + 15, 0xAAAAAA);
 		if (!editable) graphics.drawCenteredString(font, Component.translatable(minecraft.level == null
-				? "gui.kivotosrailway.settings_enter_world" : saveStatus.pending()
-				? "gui.kivotosrailway.console_saving" : ClientData.hasPermission()
-				? "gui.kivotosrailway.console_waiting" : "gui.kivotosrailway.console_read_only"),
+				? "gui.hibarirail.settings_enter_world" : saveStatus.pending()
+				? "gui.hibarirail.console_saving" : ClientData.hasPermission()
+				? "gui.hibarirail.console_waiting" : "gui.hibarirail.console_read_only"),
 				width / 2, height / 2 + 38, 0xFFAAAAAA);
 		if (!saveStatus.noticeKey().isBlank()) graphics.drawCenteredString(font,
 				Component.translatable(saveStatus.noticeKey()), width / 2, height / 2 + 58, 0xFFFFFF);

@@ -2,6 +2,7 @@ package com.kivotosrailway.client;
 
 import com.kivotosrailway.KrStationCodes;
 import com.kivotosrailway.KrStationCodeNetworking;
+import com.kivotosrailway.KrLineCodeCollision;
 import mtr.client.ClientData;
 import mtr.data.Route;
 import mtr.data.Station;
@@ -17,10 +18,11 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /** Edits KR display codes without changing YMTR's route or station objects. */
 public final class KrConsoleRouteCodesScreen extends Screen {
-	private static final int ROW_START = 130;
+	private static final int ROW_START = 145;
 	private static final int ROW_HEIGHT = 25;
 	private final Screen parent;
 	private final List<Route> routes;
@@ -39,6 +41,7 @@ public final class KrConsoleRouteCodesScreen extends Screen {
 	private int revision;
 	private int scroll;
 	private int selectedDirection;
+	private String collisionConfirmedCode;
 
 	public KrConsoleRouteCodesScreen(Screen parent, List<Route> routes, String lineName) {
 		super(Component.translatable("gui.hibarirail.console_route_codes"));
@@ -79,6 +82,9 @@ public final class KrConsoleRouteCodesScreen extends Screen {
 		lineCode = new EditBox(font, left, 87, codeWidth, 18, Component.translatable("gui.hibarirail.line_code"));
 		lineCode.setMaxLength(24);
 		lineCode.setValue(value);
+		lineCode.setResponder(changed -> {
+			if (!changed.trim().equals(collisionConfirmedCode)) collisionConfirmedCode = null;
+		});
 		addRenderableWidget(lineCode);
 		textColorButton = addRenderableWidget(Button.builder(Component.empty(), ignored -> {
 			textColorMode = textColorMode == KrStationCodes.TEXT_COLOR_WHITE
@@ -159,12 +165,17 @@ public final class KrConsoleRouteCodesScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		if (saveStatus.poll() == KrStationCodeNetworking.RESULT_OK) {
+		final int saveResult = saveStatus.poll();
+		if (saveResult == KrStationCodeNetworking.RESULT_CODE_COLLISION)
+			collisionConfirmedCode = lineCode.getValue().trim();
+		if (saveResult == KrStationCodeNetworking.RESULT_OK) {
+			collisionConfirmedCode = null;
 			initialLineCode = lineCode.getValue().trim();
 			initialTextColorMode = textColorMode;
 			for (final Row row : rows) row.initialValue = row.field.getValue().trim();
 		}
 		if (KrStationCodeClient.isReady() && revision != KrStationCodeClient.revision()) {
+			collisionConfirmedCode = null;
 			final String latestCode = KrStationCodeClient.lineCode(routes.get(0).id, color);
 			if (lineCode.getValue().equals(initialLineCode)) lineCode.setValue(latestCode);
 			initialLineCode = latestCode;
@@ -193,7 +204,20 @@ public final class KrConsoleRouteCodesScreen extends Screen {
 		graphics.drawString(font, Component.translatable("gui.hibarirail.line_code"), left, 74, 0xFFFFFF);
 		graphics.drawString(font, Component.translatable("gui.hibarirail.line_text_color"),
 				textColorButton.getX(), 74, 0xFFFFFF);
-		graphics.drawString(font, Component.translatable("gui.hibarirail.route_station_numbers"), left, 113, 0xFFFFFF);
+		graphics.drawString(font, Component.translatable("gui.hibarirail.route_station_numbers"), left, 128, 0xFFFFFF);
+		final String draftCode = lineCode.getValue().trim();
+		if (!KrLineCodeCollision.key(draftCode).equals(KrLineCodeCollision.key(initialLineCode))) {
+			final List<Route> collisions = codeCollisions(draftCode);
+			if (!collisions.isEmpty()) {
+				final Route other = collisions.get(0);
+				final String warning = Component.translatable("gui.hibarirail.code_collision_warning",
+						other.name.split("\\|", 2)[0], other.id, collisions.size()).getString();
+				graphics.drawString(font, font.plainSubstrByWidth(warning, width - 32), left, 110, 0xFFFFAA00);
+			} else if (KrStationCodeClient.hasLineRecord(draftCode)) {
+				graphics.drawString(font, Component.translatable("gui.hibarirail.code_collision_saved_record"),
+						left, 110, 0xFFFFAA00);
+			}
+		}
 		if (rows.isEmpty()) graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.no_route_stations"),
 				width / 2, ROW_START + 6, 0xAAAAAA);
 		for (int i = 0; i < rows.size(); i++) {
@@ -235,8 +259,25 @@ public final class KrConsoleRouteCodesScreen extends Screen {
 			saveStatus.notice("gui.hibarirail.console_code_too_long");
 			return;
 		}
+		final boolean codeChanged = !KrLineCodeCollision.key(code).equals(KrLineCodeCollision.key(initialLineCode));
+		if (codeChanged && (KrStationCodeClient.hasLineRecord(code) || !codeCollisions(code).isEmpty())
+				&& !code.equals(collisionConfirmedCode)) {
+			collisionConfirmedCode = code;
+			saveStatus.notice("gui.hibarirail.code_collision_confirm");
+			return;
+		}
 		saveStatus.begin(KrStationCodeClient.saveConsoleLine(routes.get(0).id, color,
-				initialLineCode, code, initialTextColorMode, textColorMode, oldValues, changes));
+				initialLineCode, code, initialTextColorMode, textColorMode, oldValues, changes,
+				codeChanged && code.equals(collisionConfirmedCode)));
+	}
+
+	private List<Route> codeCollisions(String code) {
+		final var assignments = ClientData.ROUTES.stream().map(route ->
+				new KrLineCodeCollision.Assignment(route.id, route.color,
+						KrStationCodeClient.lineCode(route.id, route.color))).toList();
+		return KrLineCodeCollision.find(assignments, routes.stream().map(route -> route.id).toList(), code)
+				.stream().map(assignment -> ClientData.DATA_CACHE.routeIdMap.get(assignment.routeId()))
+				.filter(Objects::nonNull).toList();
 	}
 
 	@Override

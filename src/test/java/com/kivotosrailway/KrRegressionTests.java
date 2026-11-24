@@ -29,6 +29,7 @@ public final class KrRegressionTests {
 		serviceStopSelection();
 		configurationSnapshotRoundTrip();
 		lineCodeAnchorMigration();
+		lineCodeCollisionDetection();
 		worldDataFiles();
 		System.out.println("KR door, service resolver and configuration snapshot regressions passed");
 	}
@@ -41,6 +42,25 @@ public final class KrRegressionTests {
 		data.put("station_codes", codes.save(new CompoundTag()));
 		data.put("psd_display", new KrPsdDisplayData().save(new CompoundTag()));
 		return data;
+	}
+
+	private static void lineCodeCollisionDetection() {
+		final var assignments = List.of(
+				new KrLineCodeCollision.Assignment(1L, 0x112233, "L1"),
+				new KrLineCodeCollision.Assignment(2L, 0x112233, "l1"),
+				new KrLineCodeCollision.Assignment(3L, 0x445566, " L1 "));
+		check(KrLineCodeCollision.find(assignments, List.of(1L, 2L), "l1").stream()
+				.map(KrLineCodeCollision.Assignment::routeId).toList().equals(List.of(3L)),
+				"a different line sharing the official code is reported");
+		check(KrLineCodeCollision.find(assignments, List.of(1L, 2L, 3L), "L1").isEmpty(),
+				"routes edited together are not reported as collisions");
+		check(KrLineCodeCollision.find(assignments, List.of(1L), "  ").isEmpty(),
+				"a temporary blank code does not collide");
+		final KrStationCodes oldRecord = new KrStationCodes();
+		oldRecord.setLineCode(0x112233, "OLD");
+		oldRecord.setLineCode(0x112233, "");
+		check(oldRecord.hasLineRecord(" old "),
+				"an unbound saved code still requires collision confirmation");
 	}
 
 	private static void worldDataFiles() throws Exception {
