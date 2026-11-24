@@ -28,7 +28,7 @@ record KrPsdDisplaySnapshot(long platformId, String platformName, long stationId
 	record Stop(long platformId, long stationId, String name, String code) {
 	}
 
-	record RouteView(long id, String name, String serviceName, int color, String lineNumber,
+	record RouteView(long id, String name, String sourceName, String serviceName, int color, String lineNumber,
 			List<Stop> stops, List<String> destinations, int platformIndex, int boardingIndex,
 			List<Integer> previousBoarding, List<Integer> nextBoarding) {
 		RouteView {

@@ -93,7 +93,7 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		final SignSpec spec = new SignSpec(kind, panels, kind == Kind.ROUTE ? glassPanels : 0,
 				kind == Kind.ROUTE ? segmentStart : 0, color, lineCode, stationCode,
 				previousCode, nextCode, display.platformName(),
-				splitName(route == null ? "" : route.name().split("\\|\\|", 2)[0]),
+				splitName(route == null ? "" : route.sourceName().split("\\|\\|", 2)[0]),
 				splitName(route == null ? "" : route.destination(routeIndex)),
 				stationAt(route, routeIndex - 1), stationAt(route, routeIndex), stationAt(route, routeIndex + 1),
 				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward, lampOn);

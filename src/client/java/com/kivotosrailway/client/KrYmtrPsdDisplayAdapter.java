@@ -103,7 +103,8 @@ final class KrYmtrPsdDisplayAdapter implements KrPsdDisplaySource {
 			previous.add(KrPsdServiceResolver.previousBoardingIndex(route, i, ClientData.DATA_CACHE));
 			next.add(KrPsdServiceResolver.nextBoardingIndex(route, i, ClientData.DATA_CACHE));
 		}
-		return new KrPsdDisplaySnapshot.RouteView(route.id, KrLineIdentity.displayName(route), KrStationCodeClient.routeServiceName(route.id),
+		return new KrPsdDisplaySnapshot.RouteView(route.id, KrLineIdentity.displayName(route), route.name,
+				KrStationCodeClient.routeServiceName(route.id),
 				route.color, lineNumber(route), stops, destinations, platformIndex,
 				boardingIndex, previous, next);
 	}
