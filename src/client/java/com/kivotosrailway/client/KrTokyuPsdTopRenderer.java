@@ -32,13 +32,18 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** Automatically alternates route glass / door / direction glass / door across one Tokyu run. */
 public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTokyuPsdTopBlockEntity> {
 	private static final int DEFAULT_BLUE = 0xFF1B92CD;
 	private static final float SIGN_Z = 2F / 16 - IGui.SMALL_OFFSET;
 	private static final int MAX_SCAN = 128;
+	private static final Map<Level, Map<BlockPos, CachedRun>> RUNS = new WeakHashMap<>();
+	private record CachedRun(Direction facing, long checkedAt, int glassLeft, int glassRight, int doorGroupsToLeft) { }
 
 	public KrTokyuPsdTopRenderer(BlockEntityRenderDispatcher dispatcher) {
 		super(dispatcher);
@@ -62,16 +67,13 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 
 		final Direction facing = top.getValue(BlockPSDTop.FACING);
 		final Direction left = facing.getCounterClockWise();
-		int glassLeft = 0;
-		int glassRight = 0;
-		if (glass) {
-			while (glassLeft < MAX_SCAN && isGlass(level, pos.relative(left, glassLeft + 1), facing)) glassLeft++;
-			while (glassRight < MAX_SCAN && isGlass(level, pos.relative(left.getOpposite(), glassRight + 1), facing)) glassRight++;
-		}
+		final CachedRun run = glass ? run(level, pos, facing, left) : null;
+		final int glassLeft = run == null ? 0 : run.glassLeft();
+		final int glassRight = run == null ? 0 : run.glassRight();
 		final int segmentStart = glassLeft / 8 * 8;
 		final int glassPanels = glassLeft + glassRight + 1;
 		final int panels = door ? 2 : glass ? Math.min(8, glassPanels - segmentStart) : 1;
-		final int doorGroupsToLeft = glass ? doorGroupsToLeft(level, pos.relative(left, glassLeft), left, facing) : 0;
+		final int doorGroupsToLeft = run == null ? 0 : run.doorGroupsToLeft();
 		final Kind kind = door ? Kind.DOOR : end || colorStripOnly ? Kind.END : doorGroupsToLeft % 2 == 0 ? Kind.ROUTE : Kind.DIRECTION;
 		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
 		final KrPsdDisplaySnapshot display = KrPsdDisplaySources.read(KrPsdDisplayStyle.TOKYU,
@@ -96,7 +98,7 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 				splitName(route == null ? "" : route.sourceName().split("\\|\\|", 2)[0]),
 				splitName(route == null ? "" : route.destination(routeIndex)),
 				stationAt(route, routeIndex - 1), stationAt(route, routeIndex), stationAt(route, routeIndex + 1),
-				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward, lampOn);
+				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward);
 		final ResourceLocation texture = KrTokyuPsdTextureCache.get(spec);
 
 		matrices.pushPose();
@@ -110,6 +112,13 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
 				0, 0, SIGN_Z, width, 1, SIGN_Z, u0, 0, u1, 1,
 				Direction.NORTH, 0xFFFFFFFF, light);
+		if (door) {
+			final ResourceLocation lamp = KrBasicPsdRouteTextureCache.whitePixel();
+			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(lamp)),
+					359F / 384, 371F / 384, SIGN_Z - 0.001F,
+					409F / 384, 1, SIGN_Z - 0.001F,
+					0, 0, 1, 1, Direction.NORTH, lampOn ? 0xFFFF8000 : 0xFF702500, light);
+		}
 		if (display.needsServiceBoard() && !end && !colorStripOnly) {
 			final ResourceLocation services = KrPsdMultiServiceTextureCache.get(KrPsdDisplayStyle.TOKYU,
 					display, panels * 384,
@@ -142,6 +151,23 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		final BlockState state = level.getBlockState(pos);
 		return state.getBlock() instanceof KrTokyuPsdTopBlock && state.getValue(BlockPSDTop.FACING) == facing
 				&& level.getBlockState(pos.below()).getBlock() instanceof KrTokyuPsdGlassBlock;
+	}
+
+	private static CachedRun run(Level level, BlockPos pos, Direction facing, Direction left) {
+		final Map<BlockPos, CachedRun> world = RUNS.computeIfAbsent(level, ignored -> new HashMap<>());
+		final long now = level.getGameTime();
+		final CachedRun cached = world.get(pos);
+		if (cached != null && cached.facing() == facing && now >= cached.checkedAt()
+				&& now - cached.checkedAt() < 10) return cached;
+		int glassLeft = 0;
+		int glassRight = 0;
+		while (glassLeft < MAX_SCAN && isGlass(level, pos.relative(left, glassLeft + 1), facing)) glassLeft++;
+		while (glassRight < MAX_SCAN && isGlass(level, pos.relative(left.getOpposite(), glassRight + 1), facing)) glassRight++;
+		final CachedRun result = new CachedRun(facing, now, glassLeft, glassRight,
+				doorGroupsToLeft(level, pos.relative(left, glassLeft), left, facing));
+		if (world.size() >= 4096) world.clear();
+		world.put(pos.immutable(), result);
+		return result;
 	}
 
 	/** Count complete door groups, not individual leaves; stop at a break in the Tokyu run. */

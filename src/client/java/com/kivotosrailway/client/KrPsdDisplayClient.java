@@ -16,13 +16,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 public final class KrPsdDisplayClient {
 	private static final Map<KrPsdDisplayData.Scope, KrPsdDisplayData.Config> CONFIGS = new HashMap<>();
 	private static final Map<KrPsdDisplayData.GroupScope, KrPsdDisplayData.Config> GROUPS = new HashMap<>();
+	private static final Set<KrPsdDisplayData.Scope> GROUPED_SCOPES = new HashSet<>();
 	private static final Map<GroupQuery, CachedRange> RANGES = new HashMap<>();
 	private record GroupQuery(KrPsdDisplayData.Scope scope, BlockPos pos) { }
 	private record CachedRange(KrPsdDoorGroup.Range range, long computedAt) { }
@@ -64,6 +67,10 @@ public final class KrPsdDisplayClient {
 				CONFIGS.putAll(KrPsdDisplayData.readSnapshot(snapshot));
 				GROUPS.clear();
 				GROUPS.putAll(KrPsdDisplayData.readGroupSnapshot(snapshot));
+				GROUPED_SCOPES.clear();
+				GROUPS.forEach((scope, config) -> {
+					if (config.manual()) GROUPED_SCOPES.add(scope.platform());
+				});
 				RANGES.clear();
 				ready = true;
 				revision++;
@@ -173,6 +180,7 @@ public final class KrPsdDisplayClient {
 	}
 
 	public static KrPsdDisplayData.Config effective(KrPsdDisplayData.Scope scope, BlockPos displayPos) {
+		if (!GROUPED_SCOPES.contains(scope)) return get(scope);
 		final KrPsdDoorGroup.Range range = groupRange(scope, displayPos);
 		if (range != null) {
 			final KrPsdDisplayData.Config override = getGroup(new KrPsdDisplayData.GroupScope(scope, range));
@@ -201,6 +209,7 @@ public final class KrPsdDisplayClient {
 		final BiConsumer<Integer, Long> callback = pendingResult;
 		CONFIGS.clear();
 		GROUPS.clear();
+		GROUPED_SCOPES.clear();
 		RANGES.clear();
 		ready = false;
 		pendingRequestId = -1;

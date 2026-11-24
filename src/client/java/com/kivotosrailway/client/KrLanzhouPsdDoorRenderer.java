@@ -29,6 +29,7 @@ public final class KrLanzhouPsdDoorRenderer implements BlockEntityRenderer<KrLan
 	public static final ResourceLocation RIGHT_LOWER = model("lanzhou_door_right_lower");
 	public static final ResourceLocation RIGHT_UPPER = model("lanzhou_door_right_upper");
 	private final Map<ResourceLocation, Parts> partsById = new HashMap<>();
+	private final RandomSource modelRandom = RandomSource.create();
 
 	private static ResourceLocation model(String name) {
 		return new ResourceLocation(KivotosRailwayMod.MOD_ID,
@@ -69,10 +70,10 @@ public final class KrLanzhouPsdDoorRenderer implements BlockEntityRenderer<KrLan
 
 		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, parts.frame(), state,
 				entity.getBlockPos(), poseStack, buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS)),
-				false, RandomSource.create(), 42L, overlay);
+				false, modelRandom, 42L, overlay);
 		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, parts.pane(), state,
 				entity.getBlockPos(), poseStack, buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)),
-				false, RandomSource.create(), 42L, overlay);
+				false, modelRandom, 42L, overlay);
 		poseStack.popPose();
 	}
 

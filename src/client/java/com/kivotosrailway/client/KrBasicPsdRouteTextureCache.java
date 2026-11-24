@@ -12,8 +12,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /** Compact manual-service panel for KR doors that normally use YMTR signs. */
 final class KrBasicPsdRouteTextureCache {
@@ -21,16 +19,15 @@ final class KrBasicPsdRouteTextureCache {
 	static final int HEIGHT = 128;
 	private static final int SCALE = KrPsdTextureQuality.scale(384, 1);
 	private static final int MAX_ENTRIES = 64;
-	private static final Map<Spec, ResourceLocation> TEXTURES = new LinkedHashMap<>(MAX_ENTRIES, 0.75F, true);
-	private static int nextId;
+	private static final KrAsyncPsdTextureCache<Spec> TEXTURES = new KrAsyncPsdTextureCache<>(
+			"dynamic/basic_psd_route_", MAX_ENTRIES, () -> { }, KrBasicPsdRouteTextureCache::compose);
 	private static ResourceLocation whitePixel;
 
 	private KrBasicPsdRouteTextureCache() {
 	}
 
 	static void invalidate() {
-		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
-		TEXTURES.clear();
+		TEXTURES.invalidate();
 		if (whitePixel != null) Minecraft.getInstance().getTextureManager().release(whitePixel);
 		whitePixel = null;
 	}
@@ -57,15 +54,14 @@ final class KrBasicPsdRouteTextureCache {
 				next == null ? "" : primaryName(next.name()),
 				route == null ? "" : primaryName(route.destination(index)),
 				display.routes().size(), route == null ? 0xFF888888 : 0xFF000000 | route.color());
-		final ResourceLocation cached = TEXTURES.get(spec);
-		return cached == null ? create(spec) : cached;
+		return TEXTURES.get(spec);
 	}
 
 	private static String primaryName(String name) {
 		return name == null ? "" : name.split("\\|", 2)[0].trim();
 	}
 
-	private static ResourceLocation create(Spec spec) {
+	private static BufferedImage compose(Spec spec) {
 		final BufferedImage image = new BufferedImage(WIDTH * SCALE, HEIGHT * SCALE, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D graphics = image.createGraphics();
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -83,23 +79,7 @@ final class KrBasicPsdRouteTextureCache {
 			drawFit(graphics, spec.destination(), 18, 105, 470, 23);
 		}
 		graphics.dispose();
-		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
-		for (int y = 0; y < image.getHeight(); y++) {
-			for (int x = 0; x < image.getWidth(); x++) {
-				final int argb = image.getRGB(x, y);
-				nativeImage.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16);
-			}
-		}
-		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/basic_psd_route_" + nextId++);
-		final DynamicTexture texture = new DynamicTexture(nativeImage);
-		texture.setFilter(true, false);
-		Minecraft.getInstance().getTextureManager().register(id, texture);
-		TEXTURES.put(spec, id);
-		if (TEXTURES.size() > MAX_ENTRIES) {
-			final Spec oldest = TEXTURES.keySet().iterator().next();
-			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
-		}
-		return id;
+		return image;
 	}
 
 	private static void drawFit(Graphics2D graphics, String text, int x, int baseline, int maxWidth, int maxSize) {

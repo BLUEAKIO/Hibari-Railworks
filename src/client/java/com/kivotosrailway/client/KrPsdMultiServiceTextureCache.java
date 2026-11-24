@@ -1,9 +1,6 @@
 package com.kivotosrailway.client;
 
 import com.kivotosrailway.KrPsdDisplayStyle;
-import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import java.awt.Color;
@@ -12,23 +9,20 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /** A legible manual-mode fallback when the original single-route artwork cannot contain every service. */
 final class KrPsdMultiServiceTextureCache {
 	private static final int MAX_ENTRIES = 12;
-	private static final Map<Spec, ResourceLocation> TEXTURES = new LinkedHashMap<>(MAX_ENTRIES, 0.75F, true);
-	private static int nextId;
+	private static final KrAsyncPsdTextureCache<Spec> TEXTURES = new KrAsyncPsdTextureCache<>(
+			"dynamic/psd_services_", MAX_ENTRIES, () -> { }, KrPsdMultiServiceTextureCache::compose);
 
 	private KrPsdMultiServiceTextureCache() {
 	}
 
 	static void invalidate() {
-		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
-		TEXTURES.clear();
+		TEXTURES.invalidate();
 	}
 
 	/** The supplied dimensions are the source artwork dimensions of this physical door face. */
@@ -59,8 +53,7 @@ final class KrPsdMultiServiceTextureCache {
 				.filter(id -> display.routes().stream().noneMatch(route -> route.id() == id)).toList();
 		final Spec spec = new Spec(style, Math.max(256, Math.min(4096, width)), Math.max(128, Math.min(1024, height)),
 				firstName(display.stationName()), rows, invalidIds);
-		final ResourceLocation cached = TEXTURES.get(spec);
-		return cached == null ? create(spec) : cached;
+		return TEXTURES.get(spec);
 	}
 
 	/** Capacity comes from the canvas height and the minimum readable line height. */
@@ -107,7 +100,7 @@ final class KrPsdMultiServiceTextureCache {
 		return value == null ? "" : value.split("\\|", 2)[0].trim();
 	}
 
-	private static ResourceLocation create(Spec spec) {
+	private static BufferedImage compose(Spec spec) {
 		final int width = spec.width();
 		final int height = spec.height();
 		// Match the remaining layouts at their final text density before the long-route cap.
@@ -185,23 +178,7 @@ final class KrPsdMultiServiceTextureCache {
 			graphics.fillRect(0, height - 9, width, 9);
 		}
 		graphics.dispose();
-		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
-		for (int y = 0; y < image.getHeight(); y++) {
-			for (int x = 0; x < image.getWidth(); x++) {
-				final int argb = image.getRGB(x, y);
-				nativeImage.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16);
-			}
-		}
-		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/psd_services_" + nextId++);
-		final DynamicTexture texture = new DynamicTexture(nativeImage);
-		texture.setFilter(true, false);
-		Minecraft.getInstance().getTextureManager().register(id, texture);
-		TEXTURES.put(spec, id);
-		if (TEXTURES.size() > MAX_ENTRIES) {
-			final Spec oldest = TEXTURES.keySet().iterator().next();
-			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
-		}
-		return id;
+		return image;
 	}
 
 	private static void drawFit(Graphics2D graphics, String text, int x, int baseline, int width, int size) {

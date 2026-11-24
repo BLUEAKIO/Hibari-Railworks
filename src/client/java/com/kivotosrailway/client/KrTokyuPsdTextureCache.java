@@ -1,8 +1,6 @@
 package com.kivotosrailway.client;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import java.awt.Color;
@@ -16,7 +14,6 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -27,7 +24,8 @@ final class KrTokyuPsdTextureCache {
 	private static final int SCALE = KrPsdTextureQuality.scale(PANEL_WIDTH, 1);
 	private static final int MAX_PIXEL_WIDTH = KrPsdTextureQuality.MAX_TEXTURE_WIDTH;
 	private static final int MAX_ENTRIES = 12;
-	private static final Map<SignSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(MAX_ENTRIES, 0.75F, true);
+	private static final KrAsyncPsdTextureCache<SignSpec> TEXTURES = new KrAsyncPsdTextureCache<>(
+			"dynamic/tokyu_psd_", MAX_ENTRIES, KrTokyuPsdTextureCache::prepare, KrTokyuPsdTextureCache::draw);
 	private static BufferedImage arrowImage;
 	private static BufferedImage directionArrowImage;
 	private static BufferedImage routeDividerImage;
@@ -35,14 +33,12 @@ final class KrTokyuPsdTextureCache {
 	private static Font medium;
 	private static Font sans;
 	private static Font heavy;
-	private static int nextId;
 
 	private KrTokyuPsdTextureCache() {
 	}
 
-	static void invalidate() {
-		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
-		TEXTURES.clear();
+	static synchronized void invalidate() {
+		TEXTURES.invalidate();
 		arrowImage = null;
 		directionArrowImage = null;
 		routeDividerImage = null;
@@ -53,27 +49,21 @@ final class KrTokyuPsdTextureCache {
 	}
 
 	static ResourceLocation get(SignSpec spec) {
-		final ResourceLocation cached = TEXTURES.get(spec);
-		if (cached != null) return cached;
-		final BufferedImage image = compose(spec);
-		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
-		for (int y = 0; y < image.getHeight(); y++) {
-			for (int x = 0; x < image.getWidth(); x++) {
-				final int argb = image.getRGB(x, y);
-				final int abgr = argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16;
-				nativeImage.setPixelRGBA(x, y, abgr);
-			}
-		}
-		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/tokyu_psd_" + nextId++);
-		final DynamicTexture texture = new DynamicTexture(nativeImage);
-		texture.setFilter(true, false);
-		Minecraft.getInstance().getTextureManager().register(id, texture);
-		TEXTURES.put(spec, id);
-		if (TEXTURES.size() > MAX_ENTRIES) {
-			final SignSpec oldest = TEXTURES.keySet().iterator().next();
-			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
-		}
-		return id;
+		return TEXTURES.get(spec);
+	}
+
+	private static void prepare() {
+		medium();
+		sans();
+		heavy();
+		if (arrowImage == null) arrowImage = loadImage("tokyu_arrow_left.png");
+		if (directionArrowImage == null) directionArrowImage = loadImage("tokyu_direction_arrow.png");
+		if (routeDividerImage == null) routeDividerImage = loadImage("tokyu_route_divider.png");
+		if (routeBeltImage == null) routeBeltImage = loadImage("tokyu_route_belt.png");
+	}
+
+	private static synchronized BufferedImage draw(SignSpec spec) {
+		return compose(spec);
 	}
 
 	private static BufferedImage compose(SignSpec spec) {
@@ -148,8 +138,6 @@ final class KrTokyuPsdTextureCache {
 			if (!s.leftward()) arrow(content, 568, 340, true, 40);
 		}
 		content.dispose();
-		g.setColor(s.lampOn() ? new Color(0xFF8000) : new Color(0x702500));
-		g.fillRect(width / 2 - 25, 371, 50, 13);
 	}
 
 	private static void drawDirection(Graphics2D g, SignSpec s, Color line) {
@@ -407,7 +395,7 @@ final class KrTokyuPsdTextureCache {
 			int lineColor, String lineCode, String stationCode,
 			String previousCode, String nextCode, String platform,
 			TextPair routeName, TextPair destination, TextPair previous, TextPair current, TextPair next,
-			List<Stop> stops, boolean leftward, boolean lampOn) {
+			List<Stop> stops, boolean leftward) {
 		SignSpec {
 			stops = List.copyOf(stops);
 		}
