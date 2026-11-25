@@ -1,6 +1,5 @@
 {
   "required": true,
-  "plugin": "com.kivotosrailway.client.mixin.KrOptionalYmtrMixins",
   "package": "com.kivotosrailway.client.mixin",
   "refmap": "client-hibari-railworks-refmap.json",
   "compatibilityLevel": "JAVA_17",

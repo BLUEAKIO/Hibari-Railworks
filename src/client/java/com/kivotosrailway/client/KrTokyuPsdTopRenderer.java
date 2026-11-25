@@ -7,7 +7,6 @@ import com.kivotosrailway.KrTokyuPsdGlassColorStripBlock;
 import com.kivotosrailway.KrTokyuPsdGlassEndBlock;
 import com.kivotosrailway.KrTokyuPsdTopBlock;
 import com.kivotosrailway.KrTokyuPsdTopBlockEntity;
-import com.kivotosrailway.KrPsdDisplayStyle;
 import com.kivotosrailway.client.KrTokyuPsdTextureCache.Kind;
 import com.kivotosrailway.client.KrTokyuPsdTextureCache.SignSpec;
 import com.kivotosrailway.client.KrTokyuPsdTextureCache.Stop;
@@ -19,6 +18,9 @@ import mtr.block.IBlock;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
 import mtr.data.IGui;
+import mtr.data.Platform;
+import mtr.data.Route;
+import mtr.data.Station;
 import mtr.mappings.BlockEntityRendererMapper;
 import mtr.mappings.UtilitiesClient;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,15 +79,14 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		final int doorGroupsToLeft = run == null ? 0 : run.doorGroupsToLeft();
 		final Kind kind = door ? Kind.DOOR : end || colorStripOnly ? Kind.END : doorGroupsToLeft % 2 == 0 ? Kind.ROUTE : Kind.DIRECTION;
 		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
-		final KrPsdDisplaySnapshot display = KrPsdDisplaySources.read(KrPsdDisplayStyle.TOKYU,
-				platformId, facing.getOpposite(), pos);
-		final KrPsdDisplaySnapshot.RouteView route = display.primary();
-		final int routeIndex = route == null ? -1 : route.platformIndex();
-		final int color = route == null ? DEFAULT_BLUE : 0xFF000000 | route.color();
-		final String code = display.stationId() < 0 || route == null ? "" :
-				KrStationCodeClient.stationNumber(display.stationId(), route.id(), route.color());
+		final Route route = routeForPlatform(platformId);
+		final int routeIndex = route == null ? -1 : route.getPlatformIdIndex(platformId);
+		final int color = route == null ? DEFAULT_BLUE : 0xFF000000 | route.color;
+		final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
+		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+		final String code = station == null || route == null ? "" : KrStationCodeClient.stationNumber(station.id, route.color);
 		final String stationCode = stationSuffix(code);
-		final String lineCode = route == null ? "" : KrStationCodeClient.lineCode(route.id(), route.color());
+		final String lineCode = route == null ? "" : lineCode(route);
 		final String previousCode = numberAt(route, routeIndex - 1);
 		final String nextCode = numberAt(route, routeIndex + 1);
 		final boolean leftward = (top.getValue(BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
@@ -94,11 +96,11 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 				open > 0 && (System.currentTimeMillis() / 500) % 2 == 0;
 		final SignSpec spec = new SignSpec(kind, panels, kind == Kind.ROUTE ? glassPanels : 0,
 				kind == Kind.ROUTE ? segmentStart : 0, color, lineCode, stationCode,
-				previousCode, nextCode, display.platformName(),
-				splitName(route == null ? "" : route.sourceName().split("\\|\\|", 2)[0]),
-				splitName(route == null ? "" : route.destination(routeIndex)),
+				previousCode, nextCode, platform == null ? "" : platform.name,
+				splitName(route == null ? "" : route.name.split("\\|\\|", 2)[0]),
+				splitName(route == null ? "" : ClientData.DATA_CACHE.getFormattedRouteDestination(route, routeIndex, "")),
 				stationAt(route, routeIndex - 1), stationAt(route, routeIndex), stationAt(route, routeIndex + 1),
-				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward);
+				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward, lampOn);
 		final ResourceLocation texture = KrTokyuPsdTextureCache.get(spec);
 
 		matrices.pushPose();
@@ -112,23 +114,6 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
 				0, 0, SIGN_Z, width, 1, SIGN_Z, u0, 0, u1, 1,
 				Direction.NORTH, 0xFFFFFFFF, light);
-		if (door) {
-			final ResourceLocation lamp = KrBasicPsdRouteTextureCache.whitePixel();
-			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(lamp)),
-					359F / 384, 371F / 384, SIGN_Z - 0.001F,
-					409F / 384, 1, SIGN_Z - 0.001F,
-					0, 0, 1, 1, Direction.NORTH, lampOn ? 0xFFFF8000 : 0xFF702500, light);
-		}
-		if (display.needsServiceBoard() && !end && !colorStripOnly) {
-			final ResourceLocation services = KrPsdMultiServiceTextureCache.get(KrPsdDisplayStyle.TOKYU,
-					display, panels * 384,
-					door ? KrPsdMultiServiceTextureCache.canvasHeight(KrPsdDisplayStyle.TOKYU)
-							: KrTokyuPsdTextureCache.HEIGHT);
-			final float faceHeight = door ? 0.9F : 1F;
-			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(services)),
-					0, 0, SIGN_Z - 0.002F, width, faceHeight, SIGN_Z - 0.002F,
-					u0, 0, u1, 1, Direction.NORTH, 0xFFFFFFFF, light);
-		}
 		if (end && top.getValue(BlockPSDTop.AIR_LEFT) != top.getValue(BlockPSDTop.AIR_RIGHT)) {
 			final boolean exposedLeft = top.getValue(BlockPSDTop.AIR_LEFT);
 			final var vertices = buffers.getBuffer(RenderType.entityCutout(texture));
@@ -189,31 +174,46 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		return groups;
 	}
 
+	private static Route routeForPlatform(long platformId) {
+		return ClientData.ROUTES.stream()
+				.filter(candidate -> !candidate.isHidden && candidate.platformIds.size() > 1 && candidate.containsPlatformId(platformId))
+				.min(Comparator.<Route, Boolean>comparing(candidate ->
+						candidate.getPlatformIdIndex(platformId) == candidate.platformIds.size() - 1)
+						.thenComparingLong(candidate -> candidate.id)).orElse(null);
+	}
+
+	private static String lineCode(Route route) {
+		return KrStationCodeClient.lineCode(route.color);
+	}
+
 	private static String stationSuffix(String code) {
 		return code.contains("-") ? code.substring(code.lastIndexOf('-') + 1) : code;
 	}
 
-	private static TextPair stationAt(KrPsdDisplaySnapshot.RouteView route, int index) {
-		final KrPsdDisplaySnapshot.Stop stop = route == null ? null : route.stop(index);
-		return stop == null ? TextPair.EMPTY : splitName(stop.name());
+	private static TextPair stationAt(Route route, int index) {
+		if (route == null || index < 0 || index >= route.platformIds.size()) return TextPair.EMPTY;
+		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index).platformId);
+		return station == null ? TextPair.EMPTY : splitName(station.name);
 	}
 
-	private static String numberAt(KrPsdDisplaySnapshot.RouteView route, int index) {
-		final KrPsdDisplaySnapshot.Stop stop = route == null ? null : route.stop(index);
-		return stop == null ? "" : stationSuffix(stop.code());
+	private static String numberAt(Route route, int index) {
+		if (route == null || index < 0 || index >= route.platformIds.size()) return "";
+		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index).platformId);
+		return station == null ? "" : stationSuffix(KrStationCodeClient.stationNumber(station.id, route.color));
 	}
 
-	private static List<Stop> stops(KrPsdDisplaySnapshot.RouteView route, int currentIndex) {
+	private static List<Stop> stops(Route route, int currentIndex) {
 		if (route == null || currentIndex < 0) return List.of();
 		final List<Stop> stations = new ArrayList<>();
 		long previousStationId = -1;
 		int currentStationIndex = -1;
-		for (int i = 0; i < route.stops().size(); i++) {
-			final KrPsdDisplaySnapshot.Stop station = route.stop(i);
-			if (station.stationId() < 0) continue;
-			if (station.stationId() != previousStationId) {
-				stations.add(new Stop(splitName(station.name()), stationSuffix(station.code()), false));
-				previousStationId = station.stationId();
+		for (int i = 0; i < route.platformIds.size(); i++) {
+			final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(i).platformId);
+			if (station == null) continue;
+			if (station.id != previousStationId) {
+				stations.add(new Stop(splitName(station.name),
+						stationSuffix(KrStationCodeClient.stationNumber(station.id, route.color)), false));
+				previousStationId = station.id;
 			}
 			if (i == currentIndex) currentStationIndex = stations.size() - 1;
 		}

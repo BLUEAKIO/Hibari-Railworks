@@ -1,6 +1,8 @@
 package com.kivotosrailway.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import java.awt.Color;
@@ -14,18 +16,17 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /** Composes the Tokyu sign layouts from YMTR route data and KR station codes. */
 final class KrTokyuPsdTextureCache {
 	private static final int PANEL_WIDTH = 384;
-	static final int HEIGHT = 384;
-	private static final int SCALE = KrPsdTextureQuality.scale(PANEL_WIDTH, 1);
-	private static final int MAX_PIXEL_WIDTH = KrPsdTextureQuality.MAX_TEXTURE_WIDTH;
-	private static final int MAX_ENTRIES = 12;
-	private static final KrAsyncPsdTextureCache<SignSpec> TEXTURES = new KrAsyncPsdTextureCache<>(
-			"dynamic/tokyu_psd_", MAX_ENTRIES, KrTokyuPsdTextureCache::prepare, KrTokyuPsdTextureCache::draw);
+	private static final int HEIGHT = 384;
+	private static final int MAX_ENTRIES = 40;
+	private static final Color DARK = new Color(0x3B3C3C);
+	private static final Map<SignSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(40, 0.75F, true);
 	private static BufferedImage arrowImage;
 	private static BufferedImage directionArrowImage;
 	private static BufferedImage routeDividerImage;
@@ -33,12 +34,14 @@ final class KrTokyuPsdTextureCache {
 	private static Font medium;
 	private static Font sans;
 	private static Font heavy;
+	private static int nextId;
 
 	private KrTokyuPsdTextureCache() {
 	}
 
-	static synchronized void invalidate() {
-		TEXTURES.invalidate();
+	static void invalidate() {
+		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
+		TEXTURES.clear();
 		arrowImage = null;
 		directionArrowImage = null;
 		routeDividerImage = null;
@@ -49,33 +52,37 @@ final class KrTokyuPsdTextureCache {
 	}
 
 	static ResourceLocation get(SignSpec spec) {
-		return TEXTURES.get(spec);
-	}
-
-	private static void prepare() {
-		medium();
-		sans();
-		heavy();
-		if (arrowImage == null) arrowImage = loadImage("tokyu_arrow_left.png");
-		if (directionArrowImage == null) directionArrowImage = loadImage("tokyu_direction_arrow.png");
-		if (routeDividerImage == null) routeDividerImage = loadImage("tokyu_route_divider.png");
-		if (routeBeltImage == null) routeBeltImage = loadImage("tokyu_route_belt.png");
-	}
-
-	private static synchronized BufferedImage draw(SignSpec spec) {
-		return compose(spec);
+		final ResourceLocation cached = TEXTURES.get(spec);
+		if (cached != null) return cached;
+		final BufferedImage image = compose(spec);
+		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				final int argb = image.getRGB(x, y);
+				final int abgr = argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16;
+				nativeImage.setPixelRGBA(x, y, abgr);
+			}
+		}
+		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/tokyu_psd_" + nextId++);
+		final DynamicTexture texture = new DynamicTexture(nativeImage);
+		texture.setFilter(true, false);
+		Minecraft.getInstance().getTextureManager().register(id, texture);
+		TEXTURES.put(spec, id);
+		if (TEXTURES.size() > MAX_ENTRIES) {
+			final SignSpec oldest = TEXTURES.keySet().iterator().next();
+			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
+		}
+		return id;
 	}
 
 	private static BufferedImage compose(SignSpec spec) {
 		final int width = PANEL_WIDTH * Math.max(1, Math.min(8, spec.panels()));
-		final int pixelWidth = Math.min(MAX_PIXEL_WIDTH, width * SCALE);
-		final BufferedImage image = new BufferedImage(pixelWidth, HEIGHT * SCALE, BufferedImage.TYPE_INT_ARGB);
+		final BufferedImage image = new BufferedImage(width, HEIGHT, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-		g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-		g.scale((double) pixelWidth / width, SCALE);
-		// The cover model already owns the dark face; leave untouched pixels transparent.
+		g.setColor(DARK);
+		g.fillRect(0, 0, width, HEIGHT);
 		final Color line = new Color(spec.lineColor() & 0xFFFFFF);
 		if (spec.kind() == Kind.ROUTE) {
 			drawRouteBands(g, width, line);
@@ -138,6 +145,8 @@ final class KrTokyuPsdTextureCache {
 			if (!s.leftward()) arrow(content, 568, 340, true, 40);
 		}
 		content.dispose();
+		g.setColor(s.lampOn() ? new Color(0xFF8000) : new Color(0x702500));
+		g.fillRect(width / 2 - 25, 371, 50, 13);
 	}
 
 	private static void drawDirection(Graphics2D g, SignSpec s, Color line) {
@@ -238,24 +247,23 @@ final class KrTokyuPsdTextureCache {
 
 	private static void badge(Graphics2D g, String lineCode, String stationCode, int x, int y, int size, Color line) {
 		if (lineCode.isBlank() && stationCode.isBlank()) return;
-		final Color lettering = KrSignTextContrast.on(line);
 		g.setColor(line);
 		g.fillRoundRect(x, y, size, size, size / 5, size / 5);
 		g.setColor(Color.WHITE);
 		g.setStroke(new java.awt.BasicStroke(size >= 100 ? 5 : 2));
 		g.drawRoundRect(x + 2, y + 2, size - 4, size - 4, size / 5, size / 5);
 		if (stationCode.isBlank()) {
-			badgeText(g, lineCode, size / 2, x + 5, y + size / 5, size - 10, size * 3 / 5, lettering);
+			badgeText(g, lineCode, size / 2, x + 5, y + size / 5, size - 10, size * 3 / 5);
 		} else {
 			final int inset = Math.max(3, size / 10);
 			badgeText(g, lineCode, size * 32 / 100, x + inset - 1, y + size / 10 + 2,
-					size - 2 * inset, size * 3 / 10, lettering);
+					size - 2 * inset, size * 3 / 10);
 			badgeText(g, stationCode, size * 52 / 100, x + inset, y + size * 4 / 10,
-					size - 2 * inset, size * 5 / 10, lettering);
+					size - 2 * inset, size * 5 / 10);
 		}
 	}
 
-	private static void badgeText(Graphics2D g, String value, int size, int x, int y, int width, int height, Color color) {
+	private static void badgeText(Graphics2D g, String value, int size, int x, int y, int width, int height) {
 		if (value == null || value.isBlank()) return;
 		final Font font = heavy().deriveFont((float) size);
 		final Rectangle2D ink = font.createGlyphVector(g.getFontRenderContext(), value).getVisualBounds();
@@ -266,7 +274,7 @@ final class KrTokyuPsdTextureCache {
 				y + (height - ink.getHeight() * scale) / 2 - ink.getY() * scale);
 		copy.scale(scale, scale);
 		copy.setFont(font);
-		copy.setColor(color);
+		copy.setColor(Color.WHITE);
 		copy.drawString(value, 0, 0);
 		copy.dispose();
 	}
@@ -395,7 +403,7 @@ final class KrTokyuPsdTextureCache {
 			int lineColor, String lineCode, String stationCode,
 			String previousCode, String nextCode, String platform,
 			TextPair routeName, TextPair destination, TextPair previous, TextPair current, TextPair next,
-			List<Stop> stops, boolean leftward) {
+			List<Stop> stops, boolean leftward, boolean lampOn) {
 		SignSpec {
 			stops = List.copyOf(stops);
 		}

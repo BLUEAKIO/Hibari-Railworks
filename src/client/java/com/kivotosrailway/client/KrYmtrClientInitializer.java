@@ -3,8 +3,6 @@ package com.kivotosrailway.client;
 import com.kivotosrailway.KivotosRailwayFacilities;
 import com.kivotosrailway.KivotosRailwayMod;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -12,54 +10,18 @@ import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import mtr.render.RenderPSDAPGDoor;
+import mtr.render.RenderPSDTop;
 
 /** Enables the alpha-tested glass and frame textures used by platform doors. */
 public final class KrYmtrClientInitializer implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		KrStationCodeClient.register();
-		KrPsdDisplayClient.register();
-		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-			if (!level.isClientSide || !player.getItemInHand(hand).is(KivotosRailwayFacilities.KR_CONSOLE)) {
-				return InteractionResult.PASS;
-			}
-			if (KrConsolePsdTarget.isSupported(level, hit.getBlockPos())) {
-				final KrConsolePsdTarget.Target target = KrConsolePsdTarget.find(level, hit.getBlockPos());
-				if (target == null) {
-					player.displayClientMessage(Component.translatable("gui.hibarirail.psd_target_unresolved"), true);
-				} else {
-					final Minecraft client = Minecraft.getInstance();
-					client.execute(() -> client.setScreen(new KrConsolePsdConfigScreen(null,
-							target.style(), target.station(), target.platform(), target.front(), target.displayPos())));
-				}
-				return InteractionResult.SUCCESS;
-			}
-			final Minecraft client = Minecraft.getInstance();
-			client.execute(() -> client.setScreen(new KrConsoleScreen()));
-			return InteractionResult.SUCCESS;
-		});
-		UseItemCallback.EVENT.register((player, level, hand) -> {
-			final var stack = player.getItemInHand(hand);
-			if (!stack.is(KivotosRailwayFacilities.KR_CONSOLE) || !level.isClientSide) {
-				return InteractionResultHolder.pass(stack);
-			}
-			final Minecraft client = Minecraft.getInstance();
-			if (client.hitResult != null && client.hitResult.getType() != HitResult.Type.MISS) {
-				return InteractionResultHolder.pass(stack);
-			}
-			client.execute(() -> client.setScreen(new KrConsoleScreen()));
-			return InteractionResultHolder.success(stack);
-		});
 		ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
 			@Override
 			public ResourceLocation getFabricId() {
@@ -71,8 +33,6 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 				KrLanzhouPsdSignTextureCache.invalidate();
 				KrLanzhouPsdRouteTextureCache.invalidate();
 				KrTokyuPsdTextureCache.invalidate();
-				KrBasicPsdRouteTextureCache.invalidate();
-				KrPsdMultiServiceTextureCache.invalidate();
 			}
 		});
 		ModelLoadingPlugin.register(context -> {
@@ -121,7 +81,7 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> new RenderPSDAPGDoor<>(context.getBlockEntityRenderDispatcher(), 0));
 		BlockEntityRenderers.register(mtr.BlockEntityTypes.PSD_TOP_TILE_ENTITY.get(),
-				context -> new KrMainPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
+				context -> new RenderPSDTop(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.LANZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> new KrLanzhouPsdDoorRenderer());
 		BlockEntityRenderers.register(KivotosRailwayFacilities.LANZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,

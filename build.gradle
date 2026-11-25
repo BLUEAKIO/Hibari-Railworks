@@ -27,9 +27,6 @@ repositories {
 
 loom {
 	splitEnvironmentSourceSets()
-	if (project.hasProperty("krStandaloneRun")) {
-		runs.server.runDir = "build/standalone-run"
-	}
 
 	mods {
 		"hibari-railworks" {
@@ -67,7 +64,7 @@ dependencies {
 
 tasks.register("krRegressionTest", JavaExec) {
 	group = "verification"
-	description = "Run KR door and service resolver regressions without external test dependencies"
+	description = "Run Hibari door and station-code regressions without external test dependencies"
 	dependsOn tasks.named("testClasses")
 	classpath = sourceSets.test.runtimeClasspath
 	classpath += sourceSets.main.compileClasspath

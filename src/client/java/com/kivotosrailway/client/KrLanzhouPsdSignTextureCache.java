@@ -1,6 +1,8 @@
 package com.kivotosrailway.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import javax.imageio.ImageIO;
@@ -12,29 +14,31 @@ import java.awt.font.GlyphVector;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /** Live text composed over the local, text-free Lanzhou Figma cover artwork. */
 final class KrLanzhouPsdSignTextureCache {
 	private static final int WIDTH = 768;
-	static final int HEIGHT = 384;
-	// The 768 px artwork spans two blocks, matching Tokyu's 768 texels per block.
-	private static final int SCALE = KrPsdTextureQuality.scale(WIDTH, 2);
+	private static final int HEIGHT = 384;
+	private static final int SCALE = 2;
 	private static final int MAX_ENTRIES = 48;
 	private static final Color LINE_BLUE = new Color(0x758EB8);
 	private static final Color MARKER_RED = new Color(0xC92100);
-	private static final KrAsyncPsdTextureCache<SignSpec> TEXTURES = new KrAsyncPsdTextureCache<>(
-			"dynamic/lanzhou_psd_sign_", MAX_ENTRIES, KrLanzhouPsdSignTextureCache::prepare, KrLanzhouPsdSignTextureCache::draw);
+	private static final Map<SignSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(48, 0.75F, true);
 	private static BufferedImage base;
 	private static BufferedImage arrow;
 	private static Font scRegular;
 	private static Font scMedium;
+	private static int nextTextureId;
 
 	private KrLanzhouPsdSignTextureCache() {
 	}
 
-	static synchronized void invalidate() {
-		TEXTURES.invalidate();
+	static void invalidate() {
+		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
+		TEXTURES.clear();
 		base = null;
 		arrow = null;
 		scRegular = null;
@@ -42,18 +46,26 @@ final class KrLanzhouPsdSignTextureCache {
 	}
 
 	static ResourceLocation get(SignSpec spec) {
-		return TEXTURES.get(spec);
-	}
-
-	private static void prepare() {
-		base();
-		arrow();
-		scRegular();
-		scMedium();
-	}
-
-	private static synchronized BufferedImage draw(SignSpec spec) {
-		return compose(spec);
+		final ResourceLocation cached = TEXTURES.get(spec);
+		if (cached != null) return cached;
+		final BufferedImage image = compose(spec);
+		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				final int argb = image.getRGB(x, y);
+				nativeImage.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16);
+			}
+		}
+		final ResourceLocation id = resource("dynamic/lanzhou_psd_sign_" + nextTextureId++);
+		final DynamicTexture texture = new DynamicTexture(nativeImage);
+		texture.setFilter(true, false);
+		Minecraft.getInstance().getTextureManager().register(id, texture);
+		TEXTURES.put(spec, id);
+		if (TEXTURES.size() > MAX_ENTRIES) {
+			final SignSpec oldest = TEXTURES.keySet().iterator().next();
+			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
+		}
+		return id;
 	}
 
 	private static BufferedImage compose(SignSpec spec) {

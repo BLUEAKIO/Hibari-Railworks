@@ -1,6 +1,8 @@
 package com.kivotosrailway.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import javax.imageio.ImageIO;
@@ -17,56 +19,68 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Generates the complete Lanzhou glass route map from YMTR station and route data. */
 final class KrLanzhouPsdRouteTextureCache {
 	private static final int BLOCK_WIDTH = 384;
 	private static final int HEIGHT = 384;
-	private static final int SCALE = KrPsdTextureQuality.scale(BLOCK_WIDTH, 1);
-	private static final int PIXEL_HEIGHT = HEIGHT * SCALE;
-	private static final int MAX_PIXEL_WIDTH = KrPsdTextureQuality.MAX_TEXTURE_WIDTH;
+	private static final int PIXEL_HEIGHT = HEIGHT * 2;
+	private static final int MAX_PIXEL_WIDTH = 4096;
 	private static final int MAX_ENTRIES = 8;
 	private static final Color PAST_BLUE = new Color(0x758EB8);
 	private static final Color AHEAD_BROWN = new Color(0x503C32);
 	private static final Color CURRENT_BLUE = new Color(0x586F92);
-	private static final KrAsyncPsdTextureCache<RouteSpec> TEXTURES = new KrAsyncPsdTextureCache<>(
-			"dynamic/lanzhou_psd_route_", MAX_ENTRIES, KrLanzhouPsdRouteTextureCache::prepare, KrLanzhouPsdRouteTextureCache::draw);
+	private static final Map<RouteSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(8, 0.75F, true);
 	private static BufferedImage base;
 	private static Font font;
+	private static int nextTextureId;
 
 	private KrLanzhouPsdRouteTextureCache() {
 	}
 
-	static synchronized void invalidate() {
-		TEXTURES.invalidate();
+	static void invalidate() {
+		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
+		TEXTURES.clear();
 		base = null;
 		font = null;
 	}
 
 	static ResourceLocation get(RouteSpec spec) {
-		return TEXTURES.get(spec);
-	}
-
-	private static void prepare() {
-		base();
-		font();
-	}
-
-	private static synchronized BufferedImage draw(RouteSpec spec) {
-		return compose(spec);
+		final ResourceLocation cached = TEXTURES.get(spec);
+		if (cached != null) return cached;
+		final BufferedImage image = compose(spec);
+		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				final int argb = image.getRGB(x, y);
+				nativeImage.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16);
+			}
+		}
+		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/lanzhou_psd_route_" + nextTextureId++);
+		final DynamicTexture texture = new DynamicTexture(nativeImage);
+		texture.setFilter(true, false);
+		Minecraft.getInstance().getTextureManager().register(id, texture);
+		TEXTURES.put(spec, id);
+		if (TEXTURES.size() > MAX_ENTRIES) {
+			final RouteSpec oldest = TEXTURES.keySet().iterator().next();
+			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
+		}
+		return id;
 	}
 
 	static BufferedImage compose(RouteSpec spec) {
 		final int width = BLOCK_WIDTH * Math.max(1, spec.panelCount());
-		final int pixelWidth = Math.min(MAX_PIXEL_WIDTH, width * SCALE);
+		final int pixelWidth = Math.min(MAX_PIXEL_WIDTH, width * 2);
 		final BufferedImage image = new BufferedImage(pixelWidth, PIXEL_HEIGHT, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 		g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-		g.scale((double) pixelWidth / width, SCALE);
+		g.scale((double) pixelWidth / width, 2);
 		g.drawImage(base(), 0, 0, width, HEIGHT, null);
 		g.setColor(PAST_BLUE);
 		g.fillRect(0, 368, width, 16);
@@ -185,8 +199,7 @@ final class KrLanzhouPsdRouteTextureCache {
 				final Graphics2D badge = (Graphics2D) g.create();
 				badge.translate(badgeX - 8 * scale, 307);
 				badge.scale(scale, scale);
-				drawText(badge, transfer.label(), 17, 0, 0, 16, 18,
-						KrSignTextContrast.on(new Color(transfer.color() & 0xFFFFFF)));
+				drawText(badge, transfer.label(), 17, 0, 0, 16, 18, Color.WHITE);
 				badge.dispose();
 			}
 			final String chinese = transfer.numbered() ? "换乘" + transfer.label() + "号线" : "换乘" + transfer.label();

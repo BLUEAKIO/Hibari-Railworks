@@ -1,7 +1,6 @@
 package com.kivotosrailway.client;
 
 import com.kivotosrailway.KrPsdGlassEndTopBlockEntity;
-import com.kivotosrailway.KrPsdDisplayStyle;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
 import mtr.client.ClientData;
@@ -40,37 +39,33 @@ public final class KrPsdGlassEndTopRenderer extends RenderRouteBase<KrPsdGlassEn
 		final boolean normalTop = IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT) == BlockPSDTop.EnumPersistent.NONE;
 		final boolean airLeft = normalTop && IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_LEFT);
 		final boolean airRight = normalTop && IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_RIGHT);
-		final var manual = KrPsdDisplaySelection.manualRoutes(KrPsdDisplayStyle.MAIN_PSD, platformId, facing);
-		if (manual != null && manual.isEmpty()) return;
-		final var texture = manual == null ? ClientData.DATA_CACHE.getColorStrip(platformId).resourceLocation
-				: KrBasicPsdRouteTextureCache.whitePixel();
-		final int tint = manual == null ? color : 0xFF000000 | manual.get(0).color;
+		final var texture = ClientData.DATA_CACHE.getColorStrip(platformId).resourceLocation;
 		RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matrices, vertices) -> {
 			transformations.transform(matrices);
 			if (airLeft != airRight) {
 				// The custom top is L-shaped: the color strip turns at a square corner, not a diagonal.
 				IDrawing.drawTexture(matrices, vertices, airLeft ? END_CORNER_LEFT : 0, COLOR_STRIP_START, 0,
-						airRight ? END_CORNER_RIGHT : 1, COLOR_STRIP_END, 0, facing, tint, light);
+						airRight ? END_CORNER_RIGHT : 1, COLOR_STRIP_END, 0, facing, color, light);
 				if (airLeft) {
 					final float sideX = END_CORNER_LEFT + SMALL_OFFSET;
 					IDrawing.drawTexture(matrices, vertices, sideX, COLOR_STRIP_START, -END_DEPTH,
-								sideX, COLOR_STRIP_END, 0, Direction.EAST, manual == null ? -1 : tint, light);
+								sideX, COLOR_STRIP_END, 0, Direction.EAST, -1, light);
 				} else {
 					final float sideX = END_CORNER_RIGHT - SMALL_OFFSET;
 					IDrawing.drawTexture(matrices, vertices, sideX, COLOR_STRIP_START, 0,
-								sideX, COLOR_STRIP_END, -END_DEPTH, Direction.WEST, manual == null ? -1 : tint, light);
+								sideX, COLOR_STRIP_END, -END_DEPTH, Direction.WEST, -1, light);
 				}
 			} else {
 				// Keep the YMTR strip for straight tops and the original two-ended shape.
 				IDrawing.drawTexture(matrices, vertices, airLeft ? 0.625F : 0, COLOR_STRIP_START, 0,
-							airRight ? 0.375F : 1, COLOR_STRIP_END, 0, facing, tint, light);
+							airRight ? 0.375F : 1, COLOR_STRIP_END, 0, facing, color, light);
 				if (airLeft) {
 					IDrawing.drawTexture(matrices, vertices, END_FRONT_OFFSET, COLOR_STRIP_START, -0.625F - END_FRONT_OFFSET,
-								0.75F + END_FRONT_OFFSET, COLOR_STRIP_END, 0.125F - END_FRONT_OFFSET, facing, manual == null ? -1 : tint, light);
+								0.75F + END_FRONT_OFFSET, COLOR_STRIP_END, 0.125F - END_FRONT_OFFSET, facing, -1, light);
 				}
 				if (airRight) {
 					IDrawing.drawTexture(matrices, vertices, 0.25F - END_FRONT_OFFSET, COLOR_STRIP_START, 0.125F - END_FRONT_OFFSET,
-								1 - END_FRONT_OFFSET, COLOR_STRIP_END, -0.625F - END_FRONT_OFFSET, facing, manual == null ? -1 : tint, light);
+								1 - END_FRONT_OFFSET, COLOR_STRIP_END, -0.625F - END_FRONT_OFFSET, facing, -1, light);
 				}
 			}
 			matrices.popPose();

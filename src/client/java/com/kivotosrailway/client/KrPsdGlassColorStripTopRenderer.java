@@ -1,7 +1,6 @@
 package com.kivotosrailway.client;
 
 import com.kivotosrailway.KrPsdGlassColorStripTopBlockEntity;
-import com.kivotosrailway.KrPsdDisplayStyle;
 import mtr.block.BlockPSDTop;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
@@ -31,14 +30,10 @@ public final class KrPsdGlassColorStripTopRenderer extends RenderRouteBase<KrPsd
 
 	@Override
 	protected void renderAdditional(StoredMatrixTransformations transformations, long platformId, BlockState state, int leftBlocks, int rightBlocks, Direction facing, int color, int light) {
-		final var manual = KrPsdDisplaySelection.manualRoutes(KrPsdDisplayStyle.MAIN_PSD, platformId, facing);
-		if (manual != null && manual.isEmpty()) return;
-		final var texture = manual == null ? ClientData.DATA_CACHE.getColorStrip(platformId).resourceLocation
-				: KrBasicPsdRouteTextureCache.whitePixel();
-		final int tint = manual == null ? color : 0xFF000000 | manual.get(0).color;
+		final var texture = ClientData.DATA_CACHE.getColorStrip(platformId).resourceLocation;
 		RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matrices, vertices) -> {
 			transformations.transform(matrices);
-			IDrawing.drawTexture(matrices, vertices, 0, COLOR_STRIP_START, 0, 1, COLOR_STRIP_END, 0, facing, tint, light);
+			IDrawing.drawTexture(matrices, vertices, 0, COLOR_STRIP_START, 0, 1, COLOR_STRIP_END, 0, facing, color, light);
 			matrices.popPose();
 		});
 	}

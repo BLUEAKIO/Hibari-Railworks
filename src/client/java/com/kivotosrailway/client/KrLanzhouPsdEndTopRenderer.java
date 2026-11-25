@@ -1,7 +1,6 @@
 package com.kivotosrailway.client;
 
 import com.kivotosrailway.KrLanzhouPsdEndTopBlockEntity;
-import com.kivotosrailway.KrPsdDisplayStyle;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
 import mtr.client.ClientData;
@@ -39,21 +38,17 @@ public final class KrLanzhouPsdEndTopRenderer extends RenderRouteBase<KrLanzhouP
 			int leftBlocks, int rightBlocks, Direction facing, int color, int light) {
 		final boolean leftAir = IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_LEFT);
 		final boolean rightAir = IBlock.getStatePropertySafe(state, BlockPSDTop.AIR_RIGHT);
-		final var manual = KrPsdDisplaySelection.manualRoutes(KrPsdDisplayStyle.LANZHOU, platformId, facing);
-		if (manual != null && manual.isEmpty()) return;
-		final var texture = manual == null ? ClientData.DATA_CACHE.getColorStrip(platformId).resourceLocation
-				: KrBasicPsdRouteTextureCache.whitePixel();
-		final int tint = manual == null ? color : 0xFF000000 | manual.get(0).color;
+		final var texture = ClientData.DATA_CACHE.getColorStrip(platformId).resourceLocation;
 		RenderTrains.scheduleRender(texture, false,
 				RenderTrains.QueuedRenderLayer.EXTERIOR, (matrices, vertices) -> {
 					transformations.transform(matrices);
 					IDrawing.drawTexture(matrices, vertices, leftAir && !rightAir ? LEFT_CORNER : 0, STRIP_START, 0,
-							rightAir && !leftAir ? RIGHT_CORNER : 1, STRIP_END, 0, facing, tint, light);
+							rightAir && !leftAir ? RIGHT_CORNER : 1, STRIP_END, 0, facing, color, light);
 					if (leftAir != rightAir) {
 						final float sideX = (leftAir ? LEFT_CORNER : RIGHT_CORNER) + (leftAir ? SMALL_OFFSET : -SMALL_OFFSET);
 						IDrawing.drawTexture(matrices, vertices, sideX, STRIP_START, leftAir ? -RETURN_DEPTH : 0,
 								sideX, STRIP_END, leftAir ? 0 : -RETURN_DEPTH,
-							leftAir ? Direction.EAST : Direction.WEST, manual == null ? -1 : tint, light);
+							leftAir ? Direction.EAST : Direction.WEST, -1, light);
 					}
 					matrices.popPose();
 				});

@@ -2,7 +2,6 @@ package com.kivotosrailway.client.mixin;
 
 import com.kivotosrailway.client.KrStationCodeClient;
 import com.kivotosrailway.client.KrRouteStationNumberRow;
-import com.kivotosrailway.KrLineCodeCollision;
 import mtr.client.ClientData;
 import mtr.data.Route;
 import mtr.data.Station;
@@ -111,22 +110,6 @@ public abstract class EditRouteScreenMixin extends Screen {
 	@Inject(method = "render", at = @At("TAIL"))
 	private void kivotosrailway$renderCode(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 		graphics.drawString(font, Component.translatable("gui.hibarirail.line_code"), width / 2, 60, 0xFFFFFFFF);
-		if (kivotosrailway$lineCode != null && KrStationCodeClient.isReady()) {
-			final Route current = (Route) ((EditNameColorScreenBaseAccessor) this).kivotosrailway$getData();
-			final String proposed = kivotosrailway$lineCode.getValue().trim();
-			if (!proposed.isEmpty() && !KrLineCodeCollision.key(proposed)
-					.equals(KrLineCodeCollision.key(kivotosrailway$initialCode))) {
-				final var assignments = ClientData.ROUTES.stream().map(route ->
-						new KrLineCodeCollision.Assignment(route.id, route.color,
-								KrStationCodeClient.lineCode(route.id, route.color))).toList();
-				if (KrStationCodeClient.hasLineRecord(proposed)
-						|| !KrLineCodeCollision.find(assignments, List.of(current.id), proposed).isEmpty()) {
-					final String warning = Component.translatable("gui.hibarirail.code_collision_legacy").getString();
-					graphics.drawString(font, font.plainSubstrByWidth(warning, Math.max(40, width / 2 - 20)),
-							width / 2, 98, 0xFFFFAA00);
-				}
-			}
-		}
 		if (kivotosrailway$stationRows == null) return;
 		final int left = kivotosrailway$stationPanelLeft();
 		final String header = Component.translatable("gui.hibarirail.route_station_numbers").getString();

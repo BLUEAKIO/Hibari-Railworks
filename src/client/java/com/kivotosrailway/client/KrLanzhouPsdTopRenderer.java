@@ -3,12 +3,13 @@ package com.kivotosrailway.client;
 import com.kivotosrailway.KrLanzhouPsdDoorBlock;
 import com.kivotosrailway.KrLanzhouPsdGlassBlock;
 import com.kivotosrailway.KrLanzhouPsdTopBlockEntity;
-import com.kivotosrailway.KrPsdDisplayStyle;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
 import mtr.data.IGui;
+import mtr.data.Route;
+import mtr.data.Station;
 import mtr.render.RenderRouteBase;
 import mtr.render.RenderTrains;
 import mtr.render.StoredMatrixTransformations;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -29,11 +31,10 @@ import java.util.Set;
 
 /** Figma Lanzhou signs on doors and a live route diagram on glass. */
 public final class KrLanzhouPsdTopRenderer extends RenderRouteBase<KrLanzhouPsdTopBlockEntity> {
-	private static final Map<RouteStopKey, List<KrLanzhouPsdRouteTextureCache.Stop>> ROUTE_STOPS = new HashMap<>();
+	private static final Map<Long, List<KrLanzhouPsdRouteTextureCache.Stop>> ROUTE_STOPS = new HashMap<>();
 	private static long routeStopsRefreshTime;
 	private boolean renderingDoor;
 	private boolean renderingGlass;
-	private BlockPos renderingPos;
 
 	public KrLanzhouPsdTopRenderer(BlockEntityRenderDispatcher dispatcher) {
 		// The south-facing model starts at z=10/16, two pixels in front of
@@ -43,7 +44,6 @@ public final class KrLanzhouPsdTopRenderer extends RenderRouteBase<KrLanzhouPsdT
 
 	@Override
 	protected RenderType getRenderType(BlockGetter level, BlockPos pos, BlockState state) {
-		renderingPos = pos;
 		final Block below = level.getBlockState(pos.below()).getBlock();
 		renderingDoor = below instanceof KrLanzhouPsdDoorBlock;
 		renderingGlass = below instanceof KrLanzhouPsdGlassBlock;
@@ -55,17 +55,11 @@ public final class KrLanzhouPsdTopRenderer extends RenderRouteBase<KrLanzhouPsdT
 	protected void renderAdditional(StoredMatrixTransformations transformations, long platformId, BlockState state,
 			int leftBlocks, int rightBlocks, Direction facing, int color, int light) {
 		if (IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT) != BlockPSDTop.EnumPersistent.NONE) return;
-		final KrPsdDisplaySnapshot display = KrPsdDisplaySources.read(KrPsdDisplayStyle.LANZHOU,
-				platformId, facing, renderingPos);
-		final KrPsdDisplaySnapshot.RouteView route = display.primary();
 		if (renderingDoor) {
 			// One composed 768 x 384 face covers both halves without a seam.
 			if (IBlock.getStatePropertySafe(state, IBlock.SIDE_EXTENDED) != IBlock.EnumSide.LEFT) return;
 			final boolean nextMode = (IBlock.getStatePropertySafe(state, BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
-			final ResourceLocation texture = display.needsServiceBoard()
-					? KrPsdMultiServiceTextureCache.get(KrPsdDisplayStyle.LANZHOU,
-						display, 768, 384)
-					: KrLanzhouPsdSignTextureCache.get(signForPlatform(display, route, nextMode));
+			final ResourceLocation texture = KrLanzhouPsdSignTextureCache.get(signForPlatform(platformId, nextMode));
 			RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matrices, vertices) -> {
 				transformations.transform(matrices);
 				IDrawing.drawTexture(matrices, vertices, 0, 0, 0, 2, 1, 0, facing, IGui.ARGB_WHITE, light);
@@ -75,10 +69,7 @@ public final class KrLanzhouPsdTopRenderer extends RenderRouteBase<KrLanzhouPsdT
 			// One route map spans the entire connected glass run, with every stop.
 			final int totalBlocks = leftBlocks + rightBlocks + 1;
 			final boolean flip = IBlock.getStatePropertySafe(state, BlockPSDTop.ARROW_DIRECTION) == 2;
-			final ResourceLocation diagram = display.needsServiceBoard()
-					? KrPsdMultiServiceTextureCache.get(KrPsdDisplayStyle.LANZHOU,
-						display, totalBlocks * 384, 384)
-					: KrLanzhouPsdRouteTextureCache.get(routeSpecForPlatform(display, route, flip, totalBlocks));
+			final ResourceLocation diagram = KrLanzhouPsdRouteTextureCache.get(routeSpecForPlatform(platformId, flip, totalBlocks));
 			RenderTrains.scheduleRender(diagram, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matrices, vertices) -> {
 				transformations.transform(matrices);
 				IDrawing.drawTexture(matrices, vertices, 0, 0, 0, 1, 1, 0,
@@ -89,77 +80,92 @@ public final class KrLanzhouPsdTopRenderer extends RenderRouteBase<KrLanzhouPsdT
 		}
 	}
 
-	private static KrLanzhouPsdSignTextureCache.SignSpec signForPlatform(KrPsdDisplaySnapshot display,
-			KrPsdDisplaySnapshot.RouteView route, boolean nextMode) {
-		final int index = route == null ? -1 : route.platformIndex();
-		final KrLanzhouPsdSignTextureCache.TextPair current = splitName(display.stationName());
-		final KrLanzhouPsdSignTextureCache.TextPair next = route == null || index + 1 >= route.stops().size() ?
+	private static KrLanzhouPsdSignTextureCache.SignSpec signForPlatform(long platformId, boolean nextMode) {
+		final Station currentStation = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+		final Route route = routeForPlatform(platformId);
+		final int index = route == null ? -1 : route.getPlatformIdIndex(platformId);
+		final KrLanzhouPsdSignTextureCache.TextPair current = splitName(currentStation == null ? "" : currentStation.name);
+		final KrLanzhouPsdSignTextureCache.TextPair next = route == null || index + 1 >= route.platformIds.size() ?
 				KrLanzhouPsdSignTextureCache.TextPair.EMPTY :
-				splitName(route.stop(index + 1).name());
+				splitName(stationName(route.platformIds.get(index + 1).platformId));
 		KrLanzhouPsdSignTextureCache.TextPair destination = route == null ?
 				KrLanzhouPsdSignTextureCache.TextPair.EMPTY :
-				splitName(route.destination(index));
+				splitName(ClientData.DATA_CACHE.getFormattedRouteDestination(route, index, ""));
 		if (destination.equals(KrLanzhouPsdSignTextureCache.TextPair.EMPTY) && route != null) {
-			destination = splitName(route.stop(route.stops().size() - 1).name());
+			destination = splitName(stationName(route.platformIds.get(route.platformIds.size() - 1).platformId));
 		}
 		return new KrLanzhouPsdSignTextureCache.SignSpec(nextMode, current, destination, next,
-				route == null ? "" : route.lineNumber());
+				route == null ? "" : lineNumber(route));
 	}
 
-	private static KrLanzhouPsdRouteTextureCache.RouteSpec routeSpecForPlatform(KrPsdDisplaySnapshot display,
-			KrPsdDisplaySnapshot.RouteView route, boolean flip, int totalBlocks) {
-		if (KrPsdDisplaySources.needsRefresh(routeStopsRefreshTime)) {
+	private static KrLanzhouPsdRouteTextureCache.RouteSpec routeSpecForPlatform(long platformId, boolean flip, int totalBlocks) {
+		if (ClientData.DATA_CACHE.needsRefresh(routeStopsRefreshTime)) {
 			ROUTE_STOPS.clear();
 			routeStopsRefreshTime = System.currentTimeMillis();
 		}
-		return new KrLanzhouPsdRouteTextureCache.RouteSpec(route == null ? List.of() :
-				ROUTE_STOPS.computeIfAbsent(new RouteStopKey(display.platformId(), route.id()),
-						key -> buildStopsForPlatform(KrPsdDisplaySources.withAllRoutes(display), route)),
-				flip, totalBlocks);
+		return new KrLanzhouPsdRouteTextureCache.RouteSpec(
+				ROUTE_STOPS.computeIfAbsent(platformId, KrLanzhouPsdTopRenderer::buildStopsForPlatform), flip, totalBlocks);
 	}
 
-	private static List<KrLanzhouPsdRouteTextureCache.Stop> buildStopsForPlatform(KrPsdDisplaySnapshot display,
-			KrPsdDisplaySnapshot.RouteView route) {
-		final long platformId = display.platformId();
-		final List<KrPsdDisplaySnapshot.Stop> stations = new ArrayList<>();
+	private static List<KrLanzhouPsdRouteTextureCache.Stop> buildStopsForPlatform(long platformId) {
+		final Route route = routeForPlatform(platformId);
+		if (route == null) return List.of();
+		final List<Station> stations = new ArrayList<>();
 		int currentIndex = -1;
-		for (final KrPsdDisplaySnapshot.Stop station : route.stops()) {
-			if (station.stationId() < 0) continue;
-			if (stations.isEmpty() || stations.get(stations.size() - 1).stationId() != station.stationId()) stations.add(station);
-			if (station.platformId() == platformId) currentIndex = stations.size() - 1;
+		for (final Route.RoutePlatform routePlatform : route.platformIds) {
+			final Station station = ClientData.DATA_CACHE.platformIdToStation.get(routePlatform.platformId);
+			if (station == null) continue;
+			if (stations.isEmpty() || stations.get(stations.size() - 1).id != station.id) stations.add(station);
+			if (routePlatform.platformId == platformId) currentIndex = stations.size() - 1;
 		}
 		if (currentIndex < 0) return List.of();
 		final List<KrLanzhouPsdRouteTextureCache.Stop> allStops = new ArrayList<>(stations.size());
 		final String primaryLine = routeLineKey(route);
 		for (int index = 0; index < stations.size(); index++) {
-			final KrPsdDisplaySnapshot.Stop station = stations.get(index);
+			final Station station = stations.get(index);
 			final List<KrLanzhouPsdRouteTextureCache.Transfer> transfers = new ArrayList<>();
 			final Set<String> seenLines = new HashSet<>();
-			display.allRoutes().stream().filter(candidate -> candidate.id() != route.id())
-					.sorted(java.util.Comparator.comparingLong(KrPsdDisplaySnapshot.RouteView::id)).forEach(candidate -> {
+			ClientData.ROUTES.stream().filter(candidate -> !candidate.isHidden && candidate.id != route.id)
+					.sorted(Comparator.comparingLong(candidate -> candidate.id)).forEach(candidate -> {
 						final String lineKey = routeLineKey(candidate);
 						if (lineKey.equals(primaryLine) || !seenLines.add(lineKey)) return;
-						final boolean servesStation = candidate.containsStation(station.stationId());
+						final boolean servesStation = candidate.platformIds.stream().anyMatch(candidatePlatform -> {
+							final Station candidateStation = ClientData.DATA_CACHE.platformIdToStation.get(candidatePlatform.platformId);
+							return candidateStation != null && candidateStation.id == station.id;
+						});
 						if (!servesStation) {
 							seenLines.remove(lineKey);
 							return;
 						}
-						final String number = candidate.lineNumber();
-						final KrLanzhouPsdSignTextureCache.TextPair name = splitName(candidate.name().split("\\|\\|", 2)[0]);
+						final String number = lineNumber(candidate);
+						final KrLanzhouPsdSignTextureCache.TextPair name = splitName(candidate.name.split("\\|\\|", 2)[0]);
 						transfers.add(new KrLanzhouPsdRouteTextureCache.Transfer(
 								number.isBlank() ? name.cjk().isBlank() ? name.latin() : name.cjk() : number,
-								candidate.color(), !number.isBlank()));
+								candidate.color, !number.isBlank()));
 					});
-			allStops.add(new KrLanzhouPsdRouteTextureCache.Stop(splitName(station.name()), index == currentIndex,
+			allStops.add(new KrLanzhouPsdRouteTextureCache.Stop(splitName(station.name), index == currentIndex,
 					List.copyOf(transfers)));
 		}
 		return List.copyOf(allStops);
 	}
 
-	private static String routeLineKey(KrPsdDisplaySnapshot.RouteView route) {
-		final String number = route.lineNumber();
-		return number.isBlank() ? route.color() + ":" + route.name().split("\\|\\|", 2)[0].trim() :
-				"number:" + number + ":" + route.color();
+	private static String routeLineKey(Route route) {
+		final String number = lineNumber(route);
+		return number.isBlank() ? route.color + ":" + route.name.split("\\|\\|", 2)[0].trim() :
+				"number:" + number + ":" + route.color;
+	}
+
+	private static Route routeForPlatform(long platformId) {
+		return ClientData.ROUTES.stream()
+				.filter(candidate -> !candidate.isHidden && candidate.containsPlatformId(platformId) && !candidate.platformIds.isEmpty())
+				.min(Comparator.<Route, Boolean>comparing(candidate ->
+						candidate.getPlatformIdIndex(platformId) >= candidate.platformIds.size() - 1)
+						.thenComparingLong(candidate -> candidate.id)).orElse(null);
+	}
+
+	private static String stationName(long platformId) {
+		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+		return station == null ? "" : station.name;
 	}
 
 	private static KrLanzhouPsdSignTextureCache.TextPair splitName(String name) {
@@ -176,6 +182,13 @@ public final class KrLanzhouPsdTopRenderer extends RenderRouteBase<KrLanzhouPsdT
 		return new KrLanzhouPsdSignTextureCache.TextPair(cjk, latin);
 	}
 
-	private record RouteStopKey(long platformId, long routeId) {
+	private static String lineNumber(Route route) {
+		if (route.lightRailRouteNumber != null && !route.lightRailRouteNumber.isBlank()) {
+			return route.lightRailRouteNumber.trim();
+		}
+		// For example, "兰州轨道交通1号线|Line 1" supplies the badge.
+		final java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?<!\\d)(\\d{1,3})号线|(?:^|\\|)\\s*(\\d{1,3})\\b")
+				.matcher(route.name);
+		return matcher.find() ? matcher.group(1) == null ? matcher.group(2) : matcher.group(1) : "";
 	}
 }
