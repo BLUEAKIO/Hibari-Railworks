@@ -2,10 +2,14 @@ package com.kivotosrailway.client;
 
 import com.kivotosrailway.KivotosRailwayMod;
 import com.kivotosrailway.KivotosRailwayFacilities;
+import com.kivotosrailway.KrGuangzhouPsdTopBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.BlockPSDTop;
 import mtr.block.IBlock.EnumSide;
+import mtr.client.ClientData;
+import mtr.data.Route;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -30,8 +34,6 @@ final class KrGroundGuideRenderer {
 			"textures/block/railway/platform-door/kr_lanzhou_platform_arrow.png");
 	private static final ResourceLocation TOKYU_TEXTURE = new ResourceLocation(KivotosRailwayMod.MOD_ID,
 			"textures/block/railway/tokyu-railway-platform-door/tokyu_platform_arrow.png");
-	private static final ResourceLocation GUANGZHOU_TEXTURE = new ResourceLocation(KivotosRailwayMod.MOD_ID,
-			"textures/block/railway/guangzhou-railway-platform-door/guangzhou_platform_arrow.png");
 	// Keep the guide just above the floor; the YMTR arrow model is hidden for KR doors.
 	private static final float SURFACE_OFFSET = 0.0125F;
 
@@ -49,20 +51,40 @@ final class KrGroundGuideRenderer {
 
 		final BlockPos doorPos = entity.getBlockPos();
 		final Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING);
-		final VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(textureFor(state)));
+		final boolean guangzhou = state.is(KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK);
+		final ResourceLocation texture;
+		if (guangzhou) {
+			if (!(level.getBlockEntity(doorPos.above(2)) instanceof KrGuangzhouPsdTopBlockEntity top)) return;
+			final long platformId = top.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
+			if (!KrPsdRouteVisibility.hasRoute(platformId)) return;
+			final Route route = KrGuangzhouPsdTopRenderer.routeForPlatform(platformId);
+			if (route == null) return;
+			final int index = route.getPlatformIdIndex(platformId);
+			if (index < 0) return;
+			final var destination = KrGuangzhouPsdTopRenderer.splitName(
+					ClientData.DATA_CACHE.getFormattedRouteDestination(route, index, ""));
+			if (destination.cjk().isBlank() && destination.latin().isBlank()) return;
+			final boolean leftward = (top.getBlockState().getValue(BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
+			texture = KrGuangzhouGroundGuideTextureCache.get(destination, leftward);
+		} else {
+			texture = textureFor(state);
+		}
+		final VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
 		if (side == EnumSide.LEFT) {
 			final BlockPos outer = doorPos.relative(facing.getCounterClockWise());
 			if (!(level.getBlockState(outer).getBlock() instanceof BlockPSDAPGDoorBase)) {
-				draw(level, doorPos, outer, facing, 0, 0.5F, poseStack, vertices, light, overlay);
+				draw(level, doorPos, outer, facing, 0, guangzhou ? 0.25F : 0.5F,
+						poseStack, vertices, light, overlay);
 			}
-			draw(level, doorPos, doorPos, facing, 0.5F, 1,
+			draw(level, doorPos, doorPos, facing, guangzhou ? 0.25F : 0.5F, guangzhou ? 0.5F : 1,
 					poseStack, vertices, light, overlay);
 		} else {
-			draw(level, doorPos, doorPos, facing, 1, 0.5F,
+			draw(level, doorPos, doorPos, facing, guangzhou ? 0.5F : 1, guangzhou ? 0.75F : 0.5F,
 					poseStack, vertices, light, overlay);
 			final BlockPos outer = doorPos.relative(facing.getClockWise());
 			if (!(level.getBlockState(outer).getBlock() instanceof BlockPSDAPGDoorBase)) {
-				draw(level, doorPos, outer, facing, 0.5F, 0, poseStack, vertices, light, overlay);
+				draw(level, doorPos, outer, facing, guangzhou ? 0.75F : 0.5F, guangzhou ? 1 : 0,
+						poseStack, vertices, light, overlay);
 			}
 		}
 	}
@@ -71,7 +93,6 @@ final class KrGroundGuideRenderer {
 		if (state.is(KivotosRailwayFacilities.APG_DOOR_BLOCK)) return MAIN_APG_TEXTURE;
 		if (state.is(KivotosRailwayFacilities.LANZHOU_PSD_DOOR_BLOCK)) return LANZHOU_TEXTURE;
 		if (state.is(KivotosRailwayFacilities.TOKYU_PSD_DOOR_BLOCK)) return TOKYU_TEXTURE;
-		if (state.is(KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK)) return GUANGZHOU_TEXTURE;
 		return MAIN_PSD_TEXTURE;
 	}
 

@@ -32,6 +32,7 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 				KrLanzhouPsdRouteTextureCache.invalidate();
 				KrTokyuPsdTextureCache.invalidate();
 				KrGuangzhouPsdTextureCache.invalidate();
+				KrGuangzhouGroundGuideTextureCache.invalidate();
 				KrPsdRouteVisibility.invalidate();
 			}
 		});
