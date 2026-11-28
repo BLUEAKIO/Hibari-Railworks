@@ -65,5 +65,14 @@
   "message.hibarirail.door_number_not_door": "请点击完整的 KR 双扇屏蔽门",
   "message.hibarirail.door_number_invalid_range": "首尾门须同款、同高且位于同一直线上（最多 128 组）",
   "message.hibarirail.door_number_permission": "你没有编辑铁路数据的权限",
+  "block.hibarirail.guangzhou_psd_door": "广州地铁全高屏蔽门",
+  "item.hibarirail.guangzhou_psd_door": "广州地铁全高屏蔽门",
+  "block.hibarirail.guangzhou_psd_glass": "广州地铁全高屏蔽门玻璃隔断",
+  "item.hibarirail.guangzhou_psd_glass": "广州地铁全高屏蔽门玻璃隔断",
+  "block.hibarirail.guangzhou_psd_glass_end": "广州地铁全高屏蔽门端部隔断",
+  "item.hibarirail.guangzhou_psd_glass_end": "广州地铁全高屏蔽门端部隔断",
+  "block.hibarirail.guangzhou_psd_glass_color_strip": "广州地铁全高屏蔽门玻璃隔断（仅显示色带）",
+  "item.hibarirail.guangzhou_psd_glass_color_strip": "广州地铁全高屏蔽门玻璃隔断（仅显示色带）",
+  "block.hibarirail.guangzhou_psd_top": "广州地铁全高屏蔽门盖板",
   "key.categories.hibarirail": "KR Minecraft"
 }

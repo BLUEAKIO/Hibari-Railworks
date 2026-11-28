@@ -1,0 +1,11 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "frame": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_frame",
+    "glass": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_front",
+    "glass_back": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_back",
+    "cap": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_cap",
+    "edge": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_cap_edge",
+    "particle": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_front"
+  }
+}

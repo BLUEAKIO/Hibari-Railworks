@@ -8,7 +8,8 @@
     "EditNameColorScreenBaseAccessor",
     "EditRouteScreenMixin",
     "EditStationScreenMixin",
-    "RenderPSDAPGDoorMixin"
+    "RenderPSDAPGDoorMixin",
+    "RenderRouteBaseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

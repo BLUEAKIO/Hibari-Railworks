@@ -30,6 +30,8 @@ final class KrGroundGuideRenderer {
 			"textures/block/railway/platform-door/kr_lanzhou_platform_arrow.png");
 	private static final ResourceLocation TOKYU_TEXTURE = new ResourceLocation(KivotosRailwayMod.MOD_ID,
 			"textures/block/railway/tokyu-railway-platform-door/tokyu_platform_arrow.png");
+	private static final ResourceLocation GUANGZHOU_TEXTURE = new ResourceLocation(KivotosRailwayMod.MOD_ID,
+			"textures/block/railway/guangzhou-railway-platform-door/guangzhou_platform_arrow.png");
 	// Keep the guide just above the floor; the YMTR arrow model is hidden for KR doors.
 	private static final float SURFACE_OFFSET = 0.0125F;
 
@@ -69,6 +71,7 @@ final class KrGroundGuideRenderer {
 		if (state.is(KivotosRailwayFacilities.APG_DOOR_BLOCK)) return MAIN_APG_TEXTURE;
 		if (state.is(KivotosRailwayFacilities.LANZHOU_PSD_DOOR_BLOCK)) return LANZHOU_TEXTURE;
 		if (state.is(KivotosRailwayFacilities.TOKYU_PSD_DOOR_BLOCK)) return TOKYU_TEXTURE;
+		if (state.is(KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK)) return GUANGZHOU_TEXTURE;
 		return MAIN_PSD_TEXTURE;
 	}
 

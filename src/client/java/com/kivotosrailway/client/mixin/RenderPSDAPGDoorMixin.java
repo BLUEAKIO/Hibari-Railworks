@@ -3,6 +3,7 @@ package com.kivotosrailway.client.mixin;
 import com.kivotosrailway.KrMainApgDoorBlockEntity;
 import com.kivotosrailway.KrPsdDoorBlockEntity;
 import com.kivotosrailway.KrTokyuPsdDoorBlockEntity;
+import com.kivotosrailway.KrGuangzhouPsdDoorBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.block.BlockPSDAPGDoorBase;
@@ -28,21 +29,24 @@ public abstract class RenderPSDAPGDoorMixin {
 			float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
 		// Tokyu draws its own lamp on the cover texture. YMTR's upper-door lamp
 		// adds a separate cube below it and has no matching Tokyu light texture.
-		if (entity instanceof KrTokyuPsdDoorBlockEntity && "mtr".equals(texture.getNamespace())
+		if ((entity instanceof KrTokyuPsdDoorBlockEntity || entity instanceof KrGuangzhouPsdDoorBlockEntity)
+				&& "mtr".equals(texture.getNamespace())
 				&& texture.getPath().startsWith("textures/block/light_")) return;
-		final ResourceLocation selectedTexture = entity instanceof KrTokyuPsdDoorBlockEntity
-				? kivotosrailway$tokyuDoorTexture(texture)
+		final ResourceLocation selectedTexture = entity instanceof KrGuangzhouPsdDoorBlockEntity
+				? kivotosrailway$namedDoorTexture(texture, "guangzhou")
+				: entity instanceof KrTokyuPsdDoorBlockEntity
+				? kivotosrailway$namedDoorTexture(texture, "tokyu")
 				: entity instanceof KrPsdDoorBlockEntity || entity instanceof KrMainApgDoorBlockEntity
 				? kivotosrailway$localDoorTexture(texture) : texture;
 		RenderTrains.scheduleRender(selectedTexture, priority, layer, callback);
 	}
 
 	@Unique
-	private static ResourceLocation kivotosrailway$tokyuDoorTexture(ResourceLocation texture) {
+	private static ResourceLocation kivotosrailway$namedDoorTexture(ResourceLocation texture, String name) {
 		final ResourceLocation local = kivotosrailway$localDoorTexture(texture);
 		return local.getNamespace().equals("hibarirail")
 				? new ResourceLocation("hibarirail", local.getPath()
-						.replace("railway/platform-door/kr_main_", "railway/tokyu-railway-platform-door/tokyu_"))
+						.replace("railway/platform-door/kr_main_", "railway/" + name + "-railway-platform-door/" + name + "_"))
 				: local;
 	}
 

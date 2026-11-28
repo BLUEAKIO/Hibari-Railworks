@@ -53,6 +53,19 @@ public final class KivotosRailwayFacilities {
 	public static final KrPsdItem TOKYU_PSD_GLASS = new KrPsdItem(TOKYU_PSD_GLASS_BLOCK, false, true, TOKYU_PSD_TOP_BLOCK);
 	public static final KrPsdItem TOKYU_PSD_GLASS_END = new KrPsdItem(TOKYU_PSD_GLASS_END_BLOCK, false, true, TOKYU_PSD_TOP_BLOCK);
 	public static final KrPsdItem TOKYU_PSD_GLASS_COLOR_STRIP = new KrPsdItem(TOKYU_PSD_GLASS_COLOR_STRIP_BLOCK, false, true, TOKYU_PSD_TOP_BLOCK);
+	public static final KrGuangzhouPsdDoorBlock GUANGZHOU_PSD_DOOR_BLOCK = new KrGuangzhouPsdDoorBlock();
+	public static final KrGuangzhouPsdGlassBlock GUANGZHOU_PSD_GLASS_BLOCK = new KrGuangzhouPsdGlassBlock();
+	public static final KrGuangzhouPsdGlassEndBlock GUANGZHOU_PSD_GLASS_END_BLOCK = new KrGuangzhouPsdGlassEndBlock();
+	public static final KrGuangzhouPsdGlassColorStripBlock GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK = new KrGuangzhouPsdGlassColorStripBlock();
+	public static final KrGuangzhouPsdTopBlock GUANGZHOU_PSD_TOP_BLOCK = new KrGuangzhouPsdTopBlock();
+	public static final BlockEntityType<KrGuangzhouPsdDoorBlockEntity> GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE =
+			BlockEntityType.Builder.of(KrGuangzhouPsdDoorBlockEntity::new, GUANGZHOU_PSD_DOOR_BLOCK).build(null);
+	public static final BlockEntityType<KrGuangzhouPsdTopBlockEntity> GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE =
+			BlockEntityType.Builder.of(KrGuangzhouPsdTopBlockEntity::new, GUANGZHOU_PSD_TOP_BLOCK).build(null);
+	public static final KrPsdItem GUANGZHOU_PSD_DOOR = new KrPsdItem(GUANGZHOU_PSD_DOOR_BLOCK, true, true, GUANGZHOU_PSD_TOP_BLOCK);
+	public static final KrPsdItem GUANGZHOU_PSD_GLASS = new KrPsdItem(GUANGZHOU_PSD_GLASS_BLOCK, false, true, GUANGZHOU_PSD_TOP_BLOCK);
+	public static final KrPsdItem GUANGZHOU_PSD_GLASS_END = new KrPsdItem(GUANGZHOU_PSD_GLASS_END_BLOCK, false, true, GUANGZHOU_PSD_TOP_BLOCK);
+	public static final KrPsdItem GUANGZHOU_PSD_GLASS_COLOR_STRIP = new KrPsdItem(GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK, false, true, GUANGZHOU_PSD_TOP_BLOCK);
 
 	public static final KrMainApgDoorBlock APG_DOOR_BLOCK = new KrMainApgDoorBlock();
 	public static final KrMainApgGlassBlock APG_GLASS_BLOCK = new KrMainApgGlassBlock();
@@ -105,6 +118,17 @@ public final class KivotosRailwayFacilities {
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(KivotosRailwayMod.MOD_ID, "tokyu_psd_glass"), TOKYU_PSD_GLASS);
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(KivotosRailwayMod.MOD_ID, "tokyu_psd_glass_end"), TOKYU_PSD_GLASS_END);
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(KivotosRailwayMod.MOD_ID, "tokyu_psd_glass_color_strip"), TOKYU_PSD_GLASS_COLOR_STRIP);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_door"), GUANGZHOU_PSD_DOOR_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_glass"), GUANGZHOU_PSD_GLASS_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_glass_end"), GUANGZHOU_PSD_GLASS_END_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_glass_color_strip"), GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_top"), GUANGZHOU_PSD_TOP_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_door"), GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_top"), GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_door"), GUANGZHOU_PSD_DOOR);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_glass"), GUANGZHOU_PSD_GLASS);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_glass_end"), GUANGZHOU_PSD_GLASS_END);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(KivotosRailwayMod.MOD_ID, "guangzhou_psd_glass_color_strip"), GUANGZHOU_PSD_GLASS_COLOR_STRIP);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "kr_main_apg_door"), APG_DOOR_BLOCK);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "kr_main_apg_glass"), APG_GLASS_BLOCK);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "kr_main_apg_glass_end"), APG_GLASS_END_BLOCK);
@@ -128,6 +152,10 @@ public final class KivotosRailwayFacilities {
 		output.accept(TOKYU_PSD_GLASS);
 		output.accept(TOKYU_PSD_GLASS_END);
 		output.accept(TOKYU_PSD_GLASS_COLOR_STRIP);
+		output.accept(GUANGZHOU_PSD_DOOR);
+		output.accept(GUANGZHOU_PSD_GLASS);
+		output.accept(GUANGZHOU_PSD_GLASS_END);
+		output.accept(GUANGZHOU_PSD_GLASS_COLOR_STRIP);
 		output.accept(MAIN_APG_DOOR);
 		output.accept(MAIN_APG_GLASS);
 		output.accept(MAIN_APG_GLASS_END);

@@ -29,6 +29,9 @@ public final class KrDoorNumberNetworking {
 	public static final ResourceLocation PREVIEW = id("door_number_preview");
 	public static final ResourceLocation APPLY = id("door_number_apply");
 	public static final ResourceLocation RESULT = id("door_number_result");
+	public static final ResourceLocation QUERY = id("door_number_query");
+	public static final ResourceLocation SYNC = id("door_number_sync");
+	private static final int MAX_SYNC_ENTRIES = 128;
 	private static final Map<UUID, Selection> SELECTIONS = new HashMap<>();
 
 	private KrDoorNumberNetworking() {
@@ -46,6 +49,22 @@ public final class KrDoorNumberNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(APPLY, (server, player, handler, packet, sender) -> {
 			final String start = packet.readUtf(24).trim();
 			server.execute(() -> apply(player, start));
+		});
+		ServerPlayNetworking.registerGlobalReceiver(QUERY, (server, player, handler, packet, sender) -> {
+			final int count = packet.readVarInt();
+			if (count < 1 || count > MAX_SYNC_ENTRIES) return;
+			final List<BlockPos> anchors = new java.util.ArrayList<>(count);
+			for (int i = 0; i < count; i++) anchors.add(packet.readBlockPos());
+			server.execute(() -> {
+				final ServerLevel level = player.serverLevel();
+				final KrDoorNumbers numbers = KrDoorNumbers.get(level);
+				final List<String> labels = new java.util.ArrayList<>(anchors.size());
+				for (final BlockPos anchor : anchors) {
+					labels.add(level.hasChunkAt(anchor) && anchor.distSqr(player.blockPosition()) <= 192 * 192
+							&& KrDoorNumbering.anchor(level, anchor) != null ? numbers.get(anchor) : "");
+				}
+				sync(player, anchors, labels);
+			});
 		});
 	}
 
@@ -124,7 +143,23 @@ public final class KrDoorNumberNetworking {
 			return;
 		}
 		SELECTIONS.remove(player.getUUID());
+		for (final ServerPlayer watcher : level.players()) sync(watcher, current, labels);
 		result(player, true, current.size());
+	}
+
+	private static void sync(ServerPlayer player, List<BlockPos> anchors, List<String> labels) {
+		if (!ServerPlayNetworking.canSend(player, SYNC)) return;
+		for (int start = 0; start < anchors.size(); start += MAX_SYNC_ENTRIES) {
+			final int end = Math.min(start + MAX_SYNC_ENTRIES, anchors.size());
+			final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
+			packet.writeResourceLocation(player.level().dimension().location());
+			packet.writeVarInt(end - start);
+			for (int i = start; i < end; i++) {
+				packet.writeBlockPos(anchors.get(i));
+				packet.writeUtf(labels.get(i), 24);
+			}
+			ServerPlayNetworking.send(player, SYNC, packet);
+		}
 	}
 
 	private static void result(ServerPlayer player, boolean success, int count) {

@@ -16,7 +16,9 @@ public final class KivotosRailwayClient implements ClientModInitializer {
 			final ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
 			if (!KivotosRailwayMod.MOD_ID.equals(id.getNamespace())) return;
 			if (switch (id.getPath()) {
-				case "lanzhou_psd_door", "lanzhou_psd_glass", "lanzhou_psd_glass_end" -> true;
+				case "lanzhou_psd_door", "lanzhou_psd_glass", "lanzhou_psd_glass_end",
+						"guangzhou_psd_door", "guangzhou_psd_glass", "guangzhou_psd_glass_end",
+						"guangzhou_psd_glass_color_strip" -> true;
 				default -> false;
 			}) lines.add(Component.translatable("tooltip." + KivotosRailwayMod.MOD_ID + ".experimental")
 					.withStyle(ChatFormatting.GOLD));

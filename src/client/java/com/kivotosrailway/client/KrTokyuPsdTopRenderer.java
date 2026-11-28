@@ -67,6 +67,8 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		final boolean colorStripOnly = block instanceof KrTokyuPsdGlassColorStripBlock;
 		if (!door && !glass && !end && !colorStripOnly) return;
 		if (door && below.getValue(BlockPSDAPGDoorBase.SIDE) != IBlock.EnumSide.LEFT) return;
+		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
+		if (!KrPsdRouteVisibility.hasRoute(platformId)) return;
 
 		final Direction facing = top.getValue(BlockPSDTop.FACING);
 		final Direction left = facing.getCounterClockWise();
@@ -78,7 +80,6 @@ public final class KrTokyuPsdTopRenderer extends BlockEntityRendererMapper<KrTok
 		final int panels = door ? 2 : glass ? Math.min(8, glassPanels - segmentStart) : 1;
 		final int doorGroupsToLeft = run == null ? 0 : run.doorGroupsToLeft();
 		final Kind kind = door ? Kind.DOOR : end || colorStripOnly ? Kind.END : doorGroupsToLeft % 2 == 0 ? Kind.ROUTE : Kind.DIRECTION;
-		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
 		final Route route = routeForPlatform(platformId);
 		final int routeIndex = route == null ? -1 : route.getPlatformIdIndex(platformId);
 		final int color = route == null ? DEFAULT_BLUE : 0xFF000000 | route.color;

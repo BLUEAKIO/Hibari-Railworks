@@ -31,6 +31,8 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 				KrLanzhouPsdSignTextureCache.invalidate();
 				KrLanzhouPsdRouteTextureCache.invalidate();
 				KrTokyuPsdTextureCache.invalidate();
+				KrGuangzhouPsdTextureCache.invalidate();
+				KrPsdRouteVisibility.invalidate();
 			}
 		});
 		ModelLoadingPlugin.register(context -> {
@@ -66,6 +68,11 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.TOKYU_PSD_GLASS_END_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.TOKYU_PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.TOKYU_PSD_TOP_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_END_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_TOP_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.APG_DOOR_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.APG_GLASS_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.APG_GLASS_END_BLOCK, RenderType.cutout());
@@ -83,6 +90,10 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 				context -> new KrGuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new KrTokyuPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
+		BlockEntityRenderers.register(KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
+				context -> new KrGuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
+		BlockEntityRenderers.register(KivotosRailwayFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
+				context -> new KrGuangzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE,
 				context -> new KrGuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 2));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_APG_GLASS_BLOCK_ENTITY_TYPE,

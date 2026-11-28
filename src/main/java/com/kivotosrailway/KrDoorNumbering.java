@@ -106,6 +106,7 @@ public final class KrDoorNumbering {
 		return block == KivotosRailwayFacilities.PSD_DOOR_BLOCK
 				|| block == KivotosRailwayFacilities.APG_DOOR_BLOCK
 				|| block == KivotosRailwayFacilities.LANZHOU_PSD_DOOR_BLOCK
-				|| block == KivotosRailwayFacilities.TOKYU_PSD_DOOR_BLOCK;
+				|| block == KivotosRailwayFacilities.TOKYU_PSD_DOOR_BLOCK
+				|| block == KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK;
 	}
 }
