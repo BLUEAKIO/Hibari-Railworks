@@ -36,11 +36,26 @@ public final class KrRegressionTests {
 		check(KrDoorNumbering.labels("1-09A", 2).equals(List.of("1-09A", "1-10A")),
 				"door labels increment their final numeric segment");
 		check(KrDoorNumbering.labels("door", 2).isEmpty(), "door labels reject missing numbers");
+		check("1".equals(KrDoorNumbering.guangzhouDisplayNumber("01")),
+				"Guangzhou signs remove numeric padding");
+		check("G1-A".equals(KrDoorNumbering.guangzhouDisplayNumber("G001-A")),
+				"Guangzhou signs preserve code prefix and suffix");
+		check("0".equals(KrDoorNumbering.guangzhouDisplayNumber("000")),
+				"zero code retains one digit");
 		final KrDoorNumbers doorNumbers = new KrDoorNumbers();
 		final BlockPos anchor = new BlockPos(12, 64, -20);
-		doorNumbers.setBatch(List.of(anchor), List.of("A01"));
+		doorNumbers.setBatchCodes(List.of(anchor), List.of("A01"), List.of("1车4门"));
 		check("A01".equals(KrDoorNumbers.load(doorNumbers.save(new CompoundTag())).get(anchor)),
-				"door group label survives world-data serialization");
+				"inside code survives world-data serialization");
+		check("1车4门".equals(KrDoorNumbers.load(doorNumbers.save(new CompoundTag())).getOutside(anchor)),
+				"outside code survives world-data serialization");
+		final CompoundTag oldDoorData = new CompoundTag();
+		final CompoundTag oldNumbers = new CompoundTag();
+		oldNumbers.putString(Long.toString(anchor.asLong()), "A01");
+		oldDoorData.put("numbers", oldNumbers);
+		check("A01".equals(KrDoorNumbers.load(oldDoorData).get(anchor))
+					&& KrDoorNumbers.load(oldDoorData).getOutside(anchor).isEmpty(),
+				"old door-number worlds keep inside codes and have no outside code");
 		SharedConstants.tryDetectVersion();
 		final var dataDir = Files.createTempDirectory("kr-door-numbers");
 		final DimensionDataStorage storage = new DimensionDataStorage(dataDir.toFile(), DataFixers.getDataFixer());
@@ -50,6 +65,8 @@ public final class KrRegressionTests {
 				SharedConstants.getCurrentVersion().getDataVersion().getVersion());
 		check(onDisk != null && "A01".equals(onDisk.getCompound("data").getCompound("numbers")
 				.getString(Long.toString(anchor.asLong()))), "door group label is readable from the saved file");
+		check("1车4门".equals(onDisk.getCompound("data").getCompound("outside_numbers")
+				.getString(Long.toString(anchor.asLong()))), "outside code is readable from the saved file");
 		System.out.println("KR storage regressions passed");
 	}
 

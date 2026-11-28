@@ -89,6 +89,27 @@ public final class KrDoorNumbering {
 		return List.copyOf(result);
 	}
 
+	/** Remove padding only from the final numeric segment used by the numbering tool. */
+	public static String guangzhouDisplayNumber(String label) {
+		if (label == null || label.isEmpty()) return "";
+		int end = label.length();
+		while (end > 0 && !Character.isDigit(label.charAt(end - 1))) end--;
+		int begin = end;
+		while (begin > 0 && Character.isDigit(label.charAt(begin - 1))) begin--;
+		if (begin == end) return label;
+		int significant = begin;
+		while (significant < end - 1 && label.charAt(significant) == '0') significant++;
+		return label.substring(0, begin) + label.substring(significant);
+	}
+
+	public static boolean validLabel(String label, boolean optional) {
+		if (label == null || label.length() > 24 || (!optional && label.isBlank())) return false;
+		for (int i = 0; i < label.length(); i++) {
+			if (Character.isISOControl(label.charAt(i))) return false;
+		}
+		return true;
+	}
+
 	private static boolean validGroup(Level level, BlockPos left, Block block, Direction facing) {
 		if (!level.hasChunkAt(left) || !level.hasChunkAt(left.relative(facing.getClockWise()))) return false;
 		final BlockState leftState = level.getBlockState(left);

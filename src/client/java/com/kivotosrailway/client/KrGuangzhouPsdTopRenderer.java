@@ -2,6 +2,7 @@ package com.kivotosrailway.client;
 
 import com.kivotosrailway.KrGuangzhouPsdDoorBlock;
 import com.kivotosrailway.KrGuangzhouPsdDoorBlockEntity;
+import com.kivotosrailway.KrDoorNumbering;
 import com.kivotosrailway.KrGuangzhouPsdGlassBlock;
 import com.kivotosrailway.KrGuangzhouPsdGlassColorStripBlock;
 import com.kivotosrailway.KrGuangzhouPsdGlassEndBlock;
@@ -103,7 +104,7 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 		final boolean lampOn = open >= BlockPSDAPGDoorBase.MAX_OPEN_VALUE ||
 				open > 0 && (System.currentTimeMillis() / 500) % 2 == 0;
 		final String doorNumber = door && level instanceof ClientLevel clientLevel
-				? KrDoorNumberClient.numberAt(clientLevel, pos.below(2)) : "";
+				? KrDoorNumbering.guangzhouDisplayNumber(KrDoorNumberClient.numberAt(clientLevel, pos.below(2))) : "";
 		final SignSpec spec = new SignSpec(kind, panels, glass ? glassPanels : 0,
 				glass ? segmentStart : 0, color, lineCode, stationCode,
 				platform == null ? "" : platform.name.split("\\|", 2)[0],

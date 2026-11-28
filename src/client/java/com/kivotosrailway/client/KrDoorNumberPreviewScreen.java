@@ -8,74 +8,172 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-/** Preview the full ordered segment before writing any numbers to the world. */
+/** Preview generated codes and edit either side of each validated door group. */
 public final class KrDoorNumberPreviewScreen extends Screen {
+	private static final int LIST_TOP = 139;
 	private final List<Entry> entries;
+	private final boolean guangzhou;
+	private final Map<Integer, String> insideEdits = new HashMap<>();
+	private final Map<Integer, String> outsideEdits = new HashMap<>();
 	private EditBox firstNumber;
+	private EditBox insideField;
+	private EditBox outsideField;
 	private Button saveButton;
+	private int selected;
 	private int scroll;
+	private boolean updatingFields;
 	private boolean saving;
 	private boolean saved;
 	private Component status = Component.empty();
 
-	public KrDoorNumberPreviewScreen(List<Entry> entries) {
+	public KrDoorNumberPreviewScreen(List<Entry> entries, boolean guangzhou) {
 		super(Component.translatable("gui.hibarirail.door_number_preview"));
 		this.entries = entries;
+		this.guangzhou = guangzhou;
 	}
 
 	@Override
 	protected void init() {
-		final String value = firstNumber == null ? entries.get(0).existing().isBlank() ? "01" : entries.get(0).existing()
+		final String existing = entries.get(0).existingInside();
+		final String start = firstNumber == null
+				? KrDoorNumbering.labels(existing, entries.size()).isEmpty() ? "01" : existing
 				: firstNumber.getValue();
-		firstNumber = new EditBox(font, width / 2 - 70, 49, 140, 20,
+		firstNumber = new EditBox(font, width / 2 - 70, 43, 140, 20,
 				Component.translatable("gui.hibarirail.door_number_start"));
 		firstNumber.setMaxLength(24);
-		firstNumber.setValue(value);
+		firstNumber.setValue(start);
+		firstNumber.setResponder(ignored -> {
+			if (!insideEdits.containsKey(selected)) refreshSelectedFields();
+		});
 		addRenderableWidget(firstNumber);
 		setInitialFocus(firstNumber);
-		saveButton = addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.door_number_save"),
+
+		final int fieldWidth = Math.min(140, (width - 24) / 2);
+		insideField = new EditBox(font, width / 2 - fieldWidth - 4, 105, fieldWidth, 20,
+				Component.translatable("gui.hibarirail.door_number_inside"));
+		insideField.setMaxLength(24);
+		insideField.setResponder(value -> {
+			if (!updatingFields) insideEdits.put(selected, value);
+		});
+		addRenderableWidget(insideField);
+		outsideField = new EditBox(font, width / 2 + 4, 105, fieldWidth, 20,
+				Component.translatable("gui.hibarirail.door_number_outside"));
+		outsideField.setMaxLength(24);
+		outsideField.setResponder(value -> {
+			if (!updatingFields) outsideEdits.put(selected, value);
+		});
+		addRenderableWidget(outsideField);
+		refreshSelectedFields();
+
+		addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.door_number_auto"),
 				button -> {
-					if (KrDoorNumberClient.apply(firstNumber.getValue())) {
-						saving = true;
-						status = Component.translatable("gui.hibarirail.door_number_saving");
-					} else status = Component.translatable("gui.hibarirail.door_number_failed");
-				}).bounds(width / 2 - 75, height - 53, 150, 20).build());
+					insideEdits.remove(selected);
+					refreshSelectedFields();
+				}).bounds(width - 82, 67, 74, 20).build());
+		saveButton = addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.door_number_save"),
+				button -> save()).bounds(width / 2 - 75, height - 53, 150, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
 				.bounds(width / 2 - 75, height - 29, 150, 20).build());
 	}
 
+	private void refreshSelectedFields() {
+		if (insideField == null || outsideField == null) return;
+		updatingFields = true;
+		final List<String> generated = KrDoorNumbering.labels(firstNumber.getValue().trim(), entries.size());
+		insideField.setValue(insideEdits.getOrDefault(selected, generated.isEmpty() ? "" : generated.get(selected)));
+		outsideField.setValue(outsideEdits.getOrDefault(selected, entries.get(selected).existingOutside()));
+		updatingFields = false;
+	}
+
+	private String insideAt(int index, List<String> generated) {
+		return insideEdits.getOrDefault(index, generated.isEmpty() ? "" : generated.get(index)).trim();
+	}
+
+	private String outsideAt(int index) {
+		return outsideEdits.getOrDefault(index, entries.get(index).existingOutside()).trim();
+	}
+
+	private void save() {
+		final List<String> generated = KrDoorNumbering.labels(firstNumber.getValue().trim(), entries.size());
+		if (generated.isEmpty()) return;
+		final List<String> inside = new ArrayList<>(entries.size());
+		final List<String> outside = new ArrayList<>(entries.size());
+		for (int i = 0; i < entries.size(); i++) {
+			inside.add(insideAt(i, generated));
+			outside.add(outsideAt(i));
+		}
+		if (KrDoorNumberClient.apply(firstNumber.getValue(), inside, outside)) {
+			saving = true;
+			status = Component.translatable("gui.hibarirail.door_number_saving");
+		} else status = Component.translatable("gui.hibarirail.door_number_failed");
+	}
+
+	@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (button == 0 && mouseX >= 8 && mouseX < width - 8 && mouseY >= LIST_TOP
+				&& mouseY < Math.min(height - 80, LIST_TOP + visibleRows() * 18)) {
+			final int index = scroll + ((int) mouseY - LIST_TOP) / 18;
+			if (index < entries.size()) {
+				selected = index;
+				refreshSelectedFields();
+				return true;
+			}
+		}
+		return super.mouseClicked(mouseX, mouseY, button);
+	}
+
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-		final int visible = Math.max(1, (height - 154) / 18);
-		scroll = Math.max(0, Math.min(Math.max(0, entries.size() - visible), scroll - (int) Math.signum(amount)));
+		scroll = Math.max(0, Math.min(Math.max(0, entries.size() - visibleRows()),
+				scroll - (int) Math.signum(amount)));
 		return true;
+	}
+
+	private int visibleRows() {
+		return Math.max(1, (height - 80 - LIST_TOP) / 18);
 	}
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		final List<String> labels = KrDoorNumbering.labels(firstNumber.getValue().trim(), entries.size());
-		saveButton.active = !labels.isEmpty() && !saving && !saved;
-		renderBackground(graphics);
-		graphics.drawCenteredString(font, title, width / 2, 17, 0xFFFFFF);
-		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_start"),
-				width / 2, 35, 0xAAAAAA);
-		final int left = Math.max(8, width / 2 - 150);
-		final int available = width - left - 8;
-		final int visible = Math.max(1, (height - 154) / 18);
-		for (int i = scroll; i < Math.min(entries.size(), scroll + visible); i++) {
-			final Entry entry = entries.get(i);
-			final BlockPos pos = entry.anchor();
-			final String next = labels.isEmpty() ? "?" : labels.get(i);
-			final String previous = entry.existing().isBlank() ? "" : "  (" + entry.existing() + ")";
-			final String text = (i + 1) + ".  " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()
-					+ "  →  " + next + previous;
-			graphics.drawString(font, font.plainSubstrByWidth(text, available), left, 82 + (i - scroll) * 18, 0xFFFFFF);
+		final List<String> generated = KrDoorNumbering.labels(firstNumber.getValue().trim(), entries.size());
+		boolean valid = !generated.isEmpty();
+		for (int i = 0; i < entries.size(); i++) {
+			valid &= KrDoorNumbering.validLabel(insideAt(i, generated), false)
+					&& KrDoorNumbering.validLabel(outsideAt(i), true);
 		}
-		final Component hint = labels.isEmpty()
-				? Component.translatable("gui.hibarirail.door_number_invalid") : status;
-		graphics.drawCenteredString(font, hint, width / 2, height - 68, labels.isEmpty() ? 0xFFAA55 : 0xAAAAAA);
+		saveButton.active = valid && !saving && !saved;
+		firstNumber.setEditable(!saving && !saved);
+		insideField.setEditable(!saving && !saved);
+		outsideField.setEditable(!saving && !saved);
+		renderBackground(graphics);
+		graphics.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF);
+		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_start"),
+				width / 2, 29, 0xAAAAAA);
+		final BlockPos pos = entries.get(selected).anchor();
+		graphics.drawString(font, (selected + 1) + ". " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ(),
+				8, 73, 0xFFFFFF);
+		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_inside"),
+				insideField.getX() + insideField.getWidth() / 2, 91, 0xAAAAAA);
+		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_outside"),
+				outsideField.getX() + outsideField.getWidth() / 2, 91, 0xAAAAAA);
+		final int available = width - 16;
+		for (int i = scroll; i < Math.min(entries.size(), scroll + visibleRows()); i++) {
+			final String raw = insideAt(i, generated);
+			final String display = guangzhou ? KrDoorNumbering.guangzhouDisplayNumber(raw) : raw;
+			final String outside = outsideAt(i);
+			final String row = Component.translatable("gui.hibarirail.door_number_row", i + 1,
+					raw.isEmpty() ? "?" : raw, display.isEmpty() ? "?" : display,
+					outside.isEmpty() ? "—" : outside).getString();
+			graphics.drawString(font, font.plainSubstrByWidth(row, available), 8,
+					LIST_TOP + (i - scroll) * 18, selected == i ? 0xFFFF55 : 0xFFFFFF);
+		}
+		final Component hint = valid ? status : Component.translatable("gui.hibarirail.door_number_invalid");
+		graphics.drawCenteredString(font, hint, width / 2, height - 68, valid ? 0xAAAAAA : 0xFFAA55);
 		super.render(graphics, mouseX, mouseY, delta);
 	}
 
@@ -86,6 +184,5 @@ public final class KrDoorNumberPreviewScreen extends Screen {
 				: "gui.hibarirail.door_number_failed", count);
 	}
 
-	public record Entry(BlockPos anchor, String existing) {
-	}
+	public record Entry(BlockPos anchor, String existingInside, String existingOutside) { }
 }

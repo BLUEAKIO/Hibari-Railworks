@@ -13,6 +13,7 @@ import java.util.Map;
 public final class KrDoorNumbers extends SavedData {
 	static final String DATA_NAME = "kivotosrailway_door_numbers";
 	private final Map<Long, String> numbers = new HashMap<>();
+	private final Map<Long, String> outsideNumbers = new HashMap<>();
 
 	public static KrDoorNumbers get(ServerLevel level) {
 		return level.getDataStorage().computeIfAbsent(KrDoorNumbers::load, KrDoorNumbers::new, DATA_NAME);
@@ -22,8 +23,25 @@ public final class KrDoorNumbers extends SavedData {
 		return numbers.getOrDefault(anchor.asLong(), "");
 	}
 
+	public String getOutside(BlockPos anchor) {
+		return outsideNumbers.getOrDefault(anchor.asLong(), "");
+	}
+
 	public void setBatch(List<BlockPos> anchors, List<String> labels) {
 		for (int i = 0; i < anchors.size(); i++) numbers.put(anchors.get(i).asLong(), labels.get(i));
+		setDirty();
+	}
+
+	public void setBatchCodes(List<BlockPos> anchors, List<String> inside, List<String> outside) {
+		if (anchors.size() != inside.size() || anchors.size() != outside.size()) {
+			throw new IllegalArgumentException("Door code counts differ");
+		}
+		for (int i = 0; i < anchors.size(); i++) {
+			final long pos = anchors.get(i).asLong();
+			numbers.put(pos, inside.get(i));
+			if (outside.get(i).isBlank()) outsideNumbers.remove(pos);
+			else outsideNumbers.put(pos, outside.get(i));
+		}
 		setDirty();
 	}
 
@@ -32,6 +50,9 @@ public final class KrDoorNumbers extends SavedData {
 		final CompoundTag entries = new CompoundTag();
 		numbers.forEach((pos, label) -> entries.putString(Long.toString(pos), label));
 		tag.put("numbers", entries);
+		final CompoundTag outsideEntries = new CompoundTag();
+		outsideNumbers.forEach((pos, label) -> outsideEntries.putString(Long.toString(pos), label));
+		tag.put("outside_numbers", outsideEntries);
 		return tag;
 	}
 
@@ -41,6 +62,13 @@ public final class KrDoorNumbers extends SavedData {
 		for (final String key : entries.getAllKeys()) {
 			try {
 				result.numbers.put(Long.parseLong(key), entries.getString(key));
+			} catch (NumberFormatException ignored) {
+			}
+		}
+		final CompoundTag outsideEntries = tag.getCompound("outside_numbers");
+		for (final String key : outsideEntries.getAllKeys()) {
+			try {
+				result.outsideNumbers.put(Long.parseLong(key), outsideEntries.getString(key));
 			} catch (NumberFormatException ignored) {
 			}
 		}

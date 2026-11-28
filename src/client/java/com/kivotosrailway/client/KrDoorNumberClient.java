@@ -66,11 +66,12 @@ public final class KrDoorNumberClient {
 		ClientPlayNetworking.registerGlobalReceiver(KrDoorNumberNetworking.PREVIEW, (client, handler, packet, sender) -> {
 			final int count = packet.readVarInt();
 			if (count < 1 || count > 128) return;
+			final boolean guangzhou = packet.readBoolean();
 			final List<KrDoorNumberPreviewScreen.Entry> entries = new ArrayList<>(count);
 			for (int i = 0; i < count; i++) {
-				entries.add(new KrDoorNumberPreviewScreen.Entry(packet.readBlockPos(), packet.readUtf(24)));
+				entries.add(new KrDoorNumberPreviewScreen.Entry(packet.readBlockPos(), packet.readUtf(24), packet.readUtf(24)));
 			}
-			client.execute(() -> client.setScreen(new KrDoorNumberPreviewScreen(List.copyOf(entries))));
+			client.execute(() -> client.setScreen(new KrDoorNumberPreviewScreen(List.copyOf(entries), guangzhou)));
 		});
 		ClientPlayNetworking.registerGlobalReceiver(KrDoorNumberNetworking.RESULT, (client, handler, packet, sender) -> {
 			final boolean success = packet.readBoolean();
@@ -105,10 +106,16 @@ public final class KrDoorNumberClient {
 
 	private record NumberEntry(long pos, String label) { }
 
-	public static boolean apply(String start) {
+	public static boolean apply(String start, List<String> inside, List<String> outside) {
 		if (!ClientPlayNetworking.canSend(KrDoorNumberNetworking.APPLY)) return false;
+		if (inside.size() != outside.size() || inside.isEmpty() || inside.size() > 128) return false;
 		final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
 		packet.writeUtf(start.trim(), 24);
+		packet.writeVarInt(inside.size());
+		for (int i = 0; i < inside.size(); i++) {
+			packet.writeUtf(inside.get(i).trim(), 24);
+			packet.writeUtf(outside.get(i).trim(), 24);
+		}
 		ClientPlayNetworking.send(KrDoorNumberNetworking.APPLY, packet);
 		return true;
 	}

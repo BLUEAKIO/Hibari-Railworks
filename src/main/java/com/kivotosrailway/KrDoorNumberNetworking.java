@@ -48,7 +48,15 @@ public final class KrDoorNumberNetworking {
 		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> SELECTIONS.remove(player.getUUID()));
 		ServerPlayNetworking.registerGlobalReceiver(APPLY, (server, player, handler, packet, sender) -> {
 			final String start = packet.readUtf(24).trim();
-			server.execute(() -> apply(player, start));
+			final int count = packet.readVarInt();
+			if (count < 1 || count > KrDoorNumbering.MAX_GROUPS) return;
+			final List<String> inside = new java.util.ArrayList<>(count);
+			final List<String> outside = new java.util.ArrayList<>(count);
+			for (int i = 0; i < count; i++) {
+				inside.add(packet.readUtf(24).trim());
+				outside.add(packet.readUtf(24).trim());
+			}
+			server.execute(() -> apply(player, start, List.copyOf(inside), List.copyOf(outside)));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(QUERY, (server, player, handler, packet, sender) -> {
 			final int count = packet.readVarInt();
@@ -99,14 +107,16 @@ public final class KrDoorNumberNetworking {
 		final KrDoorNumbers saved = KrDoorNumbers.get(level);
 		final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
 		packet.writeVarInt(groups.size());
+		packet.writeBoolean(level.getBlockState(groups.get(0)).getBlock() instanceof KrGuangzhouPsdDoorBlock);
 		for (final BlockPos pos : groups) {
 			packet.writeBlockPos(pos);
 			packet.writeUtf(saved.get(pos), 24);
+			packet.writeUtf(saved.getOutside(pos), 24);
 		}
 		ServerPlayNetworking.send(player, PREVIEW, packet);
 	}
 
-	private static void apply(ServerPlayer player, String start) {
+	private static void apply(ServerPlayer player, String start, List<String> inside, List<String> outside) {
 		final Selection selection = SELECTIONS.get(player.getUUID());
 		if (selection == null || selection.preview == null || !selection.dimension.equals(player.level().dimension())
 				|| RailwayData.hasNoPermission(player)
@@ -118,21 +128,31 @@ public final class KrDoorNumberNetworking {
 		final ServerLevel level = player.serverLevel();
 		final List<BlockPos> current = KrDoorNumbering.groups(level, selection.first,
 				selection.preview.get(selection.preview.size() - 1));
-		final List<String> labels = KrDoorNumbering.labels(start, current.size());
-		if (!current.equals(selection.preview) || labels.isEmpty()) {
+		if (!current.equals(selection.preview) || KrDoorNumbering.labels(start, current.size()).isEmpty()
+				|| inside.size() != current.size() || outside.size() != current.size()) {
 			result(player, false, 0);
 			return;
 		}
+		for (int i = 0; i < current.size(); i++) {
+			if (!KrDoorNumbering.validLabel(inside.get(i), false)
+					|| !KrDoorNumbering.validLabel(outside.get(i), true)) {
+				result(player, false, 0);
+				return;
+			}
+		}
 		final KrDoorNumbers numbers = KrDoorNumbers.get(level);
-		numbers.setBatch(current, labels);
+		numbers.setBatchCodes(current, inside, outside);
 		level.getDataStorage().save();
 		try {
 			final var disk = level.getDataStorage().readTagFromDisk(KrDoorNumbers.DATA_NAME,
 					SharedConstants.getCurrentVersion().getDataVersion().getVersion());
 			if (disk == null) throw new IOException("Door-number data file is missing after save");
 			final var entries = disk.getCompound("data").getCompound("numbers");
+			final var outsideEntries = disk.getCompound("data").getCompound("outside_numbers");
 			for (int i = 0; i < current.size(); i++) {
-				if (!labels.get(i).equals(entries.getString(Long.toString(current.get(i).asLong())))) {
+				final String key = Long.toString(current.get(i).asLong());
+				if (!inside.get(i).equals(entries.getString(key))
+						|| !outside.get(i).equals(outsideEntries.getString(key))) {
 					throw new IOException("Door-number data differs from the saved preview");
 				}
 			}
@@ -143,7 +163,7 @@ public final class KrDoorNumberNetworking {
 			return;
 		}
 		SELECTIONS.remove(player.getUUID());
-		for (final ServerPlayer watcher : level.players()) sync(watcher, current, labels);
+		for (final ServerPlayer watcher : level.players()) sync(watcher, current, inside);
 		result(player, true, current.size());
 	}
 
