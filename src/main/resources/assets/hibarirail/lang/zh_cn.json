@@ -52,5 +52,18 @@
   "gui.hibarirail.route_station_numbers": "沿线站号（同色共用）",
   "gui.hibarirail.no_route_stations": "该线路暂无车站",
   "gui.hibarirail.no_lines": "本站暂无接入线路",
+  "item.hibarirail.door_number_tool": "KR 屏蔽门批量编号工具",
+  "gui.hibarirail.door_number_preview": "屏蔽门编号预览",
+  "gui.hibarirail.door_number_start": "起始编号（末段数字递增）",
+  "gui.hibarirail.door_number_save": "保存到地图",
+  "gui.hibarirail.door_number_saving": "正在保存……",
+  "gui.hibarirail.door_number_saved": "已保存 %s 组屏蔽门",
+  "gui.hibarirail.door_number_failed": "屏蔽门编号保存失败",
+  "gui.hibarirail.door_number_invalid": "请输入含数字的编号，如 01 或 A01",
+  "message.hibarirail.door_number_first": "已选择首组门，请点击末组门",
+  "message.hibarirail.door_number_reset": "已清除门组选择",
+  "message.hibarirail.door_number_not_door": "请点击完整的 KR 双扇屏蔽门",
+  "message.hibarirail.door_number_invalid_range": "首尾门须同款、同高且位于同一直线上（最多 128 组）",
+  "message.hibarirail.door_number_permission": "你没有编辑铁路数据的权限",
   "key.categories.hibarirail": "KR Minecraft"
 }

@@ -1,0 +1,49 @@
+package com.kivotosrailway;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Per-dimension door-group labels, separate from YMTR and block entity NBT. */
+public final class KrDoorNumbers extends SavedData {
+	static final String DATA_NAME = "kivotosrailway_door_numbers";
+	private final Map<Long, String> numbers = new HashMap<>();
+
+	public static KrDoorNumbers get(ServerLevel level) {
+		return level.getDataStorage().computeIfAbsent(KrDoorNumbers::load, KrDoorNumbers::new, DATA_NAME);
+	}
+
+	public String get(BlockPos anchor) {
+		return numbers.getOrDefault(anchor.asLong(), "");
+	}
+
+	public void setBatch(List<BlockPos> anchors, List<String> labels) {
+		for (int i = 0; i < anchors.size(); i++) numbers.put(anchors.get(i).asLong(), labels.get(i));
+		setDirty();
+	}
+
+	@Override
+	public CompoundTag save(CompoundTag tag) {
+		final CompoundTag entries = new CompoundTag();
+		numbers.forEach((pos, label) -> entries.putString(Long.toString(pos), label));
+		tag.put("numbers", entries);
+		return tag;
+	}
+
+	static KrDoorNumbers load(CompoundTag tag) {
+		final KrDoorNumbers result = new KrDoorNumbers();
+		final CompoundTag entries = tag.getCompound("numbers");
+		for (final String key : entries.getAllKeys()) {
+			try {
+				result.numbers.put(Long.parseLong(key), entries.getString(key));
+			} catch (NumberFormatException ignored) {
+			}
+		}
+		return result;
+	}
+}

@@ -11,6 +11,7 @@ public class KivotosRailwayMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		KrStationCodeNetworking.register();
+		KrDoorNumberNetworking.register();
 		KivotosRailwayBlocks.registerAll();
 		KivotosRailwayFacilities.registerAll();
 		KivotosRailwayCreativeTabs.registerAll();

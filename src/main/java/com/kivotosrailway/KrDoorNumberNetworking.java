@@ -1,0 +1,147 @@
+package com.kivotosrailway;
+
+import io.netty.buffer.Unpooled;
+import mtr.data.RailwayData;
+import net.minecraft.SharedConstants;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
+
+import java.io.IOException;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Server-authoritative selection, preview and batch save for door labels. */
+public final class KrDoorNumberNetworking {
+	public static final ResourceLocation PREVIEW = id("door_number_preview");
+	public static final ResourceLocation APPLY = id("door_number_apply");
+	public static final ResourceLocation RESULT = id("door_number_result");
+	private static final Map<UUID, Selection> SELECTIONS = new HashMap<>();
+
+	private KrDoorNumberNetworking() {
+	}
+
+	public static void register() {
+		// YMTR doors return FAIL for non-brush items, before Item.useOn can run.
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (!player.getItemInHand(hand).is(KivotosRailwayFacilities.DOOR_NUMBER_TOOL)) return InteractionResult.PASS;
+			if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) select(serverPlayer, hit.getBlockPos());
+			return InteractionResult.SUCCESS;
+		});
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SELECTIONS.remove(handler.player.getUUID()));
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> SELECTIONS.remove(player.getUUID()));
+		ServerPlayNetworking.registerGlobalReceiver(APPLY, (server, player, handler, packet, sender) -> {
+			final String start = packet.readUtf(24).trim();
+			server.execute(() -> apply(player, start));
+		});
+	}
+
+	public static void select(ServerPlayer player, BlockPos clicked) {
+		if (RailwayData.hasNoPermission(player)) {
+			message(player, "door_number_permission");
+			return;
+		}
+		if (player.isShiftKeyDown()) {
+			SELECTIONS.remove(player.getUUID());
+			message(player, "door_number_reset");
+			return;
+		}
+		final ServerLevel level = player.serverLevel();
+		final BlockPos anchor = KrDoorNumbering.anchor(level, clicked);
+		if (anchor == null) {
+			message(player, "door_number_not_door");
+			return;
+		}
+		final Selection current = SELECTIONS.get(player.getUUID());
+		if (current == null || current.preview != null || !current.dimension.equals(level.dimension())) {
+			SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), anchor, null));
+			message(player, "door_number_first");
+			return;
+		}
+		final List<BlockPos> groups = KrDoorNumbering.groups(level, current.first, anchor);
+		if (groups.isEmpty()) {
+			message(player, "door_number_invalid_range");
+			return;
+		}
+		SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), current.first, groups));
+		final KrDoorNumbers saved = KrDoorNumbers.get(level);
+		final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
+		packet.writeVarInt(groups.size());
+		for (final BlockPos pos : groups) {
+			packet.writeBlockPos(pos);
+			packet.writeUtf(saved.get(pos), 24);
+		}
+		ServerPlayNetworking.send(player, PREVIEW, packet);
+	}
+
+	private static void apply(ServerPlayer player, String start) {
+		final Selection selection = SELECTIONS.get(player.getUUID());
+		if (selection == null || selection.preview == null || !selection.dimension.equals(player.level().dimension())
+				|| RailwayData.hasNoPermission(player)
+				|| !(player.getMainHandItem().is(KivotosRailwayFacilities.DOOR_NUMBER_TOOL)
+				|| player.getOffhandItem().is(KivotosRailwayFacilities.DOOR_NUMBER_TOOL))) {
+			result(player, false, 0);
+			return;
+		}
+		final ServerLevel level = player.serverLevel();
+		final List<BlockPos> current = KrDoorNumbering.groups(level, selection.first,
+				selection.preview.get(selection.preview.size() - 1));
+		final List<String> labels = KrDoorNumbering.labels(start, current.size());
+		if (!current.equals(selection.preview) || labels.isEmpty()) {
+			result(player, false, 0);
+			return;
+		}
+		final KrDoorNumbers numbers = KrDoorNumbers.get(level);
+		numbers.setBatch(current, labels);
+		level.getDataStorage().save();
+		try {
+			final var disk = level.getDataStorage().readTagFromDisk(KrDoorNumbers.DATA_NAME,
+					SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+			if (disk == null) throw new IOException("Door-number data file is missing after save");
+			final var entries = disk.getCompound("data").getCompound("numbers");
+			for (int i = 0; i < current.size(); i++) {
+				if (!labels.get(i).equals(entries.getString(Long.toString(current.get(i).asLong())))) {
+					throw new IOException("Door-number data differs from the saved preview");
+				}
+			}
+		} catch (IOException | RuntimeException exception) {
+			numbers.setDirty();
+			KivotosRailwayMod.LOGGER.error("Could not confirm door-number save", exception);
+			result(player, false, 0);
+			return;
+		}
+		SELECTIONS.remove(player.getUUID());
+		result(player, true, current.size());
+	}
+
+	private static void result(ServerPlayer player, boolean success, int count) {
+		final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
+		packet.writeBoolean(success);
+		packet.writeVarInt(count);
+		ServerPlayNetworking.send(player, RESULT, packet);
+	}
+
+	private static void message(ServerPlayer player, String key) {
+		player.displayClientMessage(Component.translatable("message.hibarirail." + key), true);
+	}
+
+	private static ResourceLocation id(String path) {
+		return new ResourceLocation(KivotosRailwayMod.MOD_ID, path);
+	}
+
+	private record Selection(ResourceKey<Level> dimension, BlockPos first, List<BlockPos> preview) {
+	}
+}

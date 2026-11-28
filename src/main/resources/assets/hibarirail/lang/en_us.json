@@ -52,5 +52,18 @@
   "gui.hibarirail.route_station_numbers": "Route Station Numbers (same color shared)",
   "gui.hibarirail.no_route_stations": "No stations on this route",
   "gui.hibarirail.no_lines": "No lines serve this station",
+  "item.hibarirail.door_number_tool": "KR Door Numbering Tool",
+  "gui.hibarirail.door_number_preview": "Door Number Preview",
+  "gui.hibarirail.door_number_start": "First number (last digits increase)",
+  "gui.hibarirail.door_number_save": "Save to World",
+  "gui.hibarirail.door_number_saving": "Saving...",
+  "gui.hibarirail.door_number_saved": "Saved %s door groups",
+  "gui.hibarirail.door_number_failed": "Could not save door numbers",
+  "gui.hibarirail.door_number_invalid": "Enter a number such as 01 or A01",
+  "message.hibarirail.door_number_first": "First door selected; click the last door",
+  "message.hibarirail.door_number_reset": "Door selection cleared",
+  "message.hibarirail.door_number_not_door": "Click a complete KR double door",
+  "message.hibarirail.door_number_invalid_range": "Choose doors of the same style, height and straight row (up to 128 groups)",
+  "message.hibarirail.door_number_permission": "You cannot edit railway data",
   "key.categories.hibarirail": "KivotosRailway"
 }

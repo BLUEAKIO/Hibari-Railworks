@@ -8,6 +8,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public final class KivotosRailwayFacilities {
+	public static final KrDoorNumberToolItem DOOR_NUMBER_TOOL = new KrDoorNumberToolItem();
 	public static final KrPsdDoorBlock PSD_DOOR_BLOCK = new KrPsdDoorBlock();
 	public static final KrPsdGlassBlock PSD_GLASS_BLOCK = new KrPsdGlassBlock();
 	public static final KrPsdGlassEndBlock PSD_GLASS_END_BLOCK = new KrPsdGlassEndBlock();
@@ -68,6 +69,7 @@ public final class KivotosRailwayFacilities {
 	}
 
 	public static void registerAll() {
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(KivotosRailwayMod.MOD_ID, "door_number_tool"), DOOR_NUMBER_TOOL);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "kr_main_psd_door"), PSD_DOOR_BLOCK);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "kr_main_psd_glass"), PSD_GLASS_BLOCK);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(KivotosRailwayMod.MOD_ID, "kr_main_psd_glass_end"), PSD_GLASS_END_BLOCK);
@@ -114,6 +116,7 @@ public final class KivotosRailwayFacilities {
 	}
 
 	static void appendItems(net.minecraft.world.item.CreativeModeTab.Output output) {
+		output.accept(DOOR_NUMBER_TOOL);
 		output.accept(MAIN_PSD_DOOR);
 		output.accept(MAIN_PSD_GLASS);
 		output.accept(MAIN_PSD_GLASS_END);

@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class KivotosRailwayClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		KrDoorNumberClient.register();
 		ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
 			final ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
 			if (!KivotosRailwayMod.MOD_ID.equals(id.getNamespace())) return;
