@@ -35,6 +35,18 @@ public final class KrRegressionTests {
 				"door labels preserve prefix and zero padding");
 		check(KrDoorNumbering.labels("1-09A", 2).equals(List.of("1-09A", "1-10A")),
 				"door labels increment their final numeric segment");
+		check(KrDoorNumbering.labels("01", 3, true).equals(List.of("03", "02", "01")),
+				"reverse numbering assigns the starting label to the last selected group");
+		check(KrDoorNumbering.labels("A09", 2, true).equals(List.of("A10", "A09")),
+				"reverse numbering retains zero padding and prefixes");
+		check(KrDoorNumbering.outsideLabels(1, 4, 4, false, false, 5)
+				.equals(List.of("1车4门", "1车3门", "1车2门", "1车1门", "2车4门")),
+				"outside labels decrease door numbers and advance car at the boundary");
+		check(KrDoorNumbering.outsideLabels(1, 3, 4, true, true, 3)
+				.equals(List.of("2车1门", "1车4门", "1车3门")),
+				"outside labels can fill from the last selected group");
+		check(KrDoorNumbering.outsideLabels(1, 5, 4, true, false, 2).isEmpty(),
+				"outside labels reject a door number beyond the per-car count");
 		check(KrDoorNumbering.labels("door", 2).isEmpty(), "door labels reject missing numbers");
 		check("1".equals(KrDoorNumbering.guangzhouDisplayNumber("01")),
 				"Guangzhou signs remove numeric padding");

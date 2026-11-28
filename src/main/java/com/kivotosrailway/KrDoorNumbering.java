@@ -89,6 +89,32 @@ public final class KrDoorNumbering {
 		return List.copyOf(result);
 	}
 
+	/** Assign the starting label to the last selected group when numbering in reverse. */
+	public static List<String> labels(String start, int count, boolean reverse) {
+		final List<String> labels = labels(start, count);
+		if (!reverse || labels.isEmpty()) return labels;
+		final List<String> reversed = new ArrayList<>(labels);
+		java.util.Collections.reverse(reversed);
+		return List.copyOf(reversed);
+	}
+
+	/** Fill car/door codes in selection order; a reverse order starts at the last selected group. */
+	public static List<String> outsideLabels(int firstCar, int firstDoor, int doorsPerCar,
+			boolean doorAscending, boolean reverse, int count) {
+		if (firstCar < 1 || firstCar > 999 || doorsPerCar < 1 || doorsPerCar > 32
+				|| firstDoor < 1 || firstDoor > doorsPerCar || count < 1 || count > MAX_GROUPS) return List.of();
+		final List<String> result = new ArrayList<>(count);
+		for (int i = 0; i < count; i++) {
+			final int offset = doorAscending ? firstDoor - 1 + i : doorsPerCar - firstDoor + i;
+			final int car = firstCar + offset / doorsPerCar;
+			if (car > 999) return List.of();
+			final int door = doorAscending ? offset % doorsPerCar + 1 : doorsPerCar - offset % doorsPerCar;
+			result.add(car + "车" + door + "门");
+		}
+		if (reverse) java.util.Collections.reverse(result);
+		return List.copyOf(result);
+	}
+
 	/** Remove padding only from the final numeric segment used by the numbering tool. */
 	public static String guangzhouDisplayNumber(String label) {
 		if (label == null || label.isEmpty()) return "";

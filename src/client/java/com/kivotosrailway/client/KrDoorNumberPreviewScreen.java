@@ -15,7 +15,7 @@ import java.util.Map;
 
 /** Preview generated codes and edit either side of each validated door group. */
 public final class KrDoorNumberPreviewScreen extends Screen {
-	private static final int LIST_TOP = 139;
+	private static final int LIST_TOP = 148;
 	private final List<Entry> entries;
 	private final boolean guangzhou;
 	private final Map<Integer, String> insideEdits = new HashMap<>();
@@ -24,8 +24,11 @@ public final class KrDoorNumberPreviewScreen extends Screen {
 	private EditBox insideField;
 	private EditBox outsideField;
 	private Button saveButton;
+	private Button directionButton;
+	private Button outsideAutoButton;
 	private int selected;
 	private int scroll;
+	private boolean reverse;
 	private boolean updatingFields;
 	private boolean saving;
 	private boolean saved;
@@ -52,16 +55,21 @@ public final class KrDoorNumberPreviewScreen extends Screen {
 		});
 		addRenderableWidget(firstNumber);
 		setInitialFocus(firstNumber);
+		directionButton = addRenderableWidget(Button.builder(directionLabel(), button -> {
+			reverse = !reverse;
+			button.setMessage(directionLabel());
+			refreshSelectedFields();
+		}).bounds(8, 67, Math.min(168, width - 100), 20).build());
 
 		final int fieldWidth = Math.min(140, (width - 24) / 2);
-		insideField = new EditBox(font, width / 2 - fieldWidth - 4, 105, fieldWidth, 20,
+		insideField = new EditBox(font, width / 2 - fieldWidth - 4, 120, fieldWidth, 20,
 				Component.translatable("gui.hibarirail.door_number_inside"));
 		insideField.setMaxLength(24);
 		insideField.setResponder(value -> {
 			if (!updatingFields) insideEdits.put(selected, value);
 		});
 		addRenderableWidget(insideField);
-		outsideField = new EditBox(font, width / 2 + 4, 105, fieldWidth, 20,
+		outsideField = new EditBox(font, width / 2 + 4, 120, fieldWidth, 20,
 				Component.translatable("gui.hibarirail.door_number_outside"));
 		outsideField.setMaxLength(24);
 		outsideField.setResponder(value -> {
@@ -74,17 +82,30 @@ public final class KrDoorNumberPreviewScreen extends Screen {
 				button -> {
 					insideEdits.remove(selected);
 					refreshSelectedFields();
-				}).bounds(width - 82, 67, 74, 20).build());
+		}).bounds(width - 82, 67, 74, 20).build());
+		outsideAutoButton = addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.door_number_outside_auto"),
+				button -> minecraft.setScreen(new KrDoorOutsideAutoScreen(this, entries.size())))
+				.bounds(width - 116, 88, 108, 20).build());
 		saveButton = addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.door_number_save"),
 				button -> save()).bounds(width / 2 - 75, height - 53, 150, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
 				.bounds(width / 2 - 75, height - 29, 150, 20).build());
 	}
 
+	private Component directionLabel() {
+		return Component.translatable(reverse
+				? "gui.hibarirail.door_number_reverse"
+				: "gui.hibarirail.door_number_forward");
+	}
+
+	private List<String> generatedLabels() {
+		return KrDoorNumbering.labels(firstNumber.getValue().trim(), entries.size(), reverse);
+	}
+
 	private void refreshSelectedFields() {
 		if (insideField == null || outsideField == null) return;
 		updatingFields = true;
-		final List<String> generated = KrDoorNumbering.labels(firstNumber.getValue().trim(), entries.size());
+		final List<String> generated = generatedLabels();
 		insideField.setValue(insideEdits.getOrDefault(selected, generated.isEmpty() ? "" : generated.get(selected)));
 		outsideField.setValue(outsideEdits.getOrDefault(selected, entries.get(selected).existingOutside()));
 		updatingFields = false;
@@ -98,8 +119,14 @@ public final class KrDoorNumberPreviewScreen extends Screen {
 		return outsideEdits.getOrDefault(index, entries.get(index).existingOutside()).trim();
 	}
 
+	void applyOutsideAuto(List<String> labels) {
+		if (labels.size() != entries.size()) return;
+		for (int i = 0; i < labels.size(); i++) outsideEdits.put(i, labels.get(i));
+		refreshSelectedFields();
+	}
+
 	private void save() {
-		final List<String> generated = KrDoorNumbering.labels(firstNumber.getValue().trim(), entries.size());
+		final List<String> generated = generatedLabels();
 		if (generated.isEmpty()) return;
 		final List<String> inside = new ArrayList<>(entries.size());
 		final List<String> outside = new ArrayList<>(entries.size());
@@ -140,13 +167,15 @@ public final class KrDoorNumberPreviewScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		final List<String> generated = KrDoorNumbering.labels(firstNumber.getValue().trim(), entries.size());
+		final List<String> generated = generatedLabels();
 		boolean valid = !generated.isEmpty();
 		for (int i = 0; i < entries.size(); i++) {
 			valid &= KrDoorNumbering.validLabel(insideAt(i, generated), false)
 					&& KrDoorNumbering.validLabel(outsideAt(i), true);
 		}
 		saveButton.active = valid && !saving && !saved;
+		directionButton.active = !saving && !saved;
+		outsideAutoButton.active = !saving && !saved;
 		firstNumber.setEditable(!saving && !saved);
 		insideField.setEditable(!saving && !saved);
 		outsideField.setEditable(!saving && !saved);
@@ -155,12 +184,12 @@ public final class KrDoorNumberPreviewScreen extends Screen {
 		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_start"),
 				width / 2, 29, 0xAAAAAA);
 		final BlockPos pos = entries.get(selected).anchor();
-		graphics.drawString(font, (selected + 1) + ". " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ(),
-				8, 73, 0xFFFFFF);
+		graphics.drawString(font, font.plainSubstrByWidth((selected + 1) + ". " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), width - 126),
+				8, 91, 0xFFFFFF);
 		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_inside"),
-				insideField.getX() + insideField.getWidth() / 2, 91, 0xAAAAAA);
+				insideField.getX() + insideField.getWidth() / 2, 106, 0xAAAAAA);
 		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_outside"),
-				outsideField.getX() + outsideField.getWidth() / 2, 91, 0xAAAAAA);
+				outsideField.getX() + outsideField.getWidth() / 2, 106, 0xAAAAAA);
 		final int available = width - 16;
 		for (int i = scroll; i < Math.min(entries.size(), scroll + visibleRows()); i++) {
 			final String raw = insideAt(i, generated);
