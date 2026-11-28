@@ -129,7 +129,7 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 			final ResourceLocation numberTexture = KrGuangzhouPsdTextureCache.getDoorNumber(doorNumber, color);
 			final float stickerZ = SIGN_Z - IGui.SMALL_OFFSET;
 			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(numberTexture)),
-					742F / 640, 520F / 640, stickerZ, 812F / 640, 590F / 640, stickerZ,
+					742.5F / 640, 518F / 640, stickerZ, 812.5F / 640, 590F / 640, stickerZ,
 					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, light);
 		}
 		if (end && top.getValue(BlockPSDTop.AIR_LEFT) != top.getValue(BlockPSDTop.AIR_RIGHT)) {

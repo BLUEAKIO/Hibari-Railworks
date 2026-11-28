@@ -23,17 +23,18 @@ import java.util.Map;
 
 /** Composes the four Guangzhou sign layouts from current YMTR and KR data. */
 final class KrGuangzhouPsdTextureCache {
-	// Figma's panel is 640 × 640. Rendering at 80% keeps small lettering clear
-	// without allocating a full-resolution texture for every glass segment.
-	private static final int PANEL_WIDTH = 512;
-	private static final int HEIGHT = 512;
+	// Keep each panel at Figma's native 640 × 640 resolution.
+	private static final int PANEL_WIDTH = 640;
+	private static final int HEIGHT = 640;
 	private static final double DESIGN_SCALE = PANEL_WIDTH / 640D;
 	private static final int MAX_ENTRIES = 24;
+	private static final long MAX_CACHED_PIXELS = 24L * 4096 * 512;
+	private static final Color CURRENT_STATION_RED = new Color(0xB71924);
 	private static final Map<SignSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(32, 0.75F, true);
 	private static final Map<NumberSpec, ResourceLocation> NUMBERS = new LinkedHashMap<>(128, 0.75F, true);
 	private static Font regular;
-	private static Font medium;
 	private static int nextId;
+	private static long cachedPixels;
 
 	private KrGuangzhouPsdTextureCache() {
 	}
@@ -41,10 +42,10 @@ final class KrGuangzhouPsdTextureCache {
 	static void invalidate() {
 		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
 		TEXTURES.clear();
+		cachedPixels = 0;
 		NUMBERS.values().forEach(Minecraft.getInstance().getTextureManager()::release);
 		NUMBERS.clear();
 		regular = null;
-		medium = null;
 	}
 
 	static ResourceLocation get(SignSpec spec) {
@@ -64,9 +65,11 @@ final class KrGuangzhouPsdTextureCache {
 		texture.setFilter(true, false);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
 		TEXTURES.put(spec, id);
-		if (TEXTURES.size() > MAX_ENTRIES) {
+		cachedPixels += (long) image.getWidth() * image.getHeight();
+		while (TEXTURES.size() > MAX_ENTRIES || cachedPixels > MAX_CACHED_PIXELS) {
 			final SignSpec oldest = TEXTURES.keySet().iterator().next();
 			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
+			cachedPixels -= (long) Math.max(1, Math.min(8, oldest.panels())) * PANEL_WIDTH * HEIGHT;
 		}
 		return id;
 	}
@@ -75,17 +78,17 @@ final class KrGuangzhouPsdTextureCache {
 		final NumberSpec spec = new NumberSpec(number, lineColor);
 		final ResourceLocation cached = NUMBERS.get(spec);
 		if (cached != null) return cached;
-		final BufferedImage image = new BufferedImage(56, 56, BufferedImage.TYPE_INT_ARGB);
+		final BufferedImage image = new BufferedImage(70, 72, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 		g.scale(DESIGN_SCALE, DESIGN_SCALE);
-		g.translate(-742, -520);
+		g.translate(-742.5, -518);
 		drawDoorNumber(g, number, new Color(lineColor & 0xFFFFFF));
 		g.dispose();
-		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, 56, 56, false);
-		for (int y = 0; y < 56; y++) {
-			for (int x = 0; x < 56; x++) {
+		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
 				final int argb = image.getRGB(x, y);
 				nativeImage.setPixelRGBA(x, y,
 						argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16);
@@ -112,8 +115,7 @@ final class KrGuangzhouPsdTextureCache {
 		g.scale(DESIGN_SCALE, DESIGN_SCALE);
 		final int width = panels * 640;
 		final Color line = new Color(s.lineColor() & 0xFFFFFF);
-		g.setColor(Color.WHITE);
-		g.fillRect(0, 0, width, 640);
+		// The block model already supplies the panel surface; this texture only adds the sign graphics.
 		g.setColor(Color.BLACK);
 		g.fill(new Rectangle2D.Double(0, 231.5, width, 5));
 		g.setColor(line);
@@ -130,10 +132,11 @@ final class KrGuangzhouPsdTextureCache {
 
 	private static void drawDoor(Graphics2D g, SignSpec s, Color line) {
 		final boolean left = s.leftward();
-		fit(g, s.current().cjk(), regular().deriveFont(113F), Color.BLACK, 414, 305, 452, 113, Align.CENTER);
-		fit(g, s.current().latin(), latin(48), Color.BLACK, 414, 418, 452, 59, Align.CENTER);
+		// Java2D's fit() positions glyph ink; Figma's y=305 positions the text line box.
+		fit(g, s.current().cjk(), regular().deriveFont(113F), Color.BLACK, 414, 320, 452, 113, Align.CENTER);
+		fit(g, s.current().latin(), latin(48), Color.BLACK, 414, 433, 452, 59, Align.CENTER);
 		drawPlatformBadge(g, s.platform(), left ? 1113 : 84, line);
-		drawStationBadge(g, s.lineCode(), s.stationCode(), left ? 903 : 306, 381.5, 71, 36, line, false);
+		drawStationBadge(g, s.lineCode(), s.stationCode(), left ? 903 : 306, 381.5, 71, 36, line);
 		if (!s.next().cjk().isBlank() || !s.next().latin().isBlank()) {
 			final double labelX = left ? 58.5 : 982;
 			final double nameX = left ? 188 : 1111.5;
@@ -141,7 +144,7 @@ final class KrGuangzhouPsdTextureCache {
 			fit(g, "Next", latin(20), Color.BLACK, labelX, 407, 84, 25, Align.CENTER);
 			fit(g, s.next().cjk(), regular().deriveFont(42F), Color.BLACK, nameX, 361, 110, 45, Align.LEFT);
 			fit(g, s.next().latin(), latin(20), Color.BLACK, nameX, 407, 110, 25, Align.LEFT);
-			drawArrow(g, left ? 365 : 915, left ? 419 : 380, 48, 39, !left);
+			drawArrow(g, left ? 317 : 915, 380, 48, 39, !left);
 		}
 		g.setColor(s.lampOn() ? new Color(0xFF8000) : new Color(0x702500));
 		g.fill(new Ellipse2D.Double(594, 545, 92, 45));
@@ -158,10 +161,10 @@ final class KrGuangzhouPsdTextureCache {
 
 	private static void drawDoorNumber(Graphics2D g, String number, Color line) {
 		g.setColor(line);
-		g.fill(new RoundRectangle2D.Double(742, 520, 70, 70, 5, 5));
-		fit(g, number, regular().deriveFont(32F), Color.WHITE, 746, 518, 62, 37, Align.CENTER);
-		fit(g, "屏蔽门", regular().deriveFont(20F), Color.WHITE, 746, 553, 62, 24, Align.CENTER);
-		fit(g, "Screen Door", latin(11), Color.WHITE, 746, 576, 62, 13, Align.CENTER);
+		g.fill(new RoundRectangle2D.Double(742.5, 520, 70, 70, 5, 5));
+		fit(g, number, regular().deriveFont(32F), Color.WHITE, 746.5, 518, 62, 38, Align.CENTER);
+		fit(g, "屏蔽门", regular().deriveFont(20F), Color.WHITE, 746.5, 553, 62, 24, Align.CENTER);
+		fit(g, "Screen Door", latin(11), Color.WHITE, 746.5, 576, 62, 13, Align.CENTER);
 	}
 
 	private static void drawRoute(Graphics2D g, SignSpec s, int localWidth, Color line) {
@@ -174,7 +177,10 @@ final class KrGuangzhouPsdTextureCache {
 		final double scaleX = stops.size() < 2 ? 1 : Math.min(1, spacing / 76D);
 		for (int i = 0; i < stops.size(); i++) {
 			final int displayIndex = s.leftward() ? stops.size() - i - 1 : i;
-			final double x = (stops.size() == 1 ? totalWidth / 2D : 53 + displayIndex * spacing) - offset;
+			final double center = stops.size() == 1 ? totalWidth / 2D
+					: stops.size() == 3 && totalWidth == 1920 && displayIndex == 1 ? 875
+					: 77 + displayIndex * spacing;
+			final double x = center - offset;
 			if (x < -250 || x > localWidth + 250) continue;
 			final Graphics2D station = (Graphics2D) g.create();
 			station.translate(x, 0);
@@ -189,16 +195,17 @@ final class KrGuangzhouPsdTextureCache {
 
 	private static void drawRouteStop(Graphics2D g, Stop stop, String lineCode, double x, Color line) {
 		final Graphics2D name = (Graphics2D) g.create();
-		name.translate(x - 24, 390);
+		name.translate(x - 24, 375);
 		name.rotate(-Math.PI / 4);
-		fit(name, stop.name().cjk(), regular().deriveFont(20F), Color.BLACK, 0, 0, 170, 27, Align.LEFT);
-		fit(name, stop.name().latin(), latin(12), Color.BLACK, 0, 27, 170, 18, Align.LEFT);
+		final Color nameColor = stop.current() ? CURRENT_STATION_RED : Color.BLACK;
+		fit(name, stop.name().cjk(), regular().deriveFont(20F), nameColor, 0, 0, 170, 27, Align.LEFT);
+		fit(name, stop.name().latin(), latin(12), nameColor, 0, 27, 170, 18, Align.LEFT);
 		name.dispose();
 		if (lineCode.isBlank() && stop.code().isBlank()) {
 			g.setColor(line);
 			g.fill(new Ellipse2D.Double(x - 5, 422, 10, 10));
 		} else {
-			drawStationBadge(g, lineCode, stop.code(), x - 24, 414, 48, 25, line, stop.current());
+			drawStationBadge(g, lineCode, stop.code(), x - 24, 414, 48, 25, line);
 		}
 		if (stop.transfer() != null) {
 			g.setColor(new Color(stop.transfer().color() & 0xFFFFFF));
@@ -236,7 +243,10 @@ final class KrGuangzhouPsdTextureCache {
 			fit(g, s.routeName().latin(), latin(11), Color.WHITE, x + 3, 429, 78, 17, Align.CENTER);
 		} else {
 			fit(g, s.lineCode(), regular().deriveFont(36F), Color.WHITE, x + 3, 407, 41, 32, Align.CENTER);
-			fit(g, s.routeName().cjk(), regular().deriveFont(16F), Color.WHITE, x + 46, 407, 37, 21, Align.CENTER);
+			String lineName = s.routeName().cjk();
+			if (lineName.startsWith(s.lineCode())) lineName = lineName.substring(s.lineCode().length()).trim();
+			if (lineName.isBlank()) lineName = "号线";
+			fit(g, lineName, regular().deriveFont(16F), Color.WHITE, x + 46, 407, 37, 21, Align.CENTER);
 			fit(g, s.routeName().latin().isBlank() ? "Line " + s.lineCode() : s.routeName().latin(),
 					latin(11), Color.WHITE, x + 46, 427, 37, 17, Align.CENTER);
 		}
@@ -253,35 +263,46 @@ final class KrGuangzhouPsdTextureCache {
 	}
 
 	private static void drawStationBadge(Graphics2D g, String lineCode, String stationCode,
-			double x, double y, double width, double height, Color line, boolean current) {
+			double x, double y, double width, double height, Color line) {
 		if (lineCode.isBlank() && stationCode.isBlank()) return;
 		final double arc = height;
-		g.setColor(current ? line : Color.WHITE);
+		g.setColor(Color.WHITE);
 		g.fill(new RoundRectangle2D.Double(x, y, width, height, arc, arc));
 		g.setColor(line);
 		g.setStroke(new BasicStroke(width > 50 ? 3F : 2F));
 		g.draw(new RoundRectangle2D.Double(x + 1, y + 1, width - 2, height - 2, arc, arc));
 		g.fill(new Rectangle2D.Double(x + width / 2 - 1, y + 2, 2, height - 4));
-		final Color textColor = current ? Color.WHITE : Color.BLACK;
-		fit(g, lineCode, regular().deriveFont((float) (height * 0.67)), textColor,
+		fit(g, lineCode, regular().deriveFont((float) (height * 0.67)), Color.BLACK,
 				x + 2, y + 2, width / 2 - 4, height - 4, Align.CENTER);
-		fit(g, stationCode, regular().deriveFont((float) (height * 0.67)), textColor,
+		fit(g, stationCode, regular().deriveFont((float) (height * 0.67)), Color.BLACK,
 				x + width / 2 + 2, y + 2, width / 2 - 4, height - 4, Align.CENTER);
 	}
 
 	private static void drawArrow(Graphics2D g, double x, double y, double width, double height, boolean right) {
-		final double tip = right ? x + width - 3 : x + 3;
-		final double tail = right ? x + 3 : x + width - 3;
-		final double bend = right ? x + width * 0.58 : x + width * 0.42;
+		// Figma's filled door/direction arrow paths, mirrored for the left variant.
+		final boolean large = height > 40;
+		final double shoulder = large ? 25.709 : 18.064;
+		final double outer = large ? 39.8496 : 27.314;
+		final double inner = large ? 48.683 : 35.568;
+		final double shaftTop = large ? 21.9231 : 16;
+		final double shaftBottom = large ? 31.0769 : 23;
 		final Path2D.Double arrow = new Path2D.Double();
-		arrow.moveTo(tail, y + height / 2);
-		arrow.lineTo(tip, y + height / 2);
-		arrow.moveTo(bend, y + 3);
-		arrow.lineTo(tip, y + height / 2);
-		arrow.lineTo(bend, y + height - 3);
-		g.setColor(Color.BLACK);
-		g.setStroke(new BasicStroke((float) (height > 40 ? 8 : 6), BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER));
-		g.draw(arrow);
+		arrow.moveTo(shoulder, height);
+		arrow.lineTo(outer, height);
+		arrow.lineTo(width, height / 2);
+		arrow.lineTo(outer, 0);
+		arrow.lineTo(shoulder, 0);
+		arrow.lineTo(inner, shaftTop);
+		arrow.lineTo(0, shaftTop);
+		arrow.lineTo(0, shaftBottom);
+		arrow.lineTo(inner, shaftBottom);
+		arrow.closePath();
+		final Graphics2D icon = (Graphics2D) g.create();
+		icon.translate(right ? x : x + width, y);
+		if (!right) icon.scale(-1, 1);
+		icon.setColor(Color.BLACK);
+		icon.fill(arrow);
+		icon.dispose();
 	}
 
 	private static void fit(Graphics2D g, String value, Font font, Color color,
@@ -303,13 +324,8 @@ final class KrGuangzhouPsdTextureCache {
 	}
 
 	private static Font regular() {
-		if (regular == null) regular = load("font/source_han_sans_cn_regular.otf");
+		if (regular == null) regular = load("font/noto_sans_sc_regular.ttf");
 		return regular;
-	}
-
-	private static Font medium() {
-		if (medium == null) medium = load("font/source_han_sans_cn_medium.otf");
-		return medium;
 	}
 
 	private static Font latin(float size) {
