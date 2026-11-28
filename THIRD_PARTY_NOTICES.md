@@ -5,3 +5,4 @@ Hibari Railworks 有权授权的自有内容遵循 [GPL-3.0-or-later](LICENSE)�
 - **[JCM](https://github.com/DistrictOfJoban/Joban-Client-Mod)**：部分屏蔽门灯和侧边贴图；适用 [MIT](LICENSES/third-party/JCM-MIT.txt)，另保留 [YJCM 附带的署名](LICENSES/third-party/YJCM-JCM-MIT.txt)。YJCM 自有代码不属于该 MIT 授权。
 - **[Metropolis](https://github.com/DoveCotMC/Metropolis)**：隧道混凝土贴图；适用 [MIT](LICENSES/third-party/Metropolis-MIT.txt)。
 - **[Noto](https://github.com/google/fonts) 与 [Source Han Sans](https://github.com/adobe-fonts/source-han-sans)**：内嵌字体；适用 SIL Open Font License，许可文本随字体文件提供。
+- **Arimo 与 Inder**：广州屏蔽门使用的内嵌英文字体；适用 SIL Open Font License，分别见 [Arimo](LICENSES/third-party/arimo-OFL.txt) 与 [Inder](LICENSES/third-party/inder-OFL.txt) 许可原文。

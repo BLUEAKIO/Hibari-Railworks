@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -49,6 +50,8 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 	private static final Map<Level, Map<BlockPos, CachedRun>> RUNS = new WeakHashMap<>();
 	private static final Map<Long, CachedRoute> ROUTES = new HashMap<>();
 	private static final Map<StopKey, CachedStops> STOPS = new HashMap<>();
+	private static Map<Long, List<Route>> stationRoutes = Map.of();
+	private static long stationRoutesCheckedAt;
 	private record CachedRun(Direction facing, long checkedAt, int glassLeft, int glassRight) { }
 	private record CachedRoute(Route route, long checkedAt) { }
 	private record StopKey(long routeId, int currentIndex, int codeRevision) { }
@@ -85,9 +88,10 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 		final CachedRun run = glass ? run(level, pos, facing, left) : null;
 		final int glassLeft = run == null ? 0 : run.glassLeft();
 		final int glassRight = run == null ? 0 : run.glassRight();
-		final int segmentStart = glassLeft / 8 * 8;
+		// Two-times texture density must keep every uploaded segment below the 8192 px atlas limit.
+		final int segmentStart = glassLeft / 6 * 6;
 		final int glassPanels = glassLeft + glassRight + 1;
-		final int panels = door ? 2 : glass ? Math.min(8, glassPanels - segmentStart) : 1;
+		final int panels = door ? 2 : glass ? Math.min(6, glassPanels - segmentStart) : 1;
 		final Kind kind = door ? Kind.DOOR : end || colorStripOnly ? Kind.BLANK
 				: route.circularState == Route.CircularState.NONE && !hasNextStation(route, routeIndex)
 				? Kind.TERMINAL : Kind.ROUTE;
@@ -130,7 +134,7 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 			final ResourceLocation numberTexture = KrGuangzhouPsdTextureCache.getDoorNumber(doorNumber, color);
 			final float stickerZ = SIGN_Z - IGui.SMALL_OFFSET;
 			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(numberTexture)),
-					742.5F / 640, 518F / 640, stickerZ, 812.5F / 640, 590F / 640, stickerZ,
+					722F / 640, 544F / 640, stickerZ, 778F / 640, 600F / 640, stickerZ,
 					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, light);
 		}
 		if (end && top.getValue(BlockPSDTop.AIR_LEFT) != top.getValue(BlockPSDTop.AIR_RIGHT)) {
@@ -232,14 +236,18 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 			if (station.id != previousStationId) {
 				stations.add(new Stop(splitName(station.name),
 						stationSuffix(KrStationCodeClient.stationNumber(station.id, route.color)),
-						false, transferAt(station.id, route)));
+						false, false, false, transfersAt(station.id, route)));
 				previousStationId = station.id;
 			}
 			if (i == currentIndex) currentStop = stations.size() - 1;
 		}
 		if (currentStop >= 0) {
-			final Stop stop = stations.get(currentStop);
-			stations.set(currentStop, new Stop(stop.name(), stop.code(), true, stop.transfer()));
+			for (int i = 0; i < stations.size(); i++) {
+				final Stop stop = stations.get(i);
+				// Express-stop flags remain false until an explicit line-level source is added.
+				stations.set(i, new Stop(stop.name(), stop.code(), i == currentStop, i < currentStop,
+						stop.express(), stop.transfers()));
+			}
 		}
 		final List<Stop> result = List.copyOf(stations);
 		if (STOPS.size() >= 128) STOPS.clear();
@@ -247,18 +255,31 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 		return result;
 	}
 
-	private static KrGuangzhouPsdTextureCache.Transfer transferAt(long stationId, Route current) {
-		return ClientData.ROUTES.stream()
-				.filter(candidate -> candidate != current && !candidate.isHidden && candidate.color != current.color
-						&& !KrStationCodeClient.lineCode(candidate.color).isBlank())
-				.filter(candidate -> candidate.platformIds.stream().anyMatch(platform -> {
+	private static List<KrGuangzhouPsdTextureCache.Transfer> transfersAt(long stationId, Route current) {
+		final Map<Integer, KrGuangzhouPsdTextureCache.Transfer> byColor = new LinkedHashMap<>();
+		routesAtStation(stationId).stream()
+				.filter(candidate -> candidate != current && !candidate.isHidden && candidate.color != current.color)
+				.sorted(Comparator.comparingLong(candidate -> candidate.id))
+				.forEach(candidate -> byColor.putIfAbsent(candidate.color,
+						new KrGuangzhouPsdTextureCache.Transfer(KrStationCodeClient.lineCode(candidate.color),
+								splitName(candidate.name.split("\\|\\|", 2)[0]), 0xFF000000 | candidate.color)));
+		return List.copyOf(byColor.values());
+	}
+
+	private static List<Route> routesAtStation(long stationId) {
+		final long now = System.currentTimeMillis();
+		if (stationRoutesCheckedAt == 0 || now < stationRoutesCheckedAt || now - stationRoutesCheckedAt >= 5000) {
+			final Map<Long, List<Route>> index = new HashMap<>();
+			for (final Route route : ClientData.ROUTES) {
+				for (final Route.RoutePlatform platform : route.platformIds) {
 					final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platform.platformId);
-					return station != null && station.id == stationId;
-				}))
-				.min(Comparator.comparingLong(candidate -> candidate.id))
-				.map(candidate -> new KrGuangzhouPsdTextureCache.Transfer(
-						KrStationCodeClient.lineCode(candidate.color), 0xFF000000 | candidate.color))
-				.orElse(null);
+					if (station != null) index.computeIfAbsent(station.id, ignored -> new ArrayList<>()).add(route);
+				}
+			}
+			stationRoutes = index;
+			stationRoutesCheckedAt = now;
+		}
+		return stationRoutes.getOrDefault(stationId, List.of());
 	}
 
 	private static TextPair splitName(String name) {

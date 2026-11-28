@@ -26,13 +26,16 @@ final class KrGuangzhouPsdTextureCache {
 	// Keep each panel at Figma's native 640 × 640 resolution.
 	private static final int PANEL_WIDTH = 640;
 	private static final int HEIGHT = 640;
-	private static final double DESIGN_SCALE = PANEL_WIDTH / 640D;
+	// Match Hoshino and Lanzhou's effective text density without changing Figma coordinates.
+	private static final int SCALE = 2;
 	private static final int MAX_ENTRIES = 24;
 	private static final long MAX_CACHED_PIXELS = 24L * 4096 * 512;
-	private static final Color CURRENT_STATION_RED = new Color(0xB71924);
+	private static final Color PASSED_STATION_GRAY = new Color(0xAEAEAE);
 	private static final Map<SignSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(32, 0.75F, true);
 	private static final Map<NumberSpec, ResourceLocation> NUMBERS = new LinkedHashMap<>(128, 0.75F, true);
 	private static Font regular;
+	private static Font arimo;
+	private static Font inder;
 	private static int nextId;
 	private static long cachedPixels;
 
@@ -46,6 +49,8 @@ final class KrGuangzhouPsdTextureCache {
 		NUMBERS.values().forEach(Minecraft.getInstance().getTextureManager()::release);
 		NUMBERS.clear();
 		regular = null;
+		arimo = null;
+		inder = null;
 	}
 
 	static ResourceLocation get(SignSpec spec) {
@@ -69,7 +74,7 @@ final class KrGuangzhouPsdTextureCache {
 		while (TEXTURES.size() > MAX_ENTRIES || cachedPixels > MAX_CACHED_PIXELS) {
 			final SignSpec oldest = TEXTURES.keySet().iterator().next();
 			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
-			cachedPixels -= (long) Math.max(1, Math.min(8, oldest.panels())) * PANEL_WIDTH * HEIGHT;
+			cachedPixels -= (long) Math.max(1, Math.min(6, oldest.panels())) * PANEL_WIDTH * HEIGHT * SCALE * SCALE;
 		}
 		return id;
 	}
@@ -78,12 +83,12 @@ final class KrGuangzhouPsdTextureCache {
 		final NumberSpec spec = new NumberSpec(number, lineColor);
 		final ResourceLocation cached = NUMBERS.get(spec);
 		if (cached != null) return cached;
-		final BufferedImage image = new BufferedImage(70, 72, BufferedImage.TYPE_INT_ARGB);
+		final BufferedImage image = new BufferedImage(56 * SCALE, 56 * SCALE, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-		g.scale(DESIGN_SCALE, DESIGN_SCALE);
-		g.translate(-742.5, -518);
+		g.scale(SCALE, SCALE);
+		g.translate(-722, -544);
 		drawDoorNumber(g, number, new Color(lineColor & 0xFFFFFF));
 		g.dispose();
 		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
@@ -107,19 +112,19 @@ final class KrGuangzhouPsdTextureCache {
 	}
 
 	private static BufferedImage compose(SignSpec s) {
-		final int panels = Math.max(1, Math.min(8, s.panels()));
-		final BufferedImage image = new BufferedImage(PANEL_WIDTH * panels, HEIGHT, BufferedImage.TYPE_INT_ARGB);
+		final int panels = Math.max(1, Math.min(6, s.panels()));
+		final BufferedImage image = new BufferedImage(PANEL_WIDTH * panels * SCALE, HEIGHT * SCALE, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-		g.scale(DESIGN_SCALE, DESIGN_SCALE);
+		g.scale(SCALE, SCALE);
 		final int width = panels * 640;
 		final Color line = new Color(s.lineColor() & 0xFFFFFF);
 		// The block model already supplies the panel surface; this texture only adds the sign graphics.
 		g.setColor(Color.BLACK);
 		g.fill(new Rectangle2D.Double(0, 231.5, width, 5));
 		g.setColor(line);
-		g.fillRect(0, 602, width, 38);
+		g.fillRect(0, 609, width, 31);
 		switch (s.kind()) {
 			case DOOR -> drawDoor(g, s, line);
 			case ROUTE -> drawRoute(g, s, width, line);
@@ -132,54 +137,128 @@ final class KrGuangzhouPsdTextureCache {
 
 	private static void drawDoor(Graphics2D g, SignSpec s, Color line) {
 		final boolean left = s.leftward();
-		// Java2D's fit() positions glyph ink; Figma's y=305 positions the text line box.
-		fit(g, s.current().cjk(), regular().deriveFont(113F), Color.BLACK, 414, 320, 452, 113, Align.CENTER);
-		fit(g, s.current().latin(), latin(48), Color.BLACK, 414, 433, 452, 59, Align.CENTER);
-		drawPlatformBadge(g, s.platform(), left ? 1113 : 84, line);
-		drawStationBadge(g, s.lineCode(), s.stationCode(), left ? 903 : 306, 381.5, 71, 36, line);
-		if (!s.next().cjk().isBlank() || !s.next().latin().isBlank()) {
-			final double labelX = left ? 58.5 : 982;
-			final double nameX = left ? 188 : 1111.5;
-			fit(g, "下站", regular().deriveFont(42F), Color.BLACK, labelX, 361, 84, 45, Align.CENTER);
-			fit(g, "Next", latin(20), Color.BLACK, labelX, 407, 84, 25, Align.CENTER);
-			fit(g, s.next().cjk(), regular().deriveFont(42F), Color.BLACK, nameX, 361, 110, 45, Align.LEFT);
-			fit(g, s.next().latin(), latin(20), Color.BLACK, nameX, 407, 110, 25, Align.LEFT);
-			drawArrow(g, left ? 317 : 915, 380, 48, 39, !left);
+		final String cjk = s.current().cjk();
+		final boolean twoCharacters = cjk.codePointCount(0, cjk.length()) == 2;
+		final double stationX = twoCharacters ? 527 : 457;
+		final double stationWidth = twoCharacters ? 226 : 366;
+		final double stationCodeX = twoCharacters ? 781 : 851;
+		final boolean hasNext = !s.next().cjk().isBlank() || !s.next().latin().isBlank();
+		final boolean wideNext = s.next().cjk().codePointCount(0, s.next().cjk().length()) > 2;
+		final Font nextChinese = regular().deriveFont(34F);
+		final Font nextLatin = latin(18);
+		// Preserve Figma's short and four-character layouts; longer names grow at their
+		// designed font size. The right-facing version keeps its right edge fixed.
+		final double nameWidth = Math.max(wideNext ? 142 : 88,
+				Math.ceil(Math.max(inkWidth(g, s.next().cjk(), nextChinese),
+						inkWidth(g, s.next().latin(), nextLatin))) + 2);
+		double nameX = left ? wideNext ? 134 : 150 : 1236 - nameWidth;
+		double labelX = left ? 46 : nameX - (wideNext ? 88 : 104);
+		double arrowX = 0;
+		if (hasNext) {
+			final String currentChinese = twoCharacters ? spacedCjk(cjk) : cjk;
+			final double currentWidth = Math.max(
+					fittedInkWidth(g, currentChinese, regular().deriveFont(90F), stationWidth, 108),
+					fittedInkWidth(g, s.current().latin(), arimo(40), stationWidth, 46));
+			final double currentLeft = stationX + (stationWidth - currentWidth) / 2;
+			final double currentRight = Math.max(stationX + (stationWidth + currentWidth) / 2,
+					stationCodeX + 56);
+			double nextRight = nameX + Math.max(
+					fittedInkWidth(g, s.next().cjk(), nextChinese, nameWidth, 41),
+					fittedInkWidth(g, s.next().latin(), nextLatin, nameWidth, 23));
+			final double labelWidth = Math.max(
+					fittedInkWidth(g, "下站", nextChinese, 70, 41),
+					fittedInkWidth(g, "Next", nextLatin, 70, 23));
+			double nextLeft = labelX + (70 - labelWidth) / 2;
+			// Keep the current station fixed. If the gap is tight, shift only the
+			// next-station group toward the outside edge of the two-panel sign.
+			final double minGap = 37 + 20;
+			final double needed = left ? Math.max(0, minGap - (currentLeft - nextRight))
+					: Math.max(0, minGap - (nextLeft - currentRight));
+			final double outwardRoom = left ? Math.max(0, labelX)
+					: Math.max(0, 1280 - (nameX + nameWidth));
+			final double nextShift = (left ? -1 : 1) * Math.min(needed, outwardRoom);
+			nameX += nextShift;
+			labelX += nextShift;
+			nextRight += nextShift;
+			nextLeft += nextShift;
+			// The arrow's Y position stays at 392; only X follows the gap midpoint.
+			arrowX = left ? (nextRight + currentLeft - 37) / 2
+					: (currentRight + nextLeft - 37) / 2;
+		}
+		fit(g, twoCharacters ? spacedCjk(cjk) : cjk, regular().deriveFont(90F),
+				Color.BLACK, stationX, 329, stationWidth, 108, Align.CENTER);
+		fit(g, s.current().latin(), arimo(40), Color.BLACK, stationX, 431, stationWidth, 46, Align.CENTER);
+		drawPlatformBadge(g, s.platform(), left ? 1146 : 68, line);
+		drawStationBadge(g, s.lineCode(), s.stationCode(), stationCodeX, 393, 56, 28, line);
+		if (hasNext) {
+			fit(g, "下站", regular().deriveFont(34F), Color.BLACK, labelX, 376, 70, 41, Align.CENTER);
+			fit(g, "Next", latin(18), Color.BLACK, labelX, 413, 70, 23, Align.CENTER);
+			fit(g, s.next().cjk(), nextChinese, Color.BLACK, nameX, 376, nameWidth, 41, Align.LEFT);
+			fit(g, s.next().latin(), nextLatin, Color.BLACK, nameX, 413, nameWidth, 23, Align.LEFT);
+			drawArrow(g, arrowX, 392, 37, 30, !left);
 		}
 		g.setColor(s.lampOn() ? new Color(0xFF8000) : new Color(0x702500));
-		g.fill(new Ellipse2D.Double(594, 545, 92, 45));
+		g.fill(new Ellipse2D.Double(604, 563, 72, 37));
+	}
+
+	private static double inkWidth(Graphics2D g, String value, Font font) {
+		return value == null || value.isBlank() ? 0
+				: font.createGlyphVector(g.getFontRenderContext(), value).getVisualBounds().getWidth();
+	}
+
+	private static double fittedInkWidth(Graphics2D g, String value, Font font, double width, double height) {
+		if (value == null || value.isBlank()) return 0;
+		final Rectangle2D ink = font.createGlyphVector(g.getFontRenderContext(), value).getVisualBounds();
+		return ink.getWidth() * Math.min(1, Math.min(width / ink.getWidth(), height / ink.getHeight()));
+	}
+
+	private static String spacedCjk(String text) {
+		final int first = text.codePointAt(0);
+		return new String(Character.toChars(first)) + "  " +
+				new String(Character.toChars(text.codePointAt(Character.charCount(first))));
 	}
 
 	private static void drawPlatformBadge(Graphics2D g, String platform, double x, Color line) {
 		if (platform == null || platform.isBlank()) return;
 		g.setColor(line);
-		g.fill(new Ellipse2D.Double(x, 358, 83, 83));
-		fit(g, platform, regular().deriveFont(50F), Color.WHITE, x + 5, 352, 73, 60, Align.CENTER);
-		fit(g, "站台", regular().deriveFont(16F), Color.WHITE, x + 13, 405, 57, 19, Align.CENTER);
-		fit(g, "Platform", latin(12), Color.WHITE, x + 11, 422, 61, 14, Align.CENTER);
+		g.fill(new Ellipse2D.Double(x, 375, 66, 66));
+		fit(g, platform, regular().deriveFont(39.759F), Color.WHITE, x + 17, 379, 32, 32, Align.CENTER);
+		fit(g, "站台", regular().deriveFont(12.723F), Color.WHITE, x + 13, 411, 40, 16, Align.CENTER);
+		fit(g, "Platform", latin(9.542F), Color.WHITE, x + 11, 425, 44, 12, Align.CENTER);
 	}
 
 	private static void drawDoorNumber(Graphics2D g, String number, Color line) {
 		g.setColor(line);
-		g.fill(new RoundRectangle2D.Double(742.5, 520, 70, 70, 5, 5));
-		fit(g, number, regular().deriveFont(32F), Color.WHITE, 746.5, 518, 62, 38, Align.CENTER);
-		fit(g, "屏蔽门", regular().deriveFont(20F), Color.WHITE, 746.5, 553, 62, 24, Align.CENTER);
-		fit(g, "Screen Door", latin(11), Color.WHITE, 746.5, 576, 62, 13, Align.CENTER);
+		g.fill(rounded(722, 544, 56, 56, 4));
+		fit(g, number, regular().deriveFont(25.6F), Color.WHITE, 725, 549, 50, 21, Align.CENTER);
+		fit(g, "屏蔽门", regular().deriveFont(16F), Color.WHITE, 725, 570, 50, 18, Align.CENTER);
+		fit(g, "Screen Door", latin(9), Color.WHITE, 725, 587, 50, 11, Align.CENTER);
 	}
 
 	private static void drawRoute(Graphics2D g, SignSpec s, int localWidth, Color line) {
 		final int totalWidth = Math.max(1, s.routePanels()) * 640;
 		final int offset = s.routeSegmentStart() * 640;
-		g.setColor(line);
-		g.fill(new Rectangle2D.Double(77 - offset, 424, Math.max(0, totalWidth - 235), 6));
 		final List<Stop> stops = s.stops();
-		final double spacing = stops.size() < 2 ? 0 : (totalWidth - 235D) / (stops.size() - 1);
+		final double lineStart = 77;
+		final double lineEnd = Math.max(lineStart, totalWidth - 142D);
+		final double spacing = stops.size() < 2 ? 0 : (lineEnd - lineStart) / (stops.size() - 1);
+		int currentIndex = -1;
+		for (int i = 0; i < stops.size(); i++) if (stops.get(i).current()) currentIndex = i;
+		final int currentDisplayIndex = currentIndex < 0 ? -1 : s.leftward() ? stops.size() - currentIndex - 1 : currentIndex;
+		final double split = currentDisplayIndex < 0 ? lineStart : lineStart + currentDisplayIndex * spacing;
+		if (stops.stream().noneMatch(Stop::passed)) {
+			drawRouteLine(g, lineStart - offset, lineEnd - offset, line, false);
+		} else if (s.leftward()) {
+			drawRouteLine(g, lineStart - offset, split - offset, line, false);
+			drawRouteLine(g, split - offset, lineEnd - offset, PASSED_STATION_GRAY, true);
+		} else {
+			drawRouteLine(g, lineStart - offset, split - offset, PASSED_STATION_GRAY, true);
+			drawRouteLine(g, split - offset, lineEnd - offset, line, false);
+		}
 		final double scaleX = stops.size() < 2 ? 1 : Math.min(1, spacing / 76D);
 		for (int i = 0; i < stops.size(); i++) {
 			final int displayIndex = s.leftward() ? stops.size() - i - 1 : i;
-			final double center = stops.size() == 1 ? totalWidth / 2D
-					: stops.size() == 3 && totalWidth == 1920 && displayIndex == 1 ? 875
-					: 77 + displayIndex * spacing;
+			final double center = stops.size() == 1 ? totalWidth / 2D : lineStart + displayIndex * spacing;
 			final double x = center - offset;
 			if (x < -250 || x > localWidth + 250) continue;
 			final Graphics2D station = (Graphics2D) g.create();
@@ -190,116 +269,168 @@ final class KrGuangzhouPsdTextureCache {
 			station.dispose();
 		}
 		drawDirection(g, s.destination(), s.leftward(), totalWidth / 2D - offset);
-		drawRouteLabel(g, s, totalWidth - 119 - offset, line);
+		drawRouteLabel(g, s, totalWidth - 123 - offset, line);
+	}
+
+	private static void drawRouteLine(Graphics2D g, double from, double to, Color color, boolean dotted) {
+		if (to <= from) return;
+		final Graphics2D segment = (Graphics2D) g.create();
+		segment.setColor(color);
+		segment.setStroke(dotted
+				? new BasicStroke(4F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10F, new float[]{0.1F, 6F}, 0)
+				: new BasicStroke(4F));
+		segment.draw(new java.awt.geom.Line2D.Double(from, 426, to, 426));
+		segment.dispose();
 	}
 
 	private static void drawRouteStop(Graphics2D g, Stop stop, String lineCode, double x, Color line) {
 		final Graphics2D name = (Graphics2D) g.create();
 		name.translate(x - 24, 375);
 		name.rotate(-Math.PI / 4);
-		final Color nameColor = stop.current() ? CURRENT_STATION_RED : Color.BLACK;
-		fit(name, stop.name().cjk(), regular().deriveFont(20F), nameColor, 0, 0, 170, 27, Align.LEFT);
+		final Color nameColor = stop.passed() ? PASSED_STATION_GRAY : Color.BLACK;
+		fit(name, stop.name().cjk(), regular().deriveFont(18F), nameColor, 0, 0, 170, 27, Align.LEFT);
 		fit(name, stop.name().latin(), latin(12), nameColor, 0, 27, 170, 18, Align.LEFT);
+		if (stop.express()) {
+			final double labelX = Math.max(40, Math.min(95, stop.name().cjk().codePointCount(0,
+					stop.name().cjk().length()) * 18D + 4));
+			final Color markerColor = stop.passed() ? PASSED_STATION_GRAY : line;
+			fit(name, "快车停靠站", regular().deriveFont(12F), markerColor, labelX, 1, 52, 19, Align.LEFT);
+			fit(name, "Express Station", latin(8), markerColor, labelX, 23, 52, 11, Align.LEFT);
+		}
 		name.dispose();
 		if (lineCode.isBlank() && stop.code().isBlank()) {
-			g.setColor(line);
+			g.setColor(stop.passed() ? PASSED_STATION_GRAY : line);
 			g.fill(new Ellipse2D.Double(x - 5, 422, 10, 10));
 		} else {
-			drawStationBadge(g, lineCode, stop.code(), x - 24, 414, 48, 25, line);
+			drawStationBadge(g, lineCode, stop.code(), x - 19, 416, 38, 20,
+					stop.passed() ? PASSED_STATION_GRAY : line);
 		}
-		if (stop.transfer() != null) {
-			g.setColor(new Color(stop.transfer().color() & 0xFFFFFF));
-			g.fill(new Rectangle2D.Double(x - 3, 439, 6, 13));
-			drawTransfer(g, stop.transfer(), x - 28, 455);
+		final List<Transfer> transfers = stop.transfers();
+		if (!transfers.isEmpty()) {
+			final double scale = Math.min(1, 150D / (transfers.size() * 28D));
+			for (int i = 0; i < transfers.size(); i++) {
+				g.setColor(stop.passed() ? PASSED_STATION_GRAY : new Color(transfers.get(i).color() & 0xFFFFFF));
+				g.fill(new Rectangle2D.Double(x - transfers.size() * 2D + i * 4D, 438, 4, 11));
+				final Graphics2D badge = (Graphics2D) g.create();
+				badge.translate(x - 22, 449 + i * 28D * scale);
+				badge.scale(scale, scale);
+				drawTransfer(badge, transfers.get(i), stop.passed());
+				badge.dispose();
+			}
 		}
 	}
 
-	private static void drawTransfer(Graphics2D g, Transfer transfer, double x, double y) {
-		final Color transferColor = new Color(transfer.color() & 0xFFFFFF);
+	private static void drawTransfer(Graphics2D g, Transfer transfer, boolean passed) {
+		final Color transferColor = passed ? PASSED_STATION_GRAY : new Color(transfer.color() & 0xFFFFFF);
 		g.setColor(transferColor);
-		g.fill(new RoundRectangle2D.Double(x, y, 56, 31, 5, 5));
-		fit(g, transfer.code(), regular().deriveFont(24F), Color.WHITE, x + 2, y, 29, 30, Align.CENTER);
-		fit(g, "号线", regular().deriveFont(12F), Color.WHITE, x + 30, y + 1, 25, 15, Align.CENTER);
-		fit(g, "Line " + transfer.code(), latin(8), Color.WHITE, x + 29, y + 16, 26, 12, Align.CENTER);
+		g.fill(rounded(0, 0, 44, 24, 3.871));
+		if (numberedLine(transfer.code(), transfer.name())) {
+			fit(g, transfer.code(), regular().deriveFont(18.6F), Color.WHITE, 1, 0, 22, 24, Align.CENTER);
+			fit(g, "号线", regular().deriveFont(9.3F), Color.WHITE, 23, 1, 20, 11, Align.LEFT);
+			fit(g, "Line " + transfer.code(), latin(7), Color.WHITE, 23, 13, 20, 9, Align.LEFT);
+		} else {
+			fit(g, transfer.name().cjk().isBlank() ? transfer.code() : transfer.name().cjk(),
+					regular().deriveFont(11.8F), Color.WHITE, 2, 2, 40, 11, Align.CENTER);
+			fit(g, transfer.name().latin(), latin(7), Color.WHITE, 2, 14, 40, 8, Align.CENTER);
+		}
 	}
 
 	private static void drawDirection(Graphics2D g, TextPair destination, boolean leftward, double center) {
 		if (destination.cjk().isBlank() && destination.latin().isBlank()) return;
-		final double textX = leftward ? center - 86 : center - 170;
-		final double arrowX = leftward ? center - 170 : center + 55;
+		final double textX = leftward ? center - 104 : center - 175;
+		final double arrowX = leftward ? center - 166 : center + 12;
 		fit(g, destination.cjk() + (destination.cjk().endsWith("方向") ? "" : "方向"),
-				regular().deriveFont(33F), Color.BLACK, textX, 537, 220, 42, Align.LEFT);
+				regular().deriveFont(28F), Color.BLACK, textX, 544, 168, 30, Align.LEFT);
 		if (!destination.latin().isBlank())
-			fit(g, "Towards " + destination.latin(), latin(17), Color.BLACK, textX, 578, 220, 21, Align.LEFT);
-		drawArrow(g, arrowX, 547, 67, 53, !leftward);
+			fit(g, "Towards " + destination.latin(), latin(14), Color.BLACK, textX, 573, 168, 13, Align.LEFT);
+		drawArrow(g, arrowX, 548, 51, 40, !leftward);
 	}
 
 	private static void drawRouteLabel(Graphics2D g, SignSpec s, double x, Color line) {
 		if (s.lineCode().isBlank() && s.routeName().cjk().isBlank() && s.routeName().latin().isBlank()) return;
+		// Figma line badge: 68x34 at y=409. Scale its existing contents together.
+		final Graphics2D badge = (Graphics2D) g.create();
+		final double sx = 68D / 84D;
+		final double sy = 34D / 45D;
+		badge.translate(x + 6 - x * sx, 409 - 506 * sy);
+		badge.scale(sx, sy);
+		drawRouteLabelGeometry(badge, s, x, line);
+		badge.dispose();
+	}
+
+	private static void drawRouteLabelGeometry(Graphics2D g, SignSpec s, double x, Color line) {
 		g.setColor(line);
-		g.fill(new RoundRectangle2D.Double(x, 404, 84, 45, 7, 7));
-		if (s.lineCode().isBlank()) {
-			fit(g, s.routeName().cjk(), regular().deriveFont(20F), Color.WHITE, x + 3, 406, 78, 23, Align.CENTER);
-			fit(g, s.routeName().latin(), latin(11), Color.WHITE, x + 3, 429, 78, 17, Align.CENTER);
+		// The 84x45 drawing is scaled to 68x34; 5.25 here yields a ~4px Figma radius.
+		g.fill(rounded(x, 506, 84, 45, 5.25));
+		if (!numberedLine(s.lineCode(), s.routeName())) {
+			final String name = s.routeName().cjk().isBlank() ? s.lineCode() : s.routeName().cjk();
+			fit(g, name, regular().deriveFont(20F), Color.WHITE, x + 3, 508, 78, 22, Align.CENTER);
+			fit(g, s.routeName().latin(), latin(11), Color.WHITE, x + 3, 530, 78, 17, Align.CENTER);
 		} else {
-			fit(g, s.lineCode(), regular().deriveFont(36F), Color.WHITE, x + 3, 407, 41, 32, Align.CENTER);
+			fit(g, s.lineCode(), regular().deriveFont(36F), Color.WHITE, x + 3, 509, 41, 32, Align.CENTER);
 			String lineName = s.routeName().cjk();
 			if (lineName.startsWith(s.lineCode())) lineName = lineName.substring(s.lineCode().length()).trim();
 			if (lineName.isBlank()) lineName = "号线";
-			fit(g, lineName, regular().deriveFont(16F), Color.WHITE, x + 46, 407, 37, 21, Align.CENTER);
+			fit(g, lineName, regular().deriveFont(16F), Color.WHITE, x + 46, 509, 37, 21, Align.CENTER);
 			fit(g, s.routeName().latin().isBlank() ? "Line " + s.lineCode() : s.routeName().latin(),
-					latin(11), Color.WHITE, x + 46, 427, 37, 17, Align.CENTER);
+					latin(11), Color.WHITE, x + 46, 529, 37, 17, Align.CENTER);
 		}
+	}
+
+	private static boolean numberedLine(String code, TextPair name) {
+		return code.matches("[0-9]+") &&
+				(name.cjk().isBlank() || name.cjk().equals(code) || name.cjk().matches(".*[0-9]+号线"));
 	}
 
 	private static void drawTerminal(Graphics2D g, SignSpec s) {
 		final double center = Math.max(1, s.routePanels()) * 320D - s.routeSegmentStart() * 640D;
-		final Font tracked = regular().deriveFont(110F).deriveFont(Map.of(TextAttribute.TRACKING, 0.32F));
-		fit(g, "终点站", tracked, Color.BLACK, center - 250, 317, 500, 125, Align.CENTER);
-		fit(g, "Terminal", latin(46), Color.BLACK, center - 220, 434, 440, 60, Align.CENTER);
+		final Font tracked = regular().deriveFont(86F).deriveFont(Map.of(TextAttribute.TRACKING, 0.32F));
+		fit(g, "终点站", tracked, Color.BLACK, center - 230, 333, 460, 106, Align.CENTER);
+		final Font terminalLatin = latin(40).deriveFont(Map.of(TextAttribute.TRACKING, -0.1F));
+		fit(g, "Terminal", terminalLatin, Color.BLACK, center - 220, 423, 440, 50, Align.CENTER);
 		g.setColor(Color.BLACK);
-		g.fill(new Rectangle2D.Double(center - 405, 467.5, 203, 10));
-		g.fill(new Rectangle2D.Double(center + 202, 467.5, 203, 10));
+		g.fill(new Rectangle2D.Double(center - 319, 453, 159, 6));
+		g.fill(new Rectangle2D.Double(center + 160, 453, 159, 6));
 	}
 
 	private static void drawStationBadge(Graphics2D g, String lineCode, String stationCode,
 			double x, double y, double width, double height, Color line) {
 		if (lineCode.isBlank() && stationCode.isBlank()) return;
-		final double arc = height;
 		g.setColor(Color.WHITE);
-		g.fill(new RoundRectangle2D.Double(x, y, width, height, arc, arc));
+		g.fill(rounded(x, y, width, height, height / 2));
 		g.setColor(line);
 		g.setStroke(new BasicStroke(width > 50 ? 3F : 2F));
-		g.draw(new RoundRectangle2D.Double(x + 1, y + 1, width - 2, height - 2, arc, arc));
+		g.draw(rounded(x + 1, y + 1, width - 2, height - 2, (height - 2) / 2));
 		g.fill(new Rectangle2D.Double(x + width / 2 - 1, y + 2, 2, height - 4));
-		fit(g, lineCode, regular().deriveFont((float) (height * 0.67)), Color.BLACK,
+		final Color textColor = line.equals(PASSED_STATION_GRAY) ? PASSED_STATION_GRAY : Color.BLACK;
+		fit(g, lineCode, regular().deriveFont((float) (height * 0.67)), textColor,
 				x + 2, y + 2, width / 2 - 4, height - 4, Align.CENTER);
-		fit(g, stationCode, regular().deriveFont((float) (height * 0.67)), Color.BLACK,
+		fit(g, stationCode, regular().deriveFont((float) (height * 0.67)), textColor,
 				x + width / 2 + 2, y + 2, width / 2 - 4, height - 4, Align.CENTER);
 	}
 
+	private static RoundRectangle2D.Double rounded(double x, double y, double width, double height, double radius) {
+		// Java2D takes an arc diameter; Figma's border-radius is a radius.
+		return new RoundRectangle2D.Double(x, y, width, height, radius * 2, radius * 2);
+	}
+
 	private static void drawArrow(Graphics2D g, double x, double y, double width, double height, boolean right) {
-		// Figma's filled door/direction arrow paths, mirrored for the left variant.
-		final boolean large = height > 40;
-		final double shoulder = large ? 25.709 : 18.064;
-		final double outer = large ? 39.8496 : 27.314;
-		final double inner = large ? 48.683 : 35.568;
-		final double shaftTop = large ? 21.9231 : 16;
-		final double shaftBottom = large ? 31.0769 : 23;
+		// Scale the original 48 × 39 arrow path to each Figma frame; changing the box alone distorts it.
 		final Path2D.Double arrow = new Path2D.Double();
-		arrow.moveTo(shoulder, height);
-		arrow.lineTo(outer, height);
-		arrow.lineTo(width, height / 2);
-		arrow.lineTo(outer, 0);
-		arrow.lineTo(shoulder, 0);
-		arrow.lineTo(inner, shaftTop);
-		arrow.lineTo(0, shaftTop);
-		arrow.lineTo(0, shaftBottom);
-		arrow.lineTo(inner, shaftBottom);
+		arrow.moveTo(18.064, 39);
+		arrow.lineTo(27.314, 39);
+		arrow.lineTo(48, 19.5);
+		arrow.lineTo(27.314, 0);
+		arrow.lineTo(18.064, 0);
+		arrow.lineTo(35.568, 16);
+		arrow.lineTo(0, 16);
+		arrow.lineTo(0, 23);
+		arrow.lineTo(35.568, 23);
 		arrow.closePath();
 		final Graphics2D icon = (Graphics2D) g.create();
 		icon.translate(right ? x : x + width, y);
 		if (!right) icon.scale(-1, 1);
+		icon.scale(width / 48, height / 39);
 		icon.setColor(Color.BLACK);
 		icon.fill(arrow);
 		icon.dispose();
@@ -328,8 +459,14 @@ final class KrGuangzhouPsdTextureCache {
 		return regular;
 	}
 
+	private static Font arimo(float size) {
+		if (arimo == null) arimo = load("font/arimo_regular.ttf");
+		return arimo.deriveFont(size);
+	}
+
 	private static Font latin(float size) {
-		return new Font("Helvetica", Font.PLAIN, Math.round(size));
+		if (inder == null) inder = load("font/inder_regular.ttf");
+		return inder.deriveFont(size);
 	}
 
 	private static Font load(String path) {
@@ -349,10 +486,15 @@ final class KrGuangzhouPsdTextureCache {
 		static final TextPair EMPTY = new TextPair("", "");
 	}
 
-	record Transfer(String code, int color) { }
+	record Transfer(String code, TextPair name, int color) { }
 	record NumberSpec(String number, int lineColor) { }
 
-	record Stop(TextPair name, String code, boolean current, Transfer transfer) { }
+	record Stop(TextPair name, String code, boolean current, boolean passed,
+			boolean express, List<Transfer> transfers) {
+		Stop {
+			transfers = List.copyOf(transfers);
+		}
+	}
 
 	record SignSpec(Kind kind, int panels, int routePanels, int routeSegmentStart,
 			int lineColor, String lineCode, String stationCode, String platform,
