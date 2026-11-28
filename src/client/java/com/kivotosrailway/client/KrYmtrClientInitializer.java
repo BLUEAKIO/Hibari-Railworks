@@ -6,9 +6,7 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.resources.ResourceLocation;
@@ -51,13 +49,6 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 				return model;
 			});
 		});
-		// This pack overrides YMTR's shared platform-arrow models after ordinary mod resources are loaded.
-		if (!ResourceManagerHelper.registerBuiltinResourcePack(
-				new ResourceLocation(KivotosRailwayMod.MOD_ID, "platform_door_guide"),
-				FabricLoader.getInstance().getModContainer(KivotosRailwayMod.MOD_ID).orElseThrow(),
-				ResourcePackActivationType.ALWAYS_ENABLED)) {
-			KivotosRailwayMod.LOGGER.warn("Could not register the platform-door guide resource pack");
-		}
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.PSD_DOOR_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.PSD_GLASS_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.PSD_GLASS_END_BLOCK, RenderType.cutout());
@@ -79,7 +70,7 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.APG_GLASS_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.APG_GLASS_END_BLOCK, RenderType.cutout());
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new RenderPSDAPGDoor<>(context.getBlockEntityRenderDispatcher(), 0));
+				context -> new KrGuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
 		BlockEntityRenderers.register(mtr.BlockEntityTypes.PSD_TOP_TILE_ENTITY.get(),
 				context -> new RenderPSDTop(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.LANZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
@@ -89,11 +80,11 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 		BlockEntityRenderers.register(KivotosRailwayFacilities.LANZHOU_PSD_END_TOP_BLOCK_ENTITY_TYPE,
 				context -> new KrLanzhouPsdEndTopRenderer(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.TOKYU_PSD_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new RenderPSDAPGDoor<>(context.getBlockEntityRenderDispatcher(), 0));
+				context -> new KrGuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new KrTokyuPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new RenderPSDAPGDoor<>(context.getBlockEntityRenderDispatcher(), 2));
+				context -> new KrGuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 2));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_APG_GLASS_BLOCK_ENTITY_TYPE,
 				context -> new KrMainApgGlassRenderer(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE,

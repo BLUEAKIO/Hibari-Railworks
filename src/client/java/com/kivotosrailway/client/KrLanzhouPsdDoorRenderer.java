@@ -75,6 +75,7 @@ public final class KrLanzhouPsdDoorRenderer implements BlockEntityRenderer<KrLan
 				entity.getBlockPos(), poseStack, buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)),
 				false, modelRandom, 42L, overlay);
 		poseStack.popPose();
+		KrGroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
 	}
 
 	@Override
