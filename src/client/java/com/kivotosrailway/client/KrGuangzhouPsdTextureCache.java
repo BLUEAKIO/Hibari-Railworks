@@ -336,38 +336,32 @@ final class KrGuangzhouPsdTextureCache {
 		final double armSpacing = arm.size() < 2 ? 0 : (armEnd - start) / (arm.size() - 1);
 		final double mainScale = Math.min(1, mainSpacing / 76D);
 		final double armScale = arm.size() < 2 ? 1 : Math.min(1, armSpacing / 76D);
+		// Both arms are real route geometry. Current/passed status affects station
+		// markers, not whether a traversable track is colored or continuous.
 		for (int i = 0; i < main.size() - 1; i++) {
-			final boolean passed = main.get(i).passed() || main.get(i + 1).passed();
 			drawRouteLine(g,
 					start + i * mainSpacing + badgeClearance(main.get(i), s.lineCode(), mainScale) - offset,
 					start + (i + 1) * mainSpacing - badgeClearance(main.get(i + 1), s.lineCode(), mainScale) - offset,
-					514,
-					branch.mainInactive() ? line : passed ? PASSED_STATION_GRAY : line,
-					branch.mainInactive() || passed);
+					514, line, false);
 		}
 		for (int i = 0; i < arm.size() - 1; i++) {
-			final boolean passed = arm.get(i).passed() || arm.get(i + 1).passed();
 			drawRouteLine(g,
 					start + i * armSpacing + badgeClearance(arm.get(i), s.lineCode(), armScale) - offset,
 					start + (i + 1) * armSpacing - badgeClearance(arm.get(i + 1), s.lineCode(), armScale) - offset,
-					356,
-					branch.branchInactive() || passed ? PASSED_STATION_GRAY : line,
-					branch.branchInactive() || passed);
+					356, line, false);
 		}
 		if (arm.size() == 1) {
 			drawRouteLine(g, start + badgeClearance(arm.get(0), s.lineCode(), armScale) - offset,
-					armEnd - offset, 356,
-					branch.branchInactive() || arm.get(0).passed() ? PASSED_STATION_GRAY : line,
-					branch.branchInactive() || arm.get(0).passed());
+					armEnd - offset, 356, line, false);
 		}
 		drawBranchConnector(g, armEnd - offset, junction - offset,
-				badgeClearance(arm.get(arm.size() - 1), s.lineCode(), armScale),
-				branch.branchInactive() || arm.get(arm.size() - 1).passed() ? PASSED_STATION_GRAY : line,
-				branch.branchInactive() || arm.get(arm.size() - 1).passed());
+				// A single arm stop is at "start", not at "armEnd". Its straight
+				// segment already reaches armEnd, so no badge gap belongs here.
+				arm.size() == 1 ? 0 : badgeClearance(arm.get(arm.size() - 1), s.lineCode(), armScale), line);
 		drawBranchStops(g, main, s.lineCode(), start, mainSpacing, 514, offset,
-				localWidth, line, branch.mainInactive(), branch.junctionMainIndex());
+				localWidth, line, branch.junctionMainIndex());
 		drawBranchStops(g, arm, s.lineCode(), start, armSpacing, 356, offset,
-				localWidth, line, branch.branchInactive(), -1);
+				localWidth, line, -1);
 		if (s.leftward()) {
 			drawBranchDirections(g, branch, totalWidth - 520D - offset);
 		} else {
@@ -392,14 +386,12 @@ final class KrGuangzhouPsdTextureCache {
 
 	private static void drawBranchStops(Graphics2D g, List<Stop> stops, String lineCode,
 			double start, double spacing, double y, int offset, int localWidth,
-			Color line, boolean inactive, int junctionIndex) {
+			Color line, int junctionIndex) {
 		final double scaleX = stops.size() < 2 ? 1 : Math.min(1, spacing / 76D);
 		for (int i = 0; i < stops.size(); i++) {
 			final double x = start + i * spacing - offset;
 			if (x < -250 || x > localWidth + 250) continue;
-			final Stop source = stops.get(i);
-			final Stop stop = inactive ? new Stop(source.name(), source.code(), source.current(),
-					true, source.express(), source.transfers()) : source;
+			final Stop stop = stops.get(i);
 			final Graphics2D station = (Graphics2D) g.create();
 			station.translate(x, y - 426);
 			station.scale(scaleX, 1);
@@ -412,13 +404,10 @@ final class KrGuangzhouPsdTextureCache {
 	}
 
 	private static void drawBranchConnector(Graphics2D g, double from, double to,
-			double startClearance, Color color, boolean dotted) {
+			double startClearance, Color color) {
 		final Graphics2D connector = (Graphics2D) g.create();
 		connector.setColor(color);
-		connector.setStroke(dotted
-				? new BasicStroke(4F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10F,
-						new float[]{0.1F, 6F}, 0)
-				: new BasicStroke(4F));
+		connector.setStroke(new BasicStroke(4F));
 		final java.awt.geom.Path2D path = new java.awt.geom.Path2D.Double();
 		path.moveTo(from + startClearance, 356);
 		path.lineTo(to - 40, 356);
@@ -741,7 +730,6 @@ final class KrGuangzhouPsdTextureCache {
 	}
 
 	record BranchSpec(List<Stop> branchStops, int junctionMainIndex,
-			boolean mainInactive, boolean branchInactive,
 			TextPair mainDestination, TextPair branchDestination) {
 		BranchSpec {
 			branchStops = List.copyOf(branchStops);

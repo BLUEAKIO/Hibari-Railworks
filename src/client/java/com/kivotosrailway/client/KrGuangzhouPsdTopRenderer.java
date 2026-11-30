@@ -394,17 +394,14 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 
 	private static BranchSpec branchSpec(BranchMatch match, long currentStationId, boolean leftward) {
 		final List<Long> mainIds = stationIds(match.main(), leftward);
-		final List<Long> branchIds = stationIds(match.branch(), leftward);
 		final List<Stop> branchStops = new ArrayList<>(stops(match.branch(),
 				indexAtStation(match.branch(), currentStationId)));
 		final long junctionId = mainIds.get(match.mainUnique());
-		final boolean mainInactive = branchIds.subList(0, match.branchUnique()).contains(currentStationId);
-		final boolean branchInactive = mainIds.subList(0, match.mainUnique()).contains(currentStationId);
 		final List<Stop> uniqueArm = leftward
 				? branchStops.subList(Math.max(0, branchStops.size() - match.branchUnique()), branchStops.size())
 				: branchStops.subList(0, Math.min(match.branchUnique(), branchStops.size()));
 		return new BranchSpec(uniqueArm,
-				match.mainUnique(), mainInactive, branchInactive,
+				match.mainUnique(),
 				destinationAt(match.main(), currentStationId, junctionId),
 				destinationAt(match.branch(), currentStationId, junctionId));
 	}
