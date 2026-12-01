@@ -3,7 +3,6 @@ package com.kivotosrailway.client.mixin;
 import com.kivotosrailway.KrMainApgDoorBlockEntity;
 import com.kivotosrailway.KrPsdDoorBlockEntity;
 import com.kivotosrailway.KrTokyuPsdDoorBlockEntity;
-import com.kivotosrailway.KrGuangzhouPsdDoorBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.block.BlockPSDAPGDoorBase;
@@ -29,12 +28,10 @@ public abstract class RenderPSDAPGDoorMixin {
 			float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
 		// Tokyu draws its own lamp on the cover texture. YMTR's upper-door lamp
 		// adds a separate cube below it and has no matching Tokyu light texture.
-		if ((entity instanceof KrTokyuPsdDoorBlockEntity || entity instanceof KrGuangzhouPsdDoorBlockEntity)
+		if (entity instanceof KrTokyuPsdDoorBlockEntity
 				&& "mtr".equals(texture.getNamespace())
 				&& texture.getPath().startsWith("textures/block/light_")) return;
-		final ResourceLocation selectedTexture = entity instanceof KrGuangzhouPsdDoorBlockEntity
-				? kivotosrailway$namedDoorTexture(texture, "guangzhou")
-				: entity instanceof KrTokyuPsdDoorBlockEntity
+		final ResourceLocation selectedTexture = entity instanceof KrTokyuPsdDoorBlockEntity
 				? kivotosrailway$namedDoorTexture(texture, "tokyu")
 				: entity instanceof KrPsdDoorBlockEntity || entity instanceof KrMainApgDoorBlockEntity
 				? kivotosrailway$localDoorTexture(texture) : texture;

@@ -27,6 +27,7 @@ import mtr.data.Station;
 import mtr.mappings.BlockEntityRendererMapper;
 import mtr.mappings.UtilitiesClient;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
@@ -34,6 +35,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -50,10 +52,11 @@ import java.util.WeakHashMap;
 
 /** Draws Guangzhou's Figma sign variants over the YMTR-controlled door covers. */
 public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<KrGuangzhouPsdTopBlockEntity> {
-	private static final float SIGN_Z = 2F / 16 - IGui.SMALL_OFFSET;
+	// Match the Hoshino cover face and its proven front-face clearance.
+	private static final float FACE_OFFSET = 0.01F;
+	private static final float SIGN_Z = 2F / 16 - FACE_OFFSET;
 	private static final int MAX_SCAN = 128;
 	private static final Map<Level, Map<BlockPos, CachedRun>> RUNS = new WeakHashMap<>();
-	private static final Map<Level, Map<BlockPos, CachedRun>> WAIST_RUNS = new WeakHashMap<>();
 	private static final Map<Long, CachedRoute> ROUTES = new HashMap<>();
 	private static final Map<StopKey, CachedStops> STOPS = new HashMap<>();
 	private static final Map<BranchKey, CachedBranch> BRANCHES = new HashMap<>();
@@ -88,18 +91,13 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 		if (!door && !glass && !end && !colorStripOnly) return;
 		if (door && below.getValue(BlockPSDAPGDoorBase.SIDE) != IBlock.EnumSide.LEFT) return;
 		final Direction facing = top.getValue(BlockPSDTop.FACING);
+		final BlockPos signFront = pos.relative(facing.getOpposite());
+		final int signLight = LightTexture.pack(level.getBrightness(LightLayer.BLOCK, signFront),
+				level.getBrightness(LightLayer.SKY, signFront));
 		final Direction left = facing.getCounterClockWise();
 		final CachedRun run = glass ? run(level, pos, facing, left) : null;
 		final int glassLeft = run == null ? 0 : run.glassLeft();
 		final int glassRight = run == null ? 0 : run.glassRight();
-		if (glass) {
-			final CachedRun waistRun = waistRun(level, pos, facing, left);
-			renderGlassWaist(matrices, buffers, light, facing, waistRun.glassLeft(), waistRun.glassRight());
-		} else if (!door) {
-			renderWaist(matrices, buffers, light, facing,
-					KrGuangzhouWaistRenderer.glassTexture(false), 0, 1, 0, 1,
-					(end ? 2F : 4F) / 16 - 2 * IGui.SMALL_OFFSET);
-		}
 		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
 		if (!KrPsdRouteVisibility.hasRoute(platformId)) return;
 		final Route route = routeForPlatform(platformId);
@@ -156,76 +154,29 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 		final float u1 = glass ? (float) (glassLeft - segmentStart + 1) / panels : 1;
 		IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
 				0, 0, SIGN_Z, width, 1, SIGN_Z, u0, 0, u1, 1,
-				Direction.NORTH, 0xFFFFFFFF, light);
+				Direction.NORTH, 0xFFFFFFFF, signLight);
 		if (door && !doorNumber.isBlank()) {
 			final ResourceLocation numberTexture = KrGuangzhouPsdTextureCache.getDoorNumber(doorNumber, color);
 			final float stickerZ = SIGN_Z - IGui.SMALL_OFFSET;
 			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(numberTexture)),
 					722F / 640, 544F / 640, stickerZ, 778F / 640, 600F / 640, stickerZ,
-					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, light);
+					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, signLight);
 		}
 		if (end && top.getValue(BlockPSDTop.AIR_LEFT) != top.getValue(BlockPSDTop.AIR_RIGHT)) {
 			final boolean exposedLeft = top.getValue(BlockPSDTop.AIR_LEFT);
 			final var vertices = buffers.getBuffer(RenderType.entityCutout(texture));
-			final float outerZ = -0.5F - IGui.SMALL_OFFSET;
-			final float sideX = (exposedLeft ? 6F : 10F) / 16 + (exposedLeft ? IGui.SMALL_OFFSET : -IGui.SMALL_OFFSET);
+			final float outerZ = -0.5F - FACE_OFFSET;
+			final float sideX = (exposedLeft ? 6F : 10F) / 16 + (exposedLeft ? FACE_OFFSET : -FACE_OFFSET);
 			IDrawing.drawTexture(matrices, vertices,
 					exposedLeft ? 0 : sideX, 0, outerZ,
 					exposedLeft ? sideX : 1, 1, outerZ,
-					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, light);
+					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, signLight);
 			IDrawing.drawTexture(matrices, vertices,
 					sideX, 0, exposedLeft ? outerZ : SIGN_Z,
 					sideX, 1, exposedLeft ? SIGN_Z : outerZ,
 					0, 0, 1, 1,
-					exposedLeft ? Direction.EAST : Direction.WEST, 0xFFFFFFFF, light);
+						exposedLeft ? Direction.EAST : Direction.WEST, 0xFFFFFFFF, signLight);
 		}
-		matrices.popPose();
-	}
-
-	private static void renderGlassWaist(PoseStack matrices, MultiBufferSource buffers, int light,
-			Direction facing, int glassLeft, int glassRight) {
-		final int count = glassLeft + glassRight + 1;
-		final float z = 4F / 16 - 2 * IGui.SMALL_OFFSET;
-		if (count == 1) {
-			renderWaist(matrices, buffers, light, facing,
-					KrGuangzhouWaistRenderer.glassTexture(false), 0, 1, 0, 1, z);
-			return;
-		}
-
-		// Extend only the plain band. A constant U samples a clean vertical column
-		// of the original decal, so the red/yellow heights do not change.
-		final boolean triple = count >= 3;
-		final ResourceLocation texture = KrGuangzhouWaistRenderer.glassTexture(triple);
-		// Both Figma sources leave 40 px transparent at each end. The three-panel
-		// source is exactly 1920 px wide, so each panel has the same 40 px inset.
-		final float startInset = 40F / 640;
-		final float endInset = 40F / 640;
-		final float sampleU = triple ? 80F / 1920 : 0.5F;
-		renderWaist(matrices, buffers, light, facing, texture,
-				glassLeft == 0 ? startInset : 0, glassRight == 0 ? 1 - endInset : 1,
-				sampleU, sampleU, z);
-
-		if (triple && glassLeft == (count - 1) / 2) {
-			// Keep the existing three-panel words and warning icons at their
-			// original size, centered once over the entire connected glass run.
-			final float span = 1920F / 640;
-			final float center = count / 2F - glassLeft;
-			renderWaist(matrices, buffers, light, facing, texture,
-					center - span / 2, center + span / 2, 0, 1,
-					z - IGui.SMALL_OFFSET);
-		}
-	}
-
-	private static void renderWaist(PoseStack matrices, MultiBufferSource buffers, int light,
-			Direction facing, ResourceLocation texture, float x0, float x1, float u0, float u1, float z) {
-		matrices.pushPose();
-		matrices.translate(0.5, 1, 0.5);
-		UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());
-		UtilitiesClient.rotateZDegrees(matrices, 180);
-		matrices.translate(-0.5, 0, 0);
-		IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutoutNoCull(texture)),
-				x0, 2, z, x1, 2 + 129F / 640, z,
-				u0, 0, u1, 1, Direction.NORTH, 0xFFFFFFFF, light);
 		matrices.popPose();
 	}
 
@@ -235,45 +186,6 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 		return state.getBlock() instanceof KrGuangzhouPsdTopBlock && state.getValue(BlockPSDTop.FACING) == facing
 				&& below.getBlock() instanceof KrGuangzhouPsdGlassBlock
 				&& below.getValue(BlockPSDTop.FACING) == facing;
-	}
-
-	private static boolean joinsGlass(Level level, BlockPos pos, Direction direction,
-			Direction facing, boolean towardLeft) {
-		final BlockPos neighbor = pos.relative(direction);
-		if (!isGlass(level, pos, facing) || !isGlass(level, neighbor, facing)) return false;
-		final IBlock.EnumSide side = level.getBlockState(pos.below()).getValue(IBlock.SIDE_EXTENDED);
-		final IBlock.EnumSide neighborSide = level.getBlockState(neighbor.below()).getValue(IBlock.SIDE_EXTENDED);
-		return connects(side, towardLeft) && connects(neighborSide, !towardLeft);
-	}
-
-	private static boolean connects(IBlock.EnumSide side, boolean towardLeft) {
-		return side == IBlock.EnumSide.MIDDLE || side == (towardLeft ? IBlock.EnumSide.RIGHT : IBlock.EnumSide.LEFT);
-	}
-
-	private static CachedRun waistRun(Level level, BlockPos pos, Direction facing, Direction left) {
-		final Map<BlockPos, CachedRun> world = WAIST_RUNS.computeIfAbsent(level, ignored -> new HashMap<>());
-		final long now = level.getGameTime();
-		final CachedRun cached = world.get(pos);
-		if (cached != null && cached.facing() == facing && cached.checkedAt() == now) return cached;
-		int glassLeft = 0;
-		int glassRight = 0;
-		BlockPos cursor = pos;
-		while (glassLeft < MAX_SCAN && joinsGlass(level, cursor, left, facing, true)) {
-			glassLeft++;
-			cursor = cursor.relative(left);
-		}
-		final Direction right = left.getOpposite();
-		cursor = pos;
-		while (glassRight < MAX_SCAN && joinsGlass(level, cursor, right, facing, false)) {
-			glassRight++;
-			cursor = cursor.relative(right);
-		}
-		if (world.size() >= 4096) world.clear();
-		for (int offset = -glassLeft; offset <= glassRight; offset++) {
-			world.put(pos.relative(right, offset).immutable(),
-					new CachedRun(facing, now, glassLeft + offset, glassRight - offset));
-		}
-		return world.get(pos);
 	}
 
 	private static CachedRun run(Level level, BlockPos pos, Direction facing, Direction left) {

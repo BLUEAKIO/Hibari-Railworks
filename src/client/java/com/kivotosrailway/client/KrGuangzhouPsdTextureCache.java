@@ -30,6 +30,7 @@ final class KrGuangzhouPsdTextureCache {
 	private static final int SCALE = 2;
 	private static final int MAX_ENTRIES = 24;
 	private static final long MAX_CACHED_PIXELS = 24L * 4096 * 512;
+	private static final Color CURRENT_STATION_RED = Color.RED;
 	private static final Color PASSED_STATION_GRAY = new Color(0xAEAEAE);
 	private static final Map<SignSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(32, 0.75F, true);
 	private static final Map<NumberSpec, ResourceLocation> NUMBERS = new LinkedHashMap<>(128, 0.75F, true);
@@ -336,28 +337,34 @@ final class KrGuangzhouPsdTextureCache {
 		final double armSpacing = arm.size() < 2 ? 0 : (armEnd - start) / (arm.size() - 1);
 		final double mainScale = Math.min(1, mainSpacing / 76D);
 		final double armScale = arm.size() < 2 ? 1 : Math.min(1, armSpacing / 76D);
-		// Both arms are real route geometry. Current/passed status affects station
-		// markers, not whether a traversable track is colored or continuous.
+		// Only a section with two passed endpoints is fully behind the train.
+		// The section touching the current station keeps its route color.
 		for (int i = 0; i < main.size() - 1; i++) {
+			final boolean passed = main.get(i).passed() && main.get(i + 1).passed();
 			drawRouteLine(g,
 					start + i * mainSpacing + badgeClearance(main.get(i), s.lineCode(), mainScale) - offset,
 					start + (i + 1) * mainSpacing - badgeClearance(main.get(i + 1), s.lineCode(), mainScale) - offset,
-					514, line, false);
+					514, passed ? PASSED_STATION_GRAY : line, passed);
 		}
 		for (int i = 0; i < arm.size() - 1; i++) {
+			final boolean passed = arm.get(i).passed() && arm.get(i + 1).passed();
 			drawRouteLine(g,
 					start + i * armSpacing + badgeClearance(arm.get(i), s.lineCode(), armScale) - offset,
 					start + (i + 1) * armSpacing - badgeClearance(arm.get(i + 1), s.lineCode(), armScale) - offset,
-					356, line, false);
+					356, passed ? PASSED_STATION_GRAY : line, passed);
 		}
+		final boolean connectorPassed = arm.get(arm.size() - 1).passed()
+				&& main.get(Math.min(branch.junctionMainIndex(), main.size() - 1)).passed();
 		if (arm.size() == 1) {
 			drawRouteLine(g, start + badgeClearance(arm.get(0), s.lineCode(), armScale) - offset,
-					armEnd - offset, 356, line, false);
+					armEnd - offset, 356,
+					connectorPassed ? PASSED_STATION_GRAY : line, connectorPassed);
 		}
 		drawBranchConnector(g, armEnd - offset, junction - offset,
 				// A single arm stop is at "start", not at "armEnd". Its straight
 				// segment already reaches armEnd, so no badge gap belongs here.
-				arm.size() == 1 ? 0 : badgeClearance(arm.get(arm.size() - 1), s.lineCode(), armScale), line);
+				arm.size() == 1 ? 0 : badgeClearance(arm.get(arm.size() - 1), s.lineCode(), armScale),
+				connectorPassed ? PASSED_STATION_GRAY : line, connectorPassed);
 		drawBranchStops(g, main, s.lineCode(), start, mainSpacing, 514, offset,
 				localWidth, line, branch.junctionMainIndex());
 		drawBranchStops(g, arm, s.lineCode(), start, armSpacing, 356, offset,
@@ -404,10 +411,12 @@ final class KrGuangzhouPsdTextureCache {
 	}
 
 	private static void drawBranchConnector(Graphics2D g, double from, double to,
-			double startClearance, Color color) {
+			double startClearance, Color color, boolean dotted) {
 		final Graphics2D connector = (Graphics2D) g.create();
 		connector.setColor(color);
-		connector.setStroke(new BasicStroke(4F));
+		connector.setStroke(dotted
+				? new BasicStroke(4F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10F, new float[]{0.1F, 6F}, 0)
+				: new BasicStroke(4F));
 		final java.awt.geom.Path2D path = new java.awt.geom.Path2D.Double();
 		path.moveTo(from + startClearance, 356);
 		path.lineTo(to - 40, 356);
@@ -473,7 +482,8 @@ final class KrGuangzhouPsdTextureCache {
 		final Graphics2D name = (Graphics2D) g.create();
 		name.translate(x - 24 + nameOffsetX, 375);
 		name.rotate(-Math.PI / 4);
-		final Color nameColor = stop.passed() ? PASSED_STATION_GRAY : Color.BLACK;
+		final Color nameColor = stop.passed() ? PASSED_STATION_GRAY
+				: stop.current() ? CURRENT_STATION_RED : Color.BLACK;
 		fit(name, stop.name().cjk(), regular().deriveFont(18F), nameColor, 0, 0, 170, 27, Align.LEFT);
 		fit(name, stop.name().latin(), latin(12), nameColor, 0, 27, 170, 18, Align.LEFT);
 		if (stop.express()) {

@@ -1,7 +1,6 @@
 package com.kivotosrailway.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.kivotosrailway.KrGuangzhouPsdDoorBlockEntity;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.render.RenderPSDAPGDoor;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -18,8 +17,6 @@ final class KrGuidedPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEntityPSDA
 	public void render(T entity, float partialTick, PoseStack poseStack,
 			MultiBufferSource buffers, int light, int overlay) {
 		super.render(entity, partialTick, poseStack, buffers, light, overlay);
-		if (entity instanceof KrGuangzhouPsdDoorBlockEntity guangzhou)
-			KrGuangzhouWaistRenderer.renderDoor(guangzhou, poseStack, buffers, light);
 		KrGroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
 	}
 }

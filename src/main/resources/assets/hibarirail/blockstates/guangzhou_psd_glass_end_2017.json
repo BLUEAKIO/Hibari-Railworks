@@ -2,974 +2,198 @@
   "multipart": [
     {
       "when": {
+        "half": "lower",
         "touching_left": "air",
-        "half": "lower",
-        "facing": "west",
-        "touching_right": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_air_1"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "half": "lower",
-        "facing": "north",
-        "touching_right": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_air_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "half": "lower",
-        "facing": "east",
-        "touching_right": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_air_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "half": "lower",
-        "facing": "south",
-        "touching_right": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_air_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "half": "upper",
-        "facing": "west",
-        "touching_right": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_air_1"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "half": "upper",
-        "facing": "north",
-        "touching_right": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_air_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "half": "upper",
-        "facing": "east",
-        "touching_right": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_air_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "half": "upper",
-        "facing": "south",
-        "touching_right": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_air_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_right": "air",
-        "half": "lower",
-        "facing": "west",
-        "touching_left": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_air_1"
-      }
-    },
-    {
-      "when": {
-        "touching_right": "air",
-        "half": "lower",
-        "facing": "north",
-        "touching_left": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_air_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_right": "air",
-        "half": "lower",
-        "facing": "east",
-        "touching_left": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_air_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_right": "air",
-        "half": "lower",
-        "facing": "south",
-        "touching_left": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_air_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_right": "air",
-        "half": "upper",
-        "facing": "west",
-        "touching_left": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_air_1"
-      }
-    },
-    {
-      "when": {
-        "touching_right": "air",
-        "half": "upper",
-        "facing": "north",
-        "touching_left": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_air_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_right": "air",
-        "half": "upper",
-        "facing": "east",
-        "touching_left": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_air_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_right": "air",
-        "half": "upper",
-        "facing": "south",
-        "touching_left": "air"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_air_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "door",
-        "half": "lower",
-        "facing": "west",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_door_1"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "door",
-        "half": "lower",
-        "facing": "north",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_door_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "door",
-        "half": "lower",
-        "facing": "east",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_door_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_left": "door",
-        "half": "lower",
-        "facing": "south",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_door_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "door",
-        "half": "upper",
-        "facing": "west",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_door_1"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "door",
-        "half": "upper",
-        "facing": "north",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_door_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "door",
-        "half": "upper",
-        "facing": "east",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_door_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_left": "door",
-        "half": "upper",
-        "facing": "south",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_door_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_right": "door",
-        "half": "lower",
-        "facing": "west",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_door_1"
-      }
-    },
-    {
-      "when": {
-        "touching_right": "door",
-        "half": "lower",
-        "facing": "north",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_door_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_right": "door",
-        "half": "lower",
-        "facing": "east",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_door_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_right": "door",
-        "half": "lower",
-        "facing": "south",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_door_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_right": "door",
-        "half": "upper",
-        "facing": "west",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_door_1"
-      }
-    },
-    {
-      "when": {
-        "touching_right": "door",
-        "half": "upper",
-        "facing": "north",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_door_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_right": "door",
-        "half": "upper",
-        "facing": "east",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_door_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_right": "door",
-        "half": "upper",
-        "facing": "south",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_door_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "left|single",
-        "half": "lower",
-        "facing": "west",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_1"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "left|single",
-        "half": "lower",
-        "facing": "north",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "left|single",
-        "half": "lower",
-        "facing": "east",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "left|single",
-        "half": "lower",
-        "facing": "south",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "left|single",
-        "half": "upper",
-        "facing": "west",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_1"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "left|single",
-        "half": "upper",
-        "facing": "north",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "left|single",
-        "half": "upper",
-        "facing": "east",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "left|single",
-        "half": "upper",
-        "facing": "south",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "right|middle",
-        "half": "lower",
-        "facing": "west",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_middle_1"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "right|middle",
-        "half": "lower",
-        "facing": "north",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_middle_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "right|middle",
-        "half": "lower",
-        "facing": "east",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_middle_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "right|middle",
-        "half": "lower",
-        "facing": "south",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_left_middle_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "right|middle",
-        "half": "upper",
-        "facing": "west",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_middle_1"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "right|middle",
-        "half": "upper",
-        "facing": "north",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_middle_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "right|middle",
-        "half": "upper",
-        "facing": "east",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_middle_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_left": "none",
-        "side": "right|middle",
-        "half": "upper",
-        "facing": "south",
-        "touching_right": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_left_middle_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "right|single",
-        "half": "lower",
-        "facing": "west",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_1"
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "right|single",
-        "half": "lower",
-        "facing": "north",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "right|single",
-        "half": "lower",
-        "facing": "east",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "right|single",
-        "half": "lower",
-        "facing": "south",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "right|single",
-        "half": "upper",
-        "facing": "west",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_1"
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "right|single",
-        "half": "upper",
-        "facing": "north",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "right|single",
-        "half": "upper",
-        "facing": "east",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "right|single",
-        "half": "upper",
-        "facing": "south",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "left|middle",
-        "half": "lower",
-        "facing": "west",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_middle_1"
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "left|middle",
-        "half": "lower",
-        "facing": "north",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_middle_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "left|middle",
-        "half": "lower",
-        "facing": "east",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_middle_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "left|middle",
-        "half": "lower",
-        "facing": "south",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_bottom_right_middle_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "left|middle",
-        "half": "upper",
-        "facing": "west",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_middle_1"
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "left|middle",
-        "half": "upper",
-        "facing": "north",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_middle_1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "left|middle",
-        "half": "upper",
-        "facing": "east",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_middle_1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "touching_right": "none",
-        "side": "left|middle",
-        "half": "upper",
-        "facing": "south",
-        "touching_left": "door|none"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_top_right_middle_1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "touching_right": "none|door",
-        "half": "lower",
-        "facing": "west"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_lower_mirrored",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "touching_right": "none|door",
-        "half": "lower",
-        "facing": "north"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_lower_mirrored"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "touching_right": "none|door",
-        "half": "lower",
-        "facing": "east"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_lower_mirrored",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "touching_right": "none|door",
-        "half": "lower",
+        "touching_right": "door|none",
         "facing": "south"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_lower_mirrored",
-        "y": 180
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full"
       }
     },
     {
       "when": {
+        "half": "lower",
         "touching_left": "air",
-        "touching_right": "none|door",
-        "half": "upper",
+        "touching_right": "door|none",
         "facing": "west"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_middle_mirrored",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "touching_right": "none|door",
-        "half": "upper",
-        "facing": "north"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_middle_mirrored"
-      }
-    },
-    {
-      "when": {
-        "touching_left": "air",
-        "touching_right": "none|door",
-        "half": "upper",
-        "facing": "east"
-      },
-      "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_middle_mirrored",
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
         "y": 90
       }
     },
     {
       "when": {
+        "half": "lower",
         "touching_left": "air",
-        "touching_right": "none|door",
-        "half": "upper",
-        "facing": "south"
+        "touching_right": "door|none",
+        "facing": "north"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_middle_mirrored",
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
         "y": 180
       }
     },
     {
       "when": {
-        "touching_right": "air",
-        "touching_left": "none|door",
         "half": "lower",
-        "facing": "west"
+        "touching_left": "air",
+        "touching_right": "door|none",
+        "facing": "east"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_lower",
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
         "y": 270
       }
     },
     {
       "when": {
-        "touching_right": "air",
-        "touching_left": "none|door",
         "half": "lower",
-        "facing": "north"
+        "touching_left": "door|none",
+        "touching_right": "air",
+        "facing": "south"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_lower"
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full"
       }
     },
     {
       "when": {
-        "touching_right": "air",
-        "touching_left": "none|door",
         "half": "lower",
-        "facing": "east"
+        "touching_left": "door|none",
+        "touching_right": "air",
+        "facing": "west"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_lower",
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
         "y": 90
       }
     },
     {
       "when": {
-        "touching_right": "air",
-        "touching_left": "none|door",
         "half": "lower",
-        "facing": "south"
+        "touching_left": "door|none",
+        "touching_right": "air",
+        "facing": "north"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_lower",
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
         "y": 180
       }
     },
     {
       "when": {
+        "half": "lower",
+        "touching_left": "door|none",
         "touching_right": "air",
-        "touching_left": "none|door",
-        "half": "upper",
-        "facing": "west"
+        "facing": "east"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_middle",
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
         "y": 270
       }
     },
     {
       "when": {
-        "touching_right": "air",
-        "touching_left": "none|door",
-        "half": "upper",
-        "facing": "north"
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "door|none",
+        "facing": "south"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_middle"
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full"
       }
     },
     {
       "when": {
-        "touching_right": "air",
-        "touching_left": "none|door",
-        "half": "upper",
-        "facing": "east"
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "door|none",
+        "facing": "west"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_middle",
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
         "y": 90
       }
     },
     {
       "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "door|none",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "door|none",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
         "touching_right": "air",
-        "touching_left": "none|door",
-        "half": "upper",
         "facing": "south"
       },
       "apply": {
-        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_middle",
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full"
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "air",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "air",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
         "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "air",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "upper"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/platform-door/kr_main_empty"
       }
     }
   ]

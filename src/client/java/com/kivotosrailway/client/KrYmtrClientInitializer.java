@@ -37,12 +37,17 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 			}
 		});
 		ModelLoadingPlugin.register(context -> {
+			context.addModels(KrHoshinoPsdDoorRenderer.LEFT_MODEL, KrHoshinoPsdDoorRenderer.RIGHT_MODEL);
 			context.addModels(KrLanzhouPsdDoorRenderer.LEFT_LOWER, KrLanzhouPsdDoorRenderer.LEFT_UPPER,
 					KrLanzhouPsdDoorRenderer.RIGHT_LOWER, KrLanzhouPsdDoorRenderer.RIGHT_UPPER);
 			context.modifyModelAfterBake().register((model, bakeContext) -> {
 				final ResourceLocation id = bakeContext.id();
 				if (model == null || !id.getNamespace().equals(KivotosRailwayMod.MOD_ID)) {
 					return model;
+				}
+				if (id.getPath().startsWith("block/railway/hoshino-railway-platform-door/hoshino_psd_glass_")
+						&& id.getPath().endsWith("_full")) {
+					return new KrHoshinoPsdLayeredModel(model);
 				}
 				if (id.getPath().startsWith("block/railway/lanzhou-railway-platform-door/lanzhou_")
 						&& (id.getPath().contains("glass_lower") || id.getPath().contains("glass_upper")
@@ -70,9 +75,9 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.TOKYU_PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.TOKYU_PSD_TOP_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK, RenderType.cutout());
-		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_BLOCK, RenderType.cutout());
-		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_END_BLOCK, RenderType.cutout());
-		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_BLOCK, RenderType.translucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_END_BLOCK, RenderType.translucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.GUANGZHOU_PSD_TOP_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.APG_DOOR_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(KivotosRailwayFacilities.APG_GLASS_BLOCK, RenderType.cutout());
@@ -92,7 +97,7 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 		BlockEntityRenderers.register(KivotosRailwayFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new KrTokyuPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new KrGuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
+				context -> new KrHoshinoPsdDoorRenderer<>());
 		BlockEntityRenderers.register(KivotosRailwayFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new KrGuangzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE,
