@@ -5,7 +5,7 @@
 ## 基准与依赖
 
 - 目标为 Fabric 1.20.1、Java 17。修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。
-- YMTR API 基准为 1.20.1-3.6.6.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 3209ee81](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/3209ee81eacf5dd70c8b4be629d89ded1d450a9e)，再核对 `run/mods/MTR-fabric-1.20.1-3.6.6.1.jar`。该 JAR 供构建使用，不内嵌进发行包。
+- YMTR API 基准为 1.20.1-3.6.7.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 6cebeed9](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/6cebeed91b42ee9f486b5d42005ad01ecdc80c07)，再核对 `run/mods/MTR-fabric-1.20.1-3.6.7.1.jar`。该 JAR 供构建使用，不内嵌进发行包。
 - Fabric API、Architectury API、Extshape 和 YMTR 是运行时前置；YJCM 与 ANTE 为可选兼容模组。扩展形状的行为和模型父级由 Extshape 在运行时提供。
 
 ## 注册与存档

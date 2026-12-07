@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.kivotosrailway.client.mixin.sodium",
+  "compatibilityLevel": "JAVA_17",
+  "plugin": "com.kivotosrailway.client.mixin.sodium.SodiumMixinPlugin",
+  "client": [
+    "SodiumBlockRenderContextMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
