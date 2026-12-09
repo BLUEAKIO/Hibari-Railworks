@@ -1,5 +1,6 @@
 package com.kivotosrailway.client;
 
+import com.kivotosrailway.KivotosRailwayMod;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -186,7 +187,7 @@ final class KrLanzhouPsdSignTextureCache {
 	}
 
 	private static ResourceLocation resource(String path) {
-		return new ResourceLocation("kivotosrailway", path);
+		return new ResourceLocation(KivotosRailwayMod.MOD_ID, path);
 	}
 
 	private enum Align {LEFT, CENTER}

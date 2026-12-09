@@ -1,6 +1,6 @@
 {
   "tooltip.hibarirail.experimental": "This item is not a final release. Use with caution",
-  "itemGroup.hibarirail.kr_minecraft_railway_facilities": "KR Minecraft | Railway Facilities",
+  "itemGroup.hibarirail.kr_minecraft_railway_facilities": "Hibari 云雀铁道 | Railway Facilities",
   "block.hibarirail.kr_main_psd_door": "KR Main Platform Screen Door",
   "block.hibarirail.kr_main_psd_glass": "KR Main Platform Screen Door Glass",
   "block.hibarirail.kr_main_psd_glass_end": "KR Main Platform Screen Door End",
@@ -33,7 +33,7 @@
   "block.hibarirail.tokyu_psd_glass_color_strip": "Tokyu Platform Screen Door Glass (Color Strip Only)",
   "item.hibarirail.tokyu_psd_glass_color_strip": "Tokyu Platform Screen Door Glass (Color Strip Only)",
   "block.hibarirail.tokyu_psd_top": "Tokyu Platform Screen Door Cover",
-  "itemGroup.hibarirail.kr_minecraft_building_blocks": "KR Minecraft | Building Blocks",
+  "itemGroup.hibarirail.kr_minecraft_building_blocks": "Hibari 云雀铁道 | Building Blocks",
   "block.hibarirail.rail_concrete_block": "Rail Concrete",
   "block.hibarirail.rail_concrete_slab": "Rail Concrete Slab",
   "block.hibarirail.rail_concrete_stairs": "Rail Concrete Stairs",

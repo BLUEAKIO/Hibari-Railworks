@@ -1,6 +1,6 @@
 {
   "tooltip.hibarirail.experimental": "该物件非正式版本，请谨慎使用",
-  "itemGroup.hibarirail.kr_minecraft_building_blocks": "KR Minecraft | 建筑方块",
+  "itemGroup.hibarirail.kr_minecraft_building_blocks": "Hibari 云雀铁道 | 建筑方块",
   "block.hibarirail.rail_concrete_block": "铁路混凝土",
   "block.hibarirail.rail_concrete_slab": "铁路混凝土台阶",
   "block.hibarirail.rail_concrete_stairs": "轨道混凝土楼梯",
@@ -13,7 +13,7 @@
   "block.hibarirail.rail_concrete_wall": "铁路混凝土矮墙",
   "block.hibarirail.rail_concrete_button": "铁路混凝土按钮",
   "block.hibarirail.rail_concrete_pressure_plate": "铁路混凝土压力板",
-  "itemGroup.hibarirail.kr_minecraft_railway_facilities": "KR Minecraft | 铁道设施",
+  "itemGroup.hibarirail.kr_minecraft_railway_facilities": "Hibari 云雀铁道 | 铁道设施",
   "block.hibarirail.kr_main_psd_door": "KR 默认全高屏蔽门",
   "block.hibarirail.kr_main_psd_glass": "KR 默认全高屏蔽门玻璃隔断",
   "block.hibarirail.kr_main_psd_glass_end": "KR 默认全高屏蔽门端部隔断",

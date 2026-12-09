@@ -1,5 +1,6 @@
 package com.kivotosrailway.client;
 
+import com.kivotosrailway.KivotosRailwayMod;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -53,7 +54,7 @@ final class KrLanzhouPsdRouteTextureCache {
 		if (cached != null) return cached;
 		final BufferedImage image = compose(spec);
 		final NativeImage nativeImage = KrNativeImageTransfer.copy(image);
-		final ResourceLocation id = new ResourceLocation("kivotosrailway", "dynamic/lanzhou_psd_route_" + nextTextureId++);
+		final ResourceLocation id = new ResourceLocation(KivotosRailwayMod.MOD_ID, "dynamic/lanzhou_psd_route_" + nextTextureId++);
 		final DynamicTexture texture = new DynamicTexture(nativeImage);
 		texture.setFilter(true, false);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
@@ -226,7 +227,7 @@ final class KrLanzhouPsdRouteTextureCache {
 	private static BufferedImage base() {
 		if (base == null) {
 			try (InputStream input = Minecraft.getInstance().getResourceManager().getResource(
-					new ResourceLocation("kivotosrailway", "textures/block/railway/lanzhou-railway-platform-door/empty.png"))
+					new ResourceLocation(KivotosRailwayMod.MOD_ID, "textures/block/railway/lanzhou-railway-platform-door/empty.png"))
 					.orElseThrow().open()) {
 				base = ImageIO.read(input);
 			} catch (Exception exception) {
@@ -239,7 +240,7 @@ final class KrLanzhouPsdRouteTextureCache {
 	private static Font font() {
 		if (font == null) {
 			try (InputStream input = Minecraft.getInstance().getResourceManager().getResource(
-					new ResourceLocation("kivotosrailway", "font/noto_sans_sc_regular.ttf"))
+					new ResourceLocation(KivotosRailwayMod.MOD_ID, "font/noto_sans_sc_regular.ttf"))
 					.orElseThrow().open()) {
 				font = Font.createFont(Font.TRUETYPE_FONT, input);
 			} catch (Exception exception) {

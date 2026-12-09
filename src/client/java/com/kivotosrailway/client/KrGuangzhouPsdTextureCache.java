@@ -166,7 +166,7 @@ final class KrGuangzhouPsdTextureCache {
 		}
 		final int index = ready.nextIndex;
 		final NativeImage image = ready.images[index];
-		final ResourceLocation id = new ResourceLocation("kivotosrailway", "dynamic/guangzhou_psd_" + nextId++);
+		final ResourceLocation id = new ResourceLocation(KivotosRailwayMod.MOD_ID, "dynamic/guangzhou_psd_" + nextId++);
 		DynamicTexture texture = null;
 		try {
 			texture = new DynamicTexture(image);
@@ -237,7 +237,7 @@ final class KrGuangzhouPsdTextureCache {
 		graphics.dispose();
 		final DynamicTexture texture = new DynamicTexture(KrNativeImageTransfer.copy(image));
 		texture.setFilter(true, false);
-		final ResourceLocation id = new ResourceLocation("kivotosrailway",
+		final ResourceLocation id = new ResourceLocation(KivotosRailwayMod.MOD_ID,
 				"dynamic/guangzhou_psd_lamp_" + (on ? "on" : "off"));
 		Minecraft.getInstance().getTextureManager().register(id, texture);
 		LAMPS[index] = id;
@@ -257,7 +257,7 @@ final class KrGuangzhouPsdTextureCache {
 		drawDoorNumber(g, number, new Color(lineColor & 0xFFFFFF));
 		g.dispose();
 		final NativeImage nativeImage = KrNativeImageTransfer.copy(image);
-		final ResourceLocation id = new ResourceLocation("kivotosrailway", "dynamic/guangzhou_door_number_" + nextId++);
+		final ResourceLocation id = new ResourceLocation(KivotosRailwayMod.MOD_ID, "dynamic/guangzhou_door_number_" + nextId++);
 		final DynamicTexture texture = new DynamicTexture(nativeImage);
 		texture.setFilter(true, false);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
@@ -1075,7 +1075,7 @@ final class KrGuangzhouPsdTextureCache {
 
 	private static Font load(String path) {
 		try (InputStream stream = Minecraft.getInstance().getResourceManager().getResource(
-				new ResourceLocation("kivotosrailway", path)).orElseThrow().open()) {
+				new ResourceLocation(KivotosRailwayMod.MOD_ID, path)).orElseThrow().open()) {
 			return Font.createFont(Font.TRUETYPE_FONT, stream);
 		} catch (Exception exception) {
 			return new Font(Font.SANS_SERIF, Font.PLAIN, 20);

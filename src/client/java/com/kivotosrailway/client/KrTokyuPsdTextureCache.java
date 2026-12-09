@@ -1,5 +1,6 @@
 package com.kivotosrailway.client;
 
+import com.kivotosrailway.KivotosRailwayMod;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -56,7 +57,7 @@ final class KrTokyuPsdTextureCache {
 		if (cached != null) return cached;
 		final BufferedImage image = compose(spec);
 		final NativeImage nativeImage = KrNativeImageTransfer.copy(image);
-		final ResourceLocation id = new ResourceLocation("kivotosrailway", "dynamic/tokyu_psd_" + nextId++);
+		final ResourceLocation id = new ResourceLocation(KivotosRailwayMod.MOD_ID, "dynamic/tokyu_psd_" + nextId++);
 		final DynamicTexture texture = new DynamicTexture(nativeImage);
 		texture.setFilter(true, false);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
@@ -305,7 +306,7 @@ final class KrTokyuPsdTextureCache {
 	}
 
 	private static BufferedImage loadImage(String file) {
-		final ResourceLocation path = new ResourceLocation("kivotosrailway",
+		final ResourceLocation path = new ResourceLocation(KivotosRailwayMod.MOD_ID,
 				"textures/block/railway/tokyu-railway-platform-door/" + file);
 		try (InputStream stream = Minecraft.getInstance().getResourceManager().getResource(path).orElseThrow().open()) {
 			return ImageIO.read(stream);
@@ -379,7 +380,7 @@ final class KrTokyuPsdTextureCache {
 
 	private static Font load(String path, String fallback) {
 		try (InputStream stream = Minecraft.getInstance().getResourceManager().getResource(
-				new ResourceLocation("kivotosrailway", path)).orElseThrow().open()) {
+				new ResourceLocation(KivotosRailwayMod.MOD_ID, path)).orElseThrow().open()) {
 			return Font.createFont(Font.TRUETYPE_FONT, stream);
 		} catch (Exception exception) {
 			return new Font(fallback, Font.PLAIN, 20);
