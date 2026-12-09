@@ -80,8 +80,8 @@ if ($krSha) {
 }
 
 $modJson = Get-Content -LiteralPath (Join-Path $repo 'src/main/resources/fabric.mod.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($modJson.id -ne 'hibarirail' -or $modJson.license -ne 'GPL-3.0-or-later') {
-    throw 'External branch must retain the Hibari mod ID and GPL-3.0-or-later metadata.'
+if ($modJson.id -ne 'hibarirail' -or $modJson.license -ne 'LGPL-3.0-or-later') {
+    throw 'External branch must retain the Hibari mod ID and LGPL-3.0-or-later metadata.'
 }
 $tracked = @(Invoke-Git @('ls-tree', '-r', '--name-only', 'HEAD'))
 $forbidden = @($tracked | Where-Object {

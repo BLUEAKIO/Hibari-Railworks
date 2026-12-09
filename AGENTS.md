@@ -29,6 +29,6 @@
 
 ## 许可与验证
 
-- 自有内容按根目录 `LICENSE` 的 GPL-3.0-or-later 授权；第三方许可原文置于 `LICENSES/third-party/` 并随 JAR 提供。不要把单独安装的前置说成已打包。
+- 有权授权的自有内容按根目录 `LICENSE` 的 LGPL-3.0-or-later 授权；其他作者的历史贡献和第三方内容保留原许可。第三方许可原文置于 `LICENSES/third-party/` 并随 JAR 提供。不要把单独安装的前置说成已打包。
 - Java 改动至少执行 `gradlew.bat build`。改渲染、输入、门体或旧存档兼容时还需对应的游戏内验证；构建通过不代表实机验收。只改文档时检查链接与 `git diff --check`。
 - 公开分支不包含内部 `docs/` 文件及其提交历史。Git 提交信息使用中文。

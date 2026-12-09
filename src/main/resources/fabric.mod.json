@@ -13,7 +13,7 @@
     "homepage": "https://github.com/BLUEAKIO/Hibari-Railworks",
     "sources": "https://github.com/BLUEAKIO/Hibari-Railworks"
   },
-  "license": "GPL-3.0-or-later",
+  "license": "LGPL-3.0-or-later",
   "entrypoints": {
     "main": [
       "com.kivotosrailway.KivotosRailwayMod"
