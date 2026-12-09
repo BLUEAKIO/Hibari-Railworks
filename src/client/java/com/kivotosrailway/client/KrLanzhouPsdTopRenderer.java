@@ -99,6 +99,9 @@ public final class KrLanzhouPsdTopRenderer extends RenderRouteBase<KrLanzhouPsdT
 	}
 
 	private static KrLanzhouPsdRouteTextureCache.RouteSpec routeSpecForPlatform(long platformId, boolean flip, int totalBlocks) {
+		if (totalBlocks == 1) {
+			return new KrLanzhouPsdRouteTextureCache.RouteSpec(List.of(), flip, 1);
+		}
 		if (ClientData.DATA_CACHE.needsRefresh(routeStopsRefreshTime)) {
 			ROUTE_STOPS.clear();
 			routeStopsRefreshTime = System.currentTimeMillis();

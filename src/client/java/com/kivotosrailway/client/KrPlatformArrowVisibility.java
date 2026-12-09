@@ -17,6 +17,10 @@ public final class KrPlatformArrowVisibility {
 		if (!(state.getBlock() instanceof BlockPlatform) || !state.hasProperty(BlockPlatform.SIDE)
 				|| state.getValue(BlockPlatform.SIDE) == 0) return state;
 
+		// KR doors and glass all draw their own ground guide. Hide the YMTR
+		// native arrow not only under the KR block itself, but also on the
+		// platform cell immediately beside it, where the outer end of the
+		// guide sits.
 		final BlockPos above = pos.above();
 		if (isKrPsdPart(level.getBlockState(above).getBlock())) {
 			return state.setValue(BlockPlatform.SIDE, 0);

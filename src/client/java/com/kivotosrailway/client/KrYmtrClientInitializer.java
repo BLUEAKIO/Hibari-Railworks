@@ -32,12 +32,12 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 				KrLanzhouPsdRouteTextureCache.invalidate();
 				KrTokyuPsdTextureCache.invalidate();
 				KrGuangzhouPsdTextureCache.invalidate();
-				KrGuangzhouGroundGuideTextureCache.invalidate();
 				KrPsdRouteVisibility.invalidate();
 			}
 		});
 		ModelLoadingPlugin.register(context -> {
-			context.addModels(KrHoshinoPsdDoorRenderer.LEFT_MODEL, KrHoshinoPsdDoorRenderer.RIGHT_MODEL);
+			context.addModels(KrHoshinoPsdDoorRenderer.GUANGZHOU_LEFT_MODEL,
+					KrHoshinoPsdDoorRenderer.GUANGZHOU_RIGHT_MODEL);
 			context.addModels(KrLanzhouPsdDoorRenderer.LEFT_LOWER, KrLanzhouPsdDoorRenderer.LEFT_UPPER,
 					KrLanzhouPsdDoorRenderer.RIGHT_LOWER, KrLanzhouPsdDoorRenderer.RIGHT_UPPER);
 			context.modifyModelAfterBake().register((model, bakeContext) -> {
@@ -45,7 +45,7 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 				if (model == null || !id.getNamespace().equals(KivotosRailwayMod.MOD_ID)) {
 					return model;
 				}
-				if (id.getPath().startsWith("block/railway/hoshino-railway-platform-door/hoshino_psd_glass_")
+				if (id.getPath().startsWith("block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_")
 						&& id.getPath().endsWith("_full")) {
 					return new KrHoshinoPsdLayeredModel(model);
 				}
@@ -97,7 +97,7 @@ public final class KrYmtrClientInitializer implements ClientModInitializer {
 		BlockEntityRenderers.register(KivotosRailwayFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new KrTokyuPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new KrHoshinoPsdDoorRenderer<>());
+				context -> new KrHoshinoPsdDoorRenderer<>(true));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new KrGuangzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		BlockEntityRenderers.register(KivotosRailwayFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE,

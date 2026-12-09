@@ -49,13 +49,7 @@ final class KrLanzhouPsdSignTextureCache {
 		final ResourceLocation cached = TEXTURES.get(spec);
 		if (cached != null) return cached;
 		final BufferedImage image = compose(spec);
-		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
-		for (int y = 0; y < image.getHeight(); y++) {
-			for (int x = 0; x < image.getWidth(); x++) {
-				final int argb = image.getRGB(x, y);
-				nativeImage.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16);
-			}
-		}
+		final NativeImage nativeImage = KrNativeImageTransfer.copy(image);
 		final ResourceLocation id = resource("dynamic/lanzhou_psd_sign_" + nextTextureId++);
 		final DynamicTexture texture = new DynamicTexture(nativeImage);
 		texture.setFilter(true, false);
@@ -192,7 +186,7 @@ final class KrLanzhouPsdSignTextureCache {
 	}
 
 	private static ResourceLocation resource(String path) {
-		return new ResourceLocation("hibarirail", path);
+		return new ResourceLocation("kivotosrailway", path);
 	}
 
 	private enum Align {LEFT, CENTER}

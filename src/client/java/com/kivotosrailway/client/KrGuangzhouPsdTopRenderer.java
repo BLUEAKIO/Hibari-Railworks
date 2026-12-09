@@ -118,15 +118,14 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 		final String lineCode = lineCode(route);
 		final boolean leftward = (top.getValue(BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
 		final BranchMatch branchMatch = branchFor(route, leftward);
-		final boolean unfinishedRightBranch = glass && branchMatch != null && !branchMatch.leftSide();
-		final Kind kind = door ? Kind.DOOR : end || colorStripOnly || unfinishedRightBranch ? Kind.BLANK
+		final Kind kind = door ? Kind.DOOR : end || colorStripOnly || glassPanels == 1 ? Kind.BLANK
 				: route.circularState == Route.CircularState.NONE && !hasNextStation(route, routeIndex)
 				? Kind.TERMINAL : Kind.ROUTE;
-		final BranchSpec branch = glass && kind == Kind.ROUTE && branchMatch != null && branchMatch.leftSide()
+		final BranchSpec branch = glass && kind == Kind.ROUTE && branchMatch != null
 				? branchSpec(branchMatch, station.id, leftward) : null;
 		final List<Stop> mapStops = glass && kind == Kind.ROUTE
 				? branch == null ? stops(route, routeIndex)
-				: stops(branchMatch.main(), indexAtStation(branchMatch.main(), station.id)) : List.of();
+				: branchMainStops(branchMatch, station.id, leftward) : List.of();
 		final List<BranchNext> branchNext = door ? branchNext(branchMatch, station.id, leftward) : List.of();
 		final int open = door && level.getBlockEntity(pos.below()) instanceof KrGuangzhouPsdDoorBlockEntity leaf
 				? leaf.getDoorOpenValue() : 0;
@@ -140,21 +139,30 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 				splitName(route.name.split("\\|\\|", 2)[0]),
 				splitName(ClientData.DATA_CACHE.getFormattedRouteDestination(route, routeIndex, "")),
 				splitName(station.name), nextStation(route, routeIndex),
-				mapStops, leftward, lampOn, branch, branchNext);
+				mapStops, leftward, branch, branchNext);
 		if (kind == Kind.ROUTE && spec.stops().isEmpty()) return;
-		final ResourceLocation texture = KrGuangzhouPsdTextureCache.get(spec);
+		final int panelIndex = glass ? glassLeft - segmentStart : 0;
+		final ResourceLocation texture = KrGuangzhouPsdTextureCache.get(spec, panelIndex);
 
 		matrices.pushPose();
 		matrices.translate(0.5, 1, 0.5);
 		UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());
 		UtilitiesClient.rotateZDegrees(matrices, 180);
 		matrices.translate(-0.5, 0, 0);
-		final float width = door ? 2 : 1;
-		final float u0 = glass ? (float) (glassLeft - segmentStart) / panels : 0;
-		final float u1 = glass ? (float) (glassLeft - segmentStart + 1) / panels : 1;
 		IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
-				0, 0, SIGN_Z, width, 1, SIGN_Z, u0, 0, u1, 1,
+				0, 0, SIGN_Z, 1, 1, SIGN_Z, 0, 0, 1, 1,
 				Direction.NORTH, 0xFFFFFFFF, signLight);
+		if (door) {
+			final ResourceLocation rightTexture = KrGuangzhouPsdTextureCache.get(spec, 1);
+			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(rightTexture)),
+					1, 0, SIGN_Z, 2, 1, SIGN_Z, 0, 0, 1, 1,
+					Direction.NORTH, 0xFFFFFFFF, signLight);
+			final ResourceLocation lampTexture = KrGuangzhouPsdTextureCache.getLamp(lampOn);
+			final float lampZ = SIGN_Z - IGui.SMALL_OFFSET;
+			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(lampTexture)),
+					604F / 640, 563F / 640, lampZ, 676F / 640, 600F / 640, lampZ,
+					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, signLight);
+		}
 		if (door && !doorNumber.isBlank()) {
 			final ResourceLocation numberTexture = KrGuangzhouPsdTextureCache.getDoorNumber(doorNumber, color);
 			final float stickerZ = SIGN_Z - IGui.SMALL_OFFSET;
@@ -306,16 +314,61 @@ public final class KrGuangzhouPsdTopRenderer extends BlockEntityRendererMapper<K
 
 	private static BranchSpec branchSpec(BranchMatch match, long currentStationId, boolean leftward) {
 		final List<Long> mainIds = stationIds(match.main(), leftward);
-		final List<Stop> branchStops = new ArrayList<>(stops(match.branch(),
-				indexAtStation(match.branch(), currentStationId)));
-		final long junctionId = mainIds.get(match.mainUnique());
-		final List<Stop> uniqueArm = leftward
-				? branchStops.subList(Math.max(0, branchStops.size() - match.branchUnique()), branchStops.size())
-				: branchStops.subList(0, Math.min(match.branchUnique(), branchStops.size()));
-		return new BranchSpec(uniqueArm,
-				match.mainUnique(),
+		final int branchIndex = indexAtStation(match.branch(), currentStationId);
+		final List<Stop> displayedBranch = new ArrayList<>(stops(match.branch(), branchIndex));
+		if (leftward) Collections.reverse(displayedBranch);
+		final int junctionIndex = match.leftSide() ? match.mainUnique() : match.shared() - 1;
+		final long junctionId = mainIds.get(junctionIndex);
+		final List<Stop> uniqueArm = match.leftSide()
+				? displayedBranch.subList(0, match.branchUnique())
+				: displayedBranch.subList(match.shared(), displayedBranch.size());
+		final List<Stop> naturalArm = new ArrayList<>(uniqueArm);
+		if (leftward) Collections.reverse(naturalArm);
+		final List<Stop> displayedArm = branchIndex < 0
+				? naturalArm.stream().map(KrGuangzhouPsdTopRenderer::muted).toList() : naturalArm;
+		final boolean sharedCurrent = indexAtStation(match.main(), currentStationId) >= 0
+				&& indexAtStation(match.branch(), currentStationId) >= 0;
+		return new BranchSpec(displayedArm,
+				junctionIndex, !match.leftSide(), sharedCurrent,
 				destinationAt(match.main(), currentStationId, junctionId),
 				destinationAt(match.branch(), currentStationId, junctionId));
+	}
+
+	private static List<Stop> branchMainStops(BranchMatch match, long currentStationId, boolean leftward) {
+		final int mainIndex = indexAtStation(match.main(), currentStationId);
+		if (mainIndex >= 0) return stops(match.main(), mainIndex);
+		final int branchIndex = indexAtStation(match.branch(), currentStationId);
+		final List<Stop> main = new ArrayList<>(stops(match.main(), -1));
+		final List<Stop> active = new ArrayList<>(stops(match.branch(), branchIndex));
+		if (leftward) {
+			Collections.reverse(main);
+			Collections.reverse(active);
+		}
+		for (int i = 0; i < main.size(); i++) {
+			final Stop stop = main.get(i);
+			final boolean unique = match.leftSide() ? i < match.mainUnique() : i >= match.shared();
+			if (unique || branchIndex < 0) {
+				main.set(i, muted(stop));
+			} else {
+				// Shared stations retain the progress of the route actually being used.
+				final int sharedIndex = match.leftSide()
+						? match.branchUnique() + i - match.mainUnique() : i;
+				if (sharedIndex >= active.size()) {
+					main.set(i, muted(stop));
+					continue;
+				}
+				final Stop progress = active.get(sharedIndex);
+				main.set(i, new Stop(stop.name(), stop.code(), progress.current(),
+						progress.passed(), stop.express(), stop.transfers()));
+			}
+		}
+		if (leftward) Collections.reverse(main);
+		return List.copyOf(main);
+	}
+
+	private static Stop muted(Stop stop) {
+		return new Stop(stop.name(), stop.code(), false, false,
+				stop.express(), stop.transfers(), true);
 	}
 
 	private static List<BranchNext> branchNext(BranchMatch match, long stationId, boolean leftward) {

@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Handles redstone input for both blocks of a two-block platform door. */
 public final class KrRedstoneDoorSupport {
@@ -17,8 +18,23 @@ public final class KrRedstoneDoorSupport {
 	private KrRedstoneDoorSupport() {
 	}
 
+	public static boolean shouldUpdate(ServerLevel level, BlockPos pos, BlockState state) {
+		if (state.getValue(BlockPSDAPGDoorBase.HALF) != DoubleBlockHalf.LOWER) return false;
+		final Direction facing = state.getValue(BlockPSDAPGBase.FACING);
+		final BlockPos leftPos = state.getValue(BlockPSDAPGDoorBase.SIDE) == EnumSide.RIGHT
+				? pos.relative(facing.getCounterClockWise()) : pos;
+		// A whole pair shares a phase. Neighbouring pairs are spread across four
+		// ticks instead of scanning the entire platform on the same tick.
+		final int phase = leftPos.getX() * 31 + leftPos.getY() * 7 + leftPos.getZ() * 17;
+		return (level.getGameTime() & 3) == (phase & 3);
+	}
+
 	public static void update(ServerLevel level, BlockPos lowerDoorPos) {
 		final BlockPos pairedLowerDoorPos = getPairedLowerDoorPos(level, lowerDoorPos);
+		// Both leaves tick in the same server tick. Scan a complete pair only from
+		// its left leaf; an orphaned right leaf still needs its own redstone scan.
+		if (!pairedLowerDoorPos.equals(lowerDoorPos)
+				&& level.getBlockState(lowerDoorPos).getValue(BlockPSDAPGDoorBase.SIDE) == EnumSide.RIGHT) return;
 		final boolean powered = (hasRedstonePower(level, lowerDoorPos)
 				|| hasRedstonePower(level, pairedLowerDoorPos))
 				&& areDoorPartsUnlocked(level, lowerDoorPos)

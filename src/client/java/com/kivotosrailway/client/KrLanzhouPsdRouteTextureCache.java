@@ -52,14 +52,8 @@ final class KrLanzhouPsdRouteTextureCache {
 		final ResourceLocation cached = TEXTURES.get(spec);
 		if (cached != null) return cached;
 		final BufferedImage image = compose(spec);
-		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
-		for (int y = 0; y < image.getHeight(); y++) {
-			for (int x = 0; x < image.getWidth(); x++) {
-				final int argb = image.getRGB(x, y);
-				nativeImage.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16);
-			}
-		}
-		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/lanzhou_psd_route_" + nextTextureId++);
+		final NativeImage nativeImage = KrNativeImageTransfer.copy(image);
+		final ResourceLocation id = new ResourceLocation("kivotosrailway", "dynamic/lanzhou_psd_route_" + nextTextureId++);
 		final DynamicTexture texture = new DynamicTexture(nativeImage);
 		texture.setFilter(true, false);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
@@ -232,7 +226,7 @@ final class KrLanzhouPsdRouteTextureCache {
 	private static BufferedImage base() {
 		if (base == null) {
 			try (InputStream input = Minecraft.getInstance().getResourceManager().getResource(
-					new ResourceLocation("hibarirail", "textures/block/railway/lanzhou-railway-platform-door/empty.png"))
+					new ResourceLocation("kivotosrailway", "textures/block/railway/lanzhou-railway-platform-door/empty.png"))
 					.orElseThrow().open()) {
 				base = ImageIO.read(input);
 			} catch (Exception exception) {
@@ -245,7 +239,7 @@ final class KrLanzhouPsdRouteTextureCache {
 	private static Font font() {
 		if (font == null) {
 			try (InputStream input = Minecraft.getInstance().getResourceManager().getResource(
-					new ResourceLocation("hibarirail", "font/noto_sans_sc_regular.ttf"))
+					new ResourceLocation("kivotosrailway", "font/noto_sans_sc_regular.ttf"))
 					.orElseThrow().open()) {
 				font = Font.createFont(Font.TRUETYPE_FONT, input);
 			} catch (Exception exception) {

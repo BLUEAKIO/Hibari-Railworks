@@ -1,9 +1,0 @@
-{
-  "parent": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_left_base",
-  "textures": {
-    "bottom": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_transparent",
-    "top": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_black",
-    "front": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_top_1",
-    "back": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_top_back_1"
-  }
-}

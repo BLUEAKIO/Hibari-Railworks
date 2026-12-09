@@ -10,7 +10,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
@@ -46,9 +45,8 @@ public final class KrLanzhouPsdDoorBlock extends BlockPSDDoor {
 	@Override
 	public <T extends BlockEntityMapper> void tick(Level level, BlockPos pos, T blockEntity) {
 		super.tick(level, pos, blockEntity);
-		if (!level.isClientSide() && level.getGameTime() % 4 == 0
-				&& level.getBlockState(pos).getValue(HALF) == DoubleBlockHalf.LOWER) {
-			KrRedstoneDoorSupport.update((ServerLevel) level, pos);
+		if (level instanceof ServerLevel serverLevel && KrRedstoneDoorSupport.shouldUpdate(serverLevel, pos, blockEntity.getBlockState())) {
+			KrRedstoneDoorSupport.update(serverLevel, pos);
 		}
 	}
 }

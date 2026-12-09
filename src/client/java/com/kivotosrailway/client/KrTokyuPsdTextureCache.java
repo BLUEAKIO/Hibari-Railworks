@@ -55,15 +55,8 @@ final class KrTokyuPsdTextureCache {
 		final ResourceLocation cached = TEXTURES.get(spec);
 		if (cached != null) return cached;
 		final BufferedImage image = compose(spec);
-		final NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), false);
-		for (int y = 0; y < image.getHeight(); y++) {
-			for (int x = 0; x < image.getWidth(); x++) {
-				final int argb = image.getRGB(x, y);
-				final int abgr = argb & 0xFF00FF00 | (argb & 0x00FF0000) >>> 16 | (argb & 0x000000FF) << 16;
-				nativeImage.setPixelRGBA(x, y, abgr);
-			}
-		}
-		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/tokyu_psd_" + nextId++);
+		final NativeImage nativeImage = KrNativeImageTransfer.copy(image);
+		final ResourceLocation id = new ResourceLocation("kivotosrailway", "dynamic/tokyu_psd_" + nextId++);
 		final DynamicTexture texture = new DynamicTexture(nativeImage);
 		texture.setFilter(true, false);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
@@ -312,7 +305,7 @@ final class KrTokyuPsdTextureCache {
 	}
 
 	private static BufferedImage loadImage(String file) {
-		final ResourceLocation path = new ResourceLocation("hibarirail",
+		final ResourceLocation path = new ResourceLocation("kivotosrailway",
 				"textures/block/railway/tokyu-railway-platform-door/" + file);
 		try (InputStream stream = Minecraft.getInstance().getResourceManager().getResource(path).orElseThrow().open()) {
 			return ImageIO.read(stream);
@@ -386,7 +379,7 @@ final class KrTokyuPsdTextureCache {
 
 	private static Font load(String path, String fallback) {
 		try (InputStream stream = Minecraft.getInstance().getResourceManager().getResource(
-				new ResourceLocation("hibarirail", path)).orElseThrow().open()) {
+				new ResourceLocation("kivotosrailway", path)).orElseThrow().open()) {
 			return Font.createFont(Font.TRUETYPE_FONT, stream);
 		} catch (Exception exception) {
 			return new Font(fallback, Font.PLAIN, 20);

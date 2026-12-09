@@ -8,7 +8,7 @@
         "facing": "south"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full"
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_left_full"
       }
     },
     {
@@ -19,7 +19,7 @@
         "facing": "west"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_left_full",
         "y": 90
       }
     },
@@ -31,7 +31,7 @@
         "facing": "north"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_left_full",
         "y": 180
       }
     },
@@ -43,7 +43,7 @@
         "facing": "east"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_left_full",
         "y": 270
       }
     },
@@ -55,7 +55,7 @@
         "facing": "south"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full"
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_right_full"
       }
     },
     {
@@ -66,7 +66,7 @@
         "facing": "west"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_right_full",
         "y": 90
       }
     },
@@ -78,7 +78,7 @@
         "facing": "north"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_right_full",
         "y": 180
       }
     },
@@ -90,7 +90,7 @@
         "facing": "east"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_end_right_full",
         "y": 270
       }
     },
@@ -102,7 +102,7 @@
         "facing": "south"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full"
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_single_full"
       }
     },
     {
@@ -113,7 +113,7 @@
         "facing": "west"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_single_full",
         "y": 90
       }
     },
@@ -125,7 +125,7 @@
         "facing": "north"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_single_full",
         "y": 180
       }
     },
@@ -137,7 +137,7 @@
         "facing": "east"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_single_full",
         "y": 270
       }
     },
@@ -149,7 +149,7 @@
         "facing": "south"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full"
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_single_full"
       }
     },
     {
@@ -160,7 +160,7 @@
         "facing": "west"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_single_full",
         "y": 90
       }
     },
@@ -172,7 +172,7 @@
         "facing": "north"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_single_full",
         "y": 180
       }
     },
@@ -184,7 +184,7 @@
         "facing": "east"
       },
       "apply": {
-        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_single_full",
         "y": 270
       }
     },

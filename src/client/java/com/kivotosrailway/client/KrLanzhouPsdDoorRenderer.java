@@ -10,6 +10,7 @@ import mtr.block.IBlock.EnumSide;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
@@ -72,7 +73,7 @@ public final class KrLanzhouPsdDoorRenderer implements BlockEntityRenderer<KrLan
 				entity.getBlockPos(), poseStack, buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS)),
 				false, modelRandom, 42L, overlay);
 		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, parts.pane(), state,
-				entity.getBlockPos(), poseStack, buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)),
+				entity.getBlockPos(), poseStack, buffers.getBuffer(Sheets.translucentCullBlockSheet()),
 				false, modelRandom, 42L, overlay);
 		poseStack.popPose();
 		KrGroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);

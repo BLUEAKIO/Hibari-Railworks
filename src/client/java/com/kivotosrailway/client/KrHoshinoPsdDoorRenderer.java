@@ -10,6 +10,7 @@ import mtr.block.IBlock.EnumSide;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -25,10 +26,25 @@ public final class KrHoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEn
 		implements BlockEntityRenderer<T> {
 	public static final ResourceLocation LEFT_MODEL = model("hoshino_psd_door_leaf_left_full");
 	public static final ResourceLocation RIGHT_MODEL = model("hoshino_psd_door_leaf_right_full");
+	public static final ResourceLocation GUANGZHOU_LEFT_MODEL = new ResourceLocation(KivotosRailwayMod.MOD_ID,
+			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_left_full");
+	public static final ResourceLocation GUANGZHOU_RIGHT_MODEL = new ResourceLocation(KivotosRailwayMod.MOD_ID,
+			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_right_full");
+	private final ResourceLocation leftModel;
+	private final ResourceLocation rightModel;
 	private BakedModel cachedModel;
 	private BakedModel frameModel;
 	private BakedModel paneModel;
 	private final RandomSource modelRandom = RandomSource.create();
+
+	public KrHoshinoPsdDoorRenderer() {
+		this(false);
+	}
+
+	public KrHoshinoPsdDoorRenderer(boolean guangzhou) {
+		leftModel = guangzhou ? GUANGZHOU_LEFT_MODEL : LEFT_MODEL;
+		rightModel = guangzhou ? GUANGZHOU_RIGHT_MODEL : RIGHT_MODEL;
+	}
 
 	private static ResourceLocation model(String name) {
 		return new ResourceLocation(KivotosRailwayMod.MOD_ID,
@@ -50,7 +66,7 @@ public final class KrHoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEn
 		final EnumSide side = state.getValue(BlockPSDAPGDoorBase.SIDE);
 		final Minecraft minecraft = Minecraft.getInstance();
 		final BakedModel model = minecraft.getModelManager()
-				.getModel(side == EnumSide.LEFT ? LEFT_MODEL : RIGHT_MODEL);
+				.getModel(side == EnumSide.LEFT ? leftModel : rightModel);
 		if (model == null) {
 			return;
 		}
@@ -76,7 +92,9 @@ public final class KrHoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEn
 		final VertexConsumer frames = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
 		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, frameModel, state,
 				pos, poseStack, frames, false, modelRandom, 42L, overlay);
-		final VertexConsumer panes = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+		// Use the fixed block-atlas translucent buffer. Vanilla flushes it after all
+		// block entities, so a front pane cannot depth-occlude a later block entity.
+		final VertexConsumer panes = buffers.getBuffer(Sheets.translucentCullBlockSheet());
 		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, paneModel, state,
 				pos, poseStack, panes, false, modelRandom, 42L, overlay);
 		poseStack.popPose();

@@ -90,27 +90,41 @@ final class KrHoshinoPsdLayeredModel extends ForwardingBakedModel {
 	private record Materials(RenderMaterial frame, RenderMaterial pane) {
 	}
 
-	/** The pane cuboids use half-voxel x/z coordinates; every frame cuboid uses whole voxels. */
+	/** Legacy panes use half-voxel x/z coordinates; revised Guangzhou panes have voxel-aligned sides. */
 	private static boolean isPane(QuadView quad) {
+		float minY = Float.POSITIVE_INFINITY;
+		float maxY = Float.NEGATIVE_INFINITY;
 		for (int vertex = 0; vertex < 4; vertex++) {
 			if (isHalfVoxel(quad.x(vertex)) || isHalfVoxel(quad.z(vertex))) {
 				return true;
 			}
+			minY = Math.min(minY, quad.y(vertex));
+			maxY = Math.max(maxY, quad.y(vertex));
 		}
-		return false;
+		return isVoxelAlignedPaneFace(minY, maxY);
 	}
 
 	private static boolean isPane(BakedQuad quad) {
 		final int[] data = quad.getVertices();
 		final int stride = data.length / 4;
+		float minY = Float.POSITIVE_INFINITY;
+		float maxY = Float.NEGATIVE_INFINITY;
 		for (int vertex = 0; vertex < 4; vertex++) {
 			final int offset = vertex * stride;
 			if (isHalfVoxel(Float.intBitsToFloat(data[offset])) ||
 					isHalfVoxel(Float.intBitsToFloat(data[offset + 2]))) {
 				return true;
 			}
+			final float y = Float.intBitsToFloat(data[offset + 1]);
+			minY = Math.min(minY, y);
+			maxY = Math.max(maxY, y);
 		}
-		return false;
+		return isVoxelAlignedPaneFace(minY, maxY);
+	}
+
+	/** The revised Guangzhou panes use whole-voxel x/z coordinates and span y=1..31. */
+	private static boolean isVoxelAlignedPaneFace(float minY, float maxY) {
+		return Math.abs(minY - 1F / 16) < 0.001F && Math.abs(maxY - 31F / 16) < 0.001F;
 	}
 
 	private static boolean isHalfVoxel(float coordinate) {
