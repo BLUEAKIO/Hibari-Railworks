@@ -145,9 +145,6 @@ public final class KivotosRailwayFacilities {
 		output.accept(MAIN_PSD_GLASS);
 		output.accept(MAIN_PSD_GLASS_END);
 		output.accept(MAIN_PSD_GLASS_COLOR_STRIP);
-		output.accept(LANZHOU_PSD_DOOR);
-		output.accept(LANZHOU_PSD_GLASS);
-		output.accept(LANZHOU_PSD_GLASS_END);
 		output.accept(TOKYU_PSD_DOOR);
 		output.accept(TOKYU_PSD_GLASS);
 		output.accept(TOKYU_PSD_GLASS_END);
