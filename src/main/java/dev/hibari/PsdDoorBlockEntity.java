@@ -14,7 +14,7 @@ public final class PsdDoorBlockEntity extends BlockPSDAPGDoorBase.TileEntityPSDA
 	private boolean openedByRedstone;
 
 	public PsdDoorBlockEntity(BlockPos pos, BlockState state) {
-		super(HibariRailworksFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE, pos, state);
+		super(HibariRailworksFacilities.typeFor(state.getBlock(), HibariRailworksFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE), pos, state);
 	}
 
 	public void setRedstoneOpen(boolean powered) {

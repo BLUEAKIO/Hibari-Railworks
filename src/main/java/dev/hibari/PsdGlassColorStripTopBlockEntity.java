@@ -8,6 +8,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class PsdGlassColorStripTopBlockEntity extends BlockPSDTop.TileEntityRouteBase {
 
 	public PsdGlassColorStripTopBlockEntity(BlockPos pos, BlockState state) {
-		super(HibariRailworksFacilities.MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE, pos, state);
+		super(HibariRailworksFacilities.typeFor(state.getBlock(), HibariRailworksFacilities.MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE), pos, state);
 	}
 }

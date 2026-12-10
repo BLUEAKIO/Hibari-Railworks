@@ -41,14 +41,14 @@ public final class PsdRouteVisibility {
 	public static boolean isKrTop(BlockPSDTop.TileEntityRouteBase entity) {
 		if (entity.getLevel() == null) return false;
 		final Block below = entity.getLevel().getBlockState(entity.getBlockPos().below()).getBlock();
-		return below == HibariRailworksFacilities.PSD_DOOR_BLOCK
-				|| below == HibariRailworksFacilities.PSD_GLASS_BLOCK
-				|| below == HibariRailworksFacilities.PSD_GLASS_END_BLOCK
-				|| below == HibariRailworksFacilities.PSD_GLASS_COLOR_STRIP_BLOCK
-				|| below == HibariRailworksFacilities.APG_GLASS_BLOCK
-				|| below == HibariRailworksFacilities.APG_GLASS_END_BLOCK
-				|| below == HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK
-				|| below == HibariRailworksFacilities.LANZHOU_PSD_GLASS_BLOCK
-				|| below == HibariRailworksFacilities.LANZHOU_PSD_GLASS_END_BLOCK;
+		return HibariRailworksFacilities.matches(below, HibariRailworksFacilities.PSD_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(below, HibariRailworksFacilities.PSD_GLASS_BLOCK)
+				|| HibariRailworksFacilities.matches(below, HibariRailworksFacilities.PSD_GLASS_END_BLOCK)
+				|| HibariRailworksFacilities.matches(below, HibariRailworksFacilities.PSD_GLASS_COLOR_STRIP_BLOCK)
+				|| HibariRailworksFacilities.matches(below, HibariRailworksFacilities.APG_GLASS_BLOCK)
+				|| HibariRailworksFacilities.matches(below, HibariRailworksFacilities.APG_GLASS_END_BLOCK)
+				|| HibariRailworksFacilities.matches(below, HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(below, HibariRailworksFacilities.LANZHOU_PSD_GLASS_BLOCK)
+				|| HibariRailworksFacilities.matches(below, HibariRailworksFacilities.LANZHOU_PSD_GLASS_END_BLOCK);
 	}
 }

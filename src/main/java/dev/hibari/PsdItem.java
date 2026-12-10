@@ -15,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import java.util.function.UnaryOperator;
 
 /**
  * A KR-namespaced item that uses YMTR's complete normal-PSD placement logic.
@@ -35,6 +36,15 @@ public final class PsdItem extends Item {
 		this.door = door;
 		this.fullHeight = fullHeight;
 		this.fullHeightTopBlock = fullHeightTopBlock;
+	}
+
+	PsdItem legacyCopy(UnaryOperator<Block> blockAlias) {
+		final Block oldBlock = blockAlias.apply(block);
+		final Block oldTop = fullHeightTopBlock == null ? null : blockAlias.apply(fullHeightTopBlock);
+		if (oldBlock == null || fullHeightTopBlock != null && oldTop == null) {
+			throw new IllegalStateException("Missing old door block for item " + block);
+		}
+		return new PsdItem(oldBlock, door, fullHeight, oldTop);
 	}
 
 	@Override

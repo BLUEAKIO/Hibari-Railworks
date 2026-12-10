@@ -5,9 +5,18 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 public final class HibariRailworksFacilities {
+	private static final Map<Block, Block> OLD_BLOCKS = new IdentityHashMap<>();
+	private static final Map<Block, Block> PRIMARY_BLOCKS = new IdentityHashMap<>();
+	private static final Map<BlockEntityType<?>, BlockEntityType<?>> OLD_TYPES = new IdentityHashMap<>();
+	private static final Map<Item, Item> OLD_ITEMS = new IdentityHashMap<>();
 	public static final DoorNumberToolItem DOOR_NUMBER_TOOL = new DoorNumberToolItem();
 	public static final PsdDoorBlock PSD_DOOR_BLOCK = new PsdDoorBlock();
 	public static final PsdGlassBlock PSD_GLASS_BLOCK = new PsdGlassBlock();
@@ -81,21 +90,85 @@ public final class HibariRailworksFacilities {
 	private HibariRailworksFacilities() {
 	}
 
+	public static boolean matches(Block actual, Block primary) {
+		return actual == primary || PRIMARY_BLOCKS.get(actual) == primary;
+	}
+
+	public static Block oldBlock(Block primary) {
+		return OLD_BLOCKS.get(primary);
+	}
+
+	@SuppressWarnings("unchecked")
+	public static <E extends BlockEntity> BlockEntityType<E> oldType(BlockEntityType<E> primary) {
+		return (BlockEntityType<E>) OLD_TYPES.get(primary);
+	}
+
+	@SuppressWarnings("unchecked")
+	public static <E extends BlockEntity> BlockEntityType<E> typeFor(Block block, BlockEntityType<E> primary) {
+		return PRIMARY_BLOCKS.containsKey(block) ? (BlockEntityType<E>) OLD_TYPES.get(primary) : primary;
+	}
+
+	public static ItemStack publicStackForOld(ItemStack stack) {
+		if (stack.isEmpty()) return stack;
+		final Item replacementItem = OLD_ITEMS.get(stack.getItem());
+		if (replacementItem == null) return stack;
+		final ItemStack replacement = new ItemStack(replacementItem, stack.getCount());
+		if (stack.hasTag()) replacement.setTag(stack.getTag().copy());
+		return replacement;
+	}
+
+	private static <E extends BlockEntity> BlockEntityType<E> oldTypeFor(BlockEntityType<E> primary) {
+		final Block[] blocks = OLD_BLOCKS.entrySet().stream()
+				.filter(entry -> primary.isValid(entry.getKey().defaultBlockState()))
+				.map(Map.Entry::getValue).toArray(Block[]::new);
+		if (blocks.length == 0) throw new IllegalStateException("No old blocks for " + primary);
+		return BlockEntityType.Builder.of(primary::create, blocks).build(null);
+	}
+
+	private static <T> void registerRenamed(Registry<T> registry, String path, T value) {
+		final String oldPath = "kr_main_" + path.substring(4);
+		final ResourceLocation previous = new ResourceLocation(HibariRailworksMod.MOD_ID, oldPath);
+		if (registry == BuiltInRegistries.BLOCK) {
+			final Block primary = (Block) value;
+			final Block old;
+			try {
+				old = primary.getClass().getConstructor().newInstance();
+			} catch (ReflectiveOperationException exception) {
+				throw new IllegalStateException("Cannot preserve old door block " + oldPath, exception);
+			}
+			OLD_BLOCKS.put(primary, old);
+			PRIMARY_BLOCKS.put(old, primary);
+			Registry.register(BuiltInRegistries.BLOCK, previous, old);
+		} else if (registry == BuiltInRegistries.BLOCK_ENTITY_TYPE) {
+			final BlockEntityType<?> primary = (BlockEntityType<?>) value;
+			final BlockEntityType<?> old = oldTypeFor(primary);
+			OLD_TYPES.put(primary, old);
+			Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, previous, old);
+		} else if (registry == BuiltInRegistries.ITEM) {
+			final Item primary = (Item) value;
+			if (!(primary instanceof PsdItem item)) throw new IllegalStateException("Unsupported old door item " + oldPath);
+			final Item old = item.legacyCopy(OLD_BLOCKS::get);
+			OLD_ITEMS.put(old, primary);
+			Registry.register(BuiltInRegistries.ITEM, previous, old);
+		}
+		Registry.register(registry, new ResourceLocation(HibariRailworksMod.MOD_ID, path), value);
+	}
+
 	public static void registerAll() {
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "door_number_tool"), DOOR_NUMBER_TOOL);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_door"), PSD_DOOR_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass"), PSD_GLASS_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass_end"), PSD_GLASS_END_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass_end_top"), PSD_GLASS_END_TOP_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_door"), MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE);
-		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass_end_top"), MAIN_PSD_GLASS_END_TOP_BLOCK_ENTITY_TYPE);
-		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_door"), MAIN_PSD_DOOR);
-		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass"), MAIN_PSD_GLASS);
-		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass_end"), MAIN_PSD_GLASS_END);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass_color_strip"), PSD_GLASS_COLOR_STRIP_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass_color_strip_top"), PSD_GLASS_COLOR_STRIP_TOP_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass_color_strip_top"), MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE);
-		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_psd_glass_color_strip"), MAIN_PSD_GLASS_COLOR_STRIP);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_psd_door", PSD_DOOR_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_psd_glass", PSD_GLASS_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_psd_glass_end", PSD_GLASS_END_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_psd_glass_end_top", PSD_GLASS_END_TOP_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK_ENTITY_TYPE, "mtr_psd_door", MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE);
+		registerRenamed(BuiltInRegistries.BLOCK_ENTITY_TYPE, "mtr_psd_glass_end_top", MAIN_PSD_GLASS_END_TOP_BLOCK_ENTITY_TYPE);
+		registerRenamed(BuiltInRegistries.ITEM, "mtr_psd_door", MAIN_PSD_DOOR);
+		registerRenamed(BuiltInRegistries.ITEM, "mtr_psd_glass", MAIN_PSD_GLASS);
+		registerRenamed(BuiltInRegistries.ITEM, "mtr_psd_glass_end", MAIN_PSD_GLASS_END);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_psd_glass_color_strip", PSD_GLASS_COLOR_STRIP_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_psd_glass_color_strip_top", PSD_GLASS_COLOR_STRIP_TOP_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK_ENTITY_TYPE, "mtr_psd_glass_color_strip_top", MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE);
+		registerRenamed(BuiltInRegistries.ITEM, "mtr_psd_glass_color_strip", MAIN_PSD_GLASS_COLOR_STRIP);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "lanzhou_psd_door"), LANZHOU_PSD_DOOR_BLOCK);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "lanzhou_psd_glass"), LANZHOU_PSD_GLASS_BLOCK);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "lanzhou_psd_glass_end"), LANZHOU_PSD_GLASS_END_BLOCK);
@@ -129,14 +202,14 @@ public final class HibariRailworksFacilities {
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "guangzhou_psd_glass_2017"), GUANGZHOU_PSD_GLASS);
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "guangzhou_psd_glass_end_2017"), GUANGZHOU_PSD_GLASS_END);
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "guangzhou_psd_glass_color_strip_2017"), GUANGZHOU_PSD_GLASS_COLOR_STRIP);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_apg_door"), APG_DOOR_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_apg_glass"), APG_GLASS_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_apg_glass_end"), APG_GLASS_END_BLOCK);
-		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_apg_door"), MAIN_APG_DOOR_BLOCK_ENTITY_TYPE);
-		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_apg_glass"), MAIN_APG_GLASS_BLOCK_ENTITY_TYPE);
-		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_apg_door"), MAIN_APG_DOOR);
-		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_apg_glass"), MAIN_APG_GLASS);
-		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_main_apg_glass_end"), MAIN_APG_GLASS_END);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_apg_door", APG_DOOR_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_apg_glass", APG_GLASS_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK, "mtr_apg_glass_end", APG_GLASS_END_BLOCK);
+		registerRenamed(BuiltInRegistries.BLOCK_ENTITY_TYPE, "mtr_apg_door", MAIN_APG_DOOR_BLOCK_ENTITY_TYPE);
+		registerRenamed(BuiltInRegistries.BLOCK_ENTITY_TYPE, "mtr_apg_glass", MAIN_APG_GLASS_BLOCK_ENTITY_TYPE);
+		registerRenamed(BuiltInRegistries.ITEM, "mtr_apg_door", MAIN_APG_DOOR);
+		registerRenamed(BuiltInRegistries.ITEM, "mtr_apg_glass", MAIN_APG_GLASS);
+		registerRenamed(BuiltInRegistries.ITEM, "mtr_apg_glass_end", MAIN_APG_GLASS_END);
 	}
 
 	static void appendItems(net.minecraft.world.item.CreativeModeTab.Output output) {

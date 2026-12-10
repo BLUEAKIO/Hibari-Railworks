@@ -150,10 +150,10 @@ public final class DoorNumbering {
 	}
 
 	private static boolean isKrDoor(Block block) {
-		return block == HibariRailworksFacilities.PSD_DOOR_BLOCK
-				|| block == HibariRailworksFacilities.APG_DOOR_BLOCK
-				|| block == HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK
-				|| block == HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK
-				|| block == HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK;
+		return HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.APG_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK);
 	}
 }

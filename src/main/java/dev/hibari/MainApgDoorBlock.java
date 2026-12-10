@@ -25,7 +25,7 @@ public final class MainApgDoorBlock extends BlockAPGDoor {
 
 	@Override
 	public BlockEntityType<? extends BlockEntityMapper> getType() {
-		return HibariRailworksFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE;
+		return HibariRailworksFacilities.typeFor(this, HibariRailworksFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE);
 	}
 
 	@Override

@@ -14,6 +14,7 @@ public class HibariRailworksMod implements ModInitializer {
 		DoorNumberNetworking.register();
 		HibariRailworksBlocks.registerAll();
 		HibariRailworksFacilities.registerAll();
+		OldDoorItemMigration.register();
 		HibariRailworksCreativeTabs.registerAll();
 		LOGGER.info("Hibari Railworks initialized");
 	}

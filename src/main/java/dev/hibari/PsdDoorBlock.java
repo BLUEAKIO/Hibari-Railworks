@@ -29,7 +29,7 @@ public final class PsdDoorBlock extends BlockPSDDoor {
 
 	@Override
 	public BlockEntityType<? extends BlockEntityMapper> getType() {
-		return HibariRailworksFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE;
+		return HibariRailworksFacilities.typeFor(this, HibariRailworksFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE);
 	}
 
 	@Override

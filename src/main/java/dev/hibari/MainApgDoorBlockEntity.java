@@ -11,7 +11,7 @@ public final class MainApgDoorBlockEntity extends BlockPSDAPGDoorBase.TileEntity
 	private boolean openedByRedstone;
 
 	public MainApgDoorBlockEntity(BlockPos pos, BlockState state) {
-		super(HibariRailworksFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE, pos, state);
+		super(HibariRailworksFacilities.typeFor(state.getBlock(), HibariRailworksFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE), pos, state);
 	}
 
 	public void setRedstoneOpen(boolean powered) {
