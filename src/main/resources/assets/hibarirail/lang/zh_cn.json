@@ -3,14 +3,14 @@
   "itemGroup.hibarirail.kr_minecraft_building_blocks": "Hibari 云雀铁道 | 建筑方块",
   "block.hibarirail.rail_concrete_block": "铁路混凝土",
   "block.hibarirail.rail_concrete_slab": "铁路混凝土台阶",
-  "block.hibarirail.rail_concrete_stairs": "轨道混凝土楼梯",
-  "block.hibarirail.rail_concrete_vertical_slab": "竖直轨道混凝土台阶",
-  "block.hibarirail.rail_concrete_quarter_piece": "横条轨道混凝土",
-  "block.hibarirail.rail_concrete_vertical_quarter_piece": "竖条轨道混凝土",
-  "block.hibarirail.rail_concrete_vertical_stairs": "铁路混凝土竖直楼梯方块",
+  "block.hibarirail.rail_concrete_stairs": "铁路混凝土楼梯",
+  "block.hibarirail.rail_concrete_vertical_slab": "竖直铁路混凝土台阶",
+  "block.hibarirail.rail_concrete_quarter_piece": "铁路混凝土横条",
+  "block.hibarirail.rail_concrete_vertical_quarter_piece": "铁路混凝土纵条",
+  "block.hibarirail.rail_concrete_vertical_stairs": "竖直铁路混凝土楼梯",
   "block.hibarirail.rail_concrete_fence": "铁路混凝土栅栏",
   "block.hibarirail.rail_concrete_fence_gate": "铁路混凝土栅栏门",
-  "block.hibarirail.rail_concrete_wall": "铁路混凝土矮墙",
+  "block.hibarirail.rail_concrete_wall": "铁路混凝土墙",
   "block.hibarirail.rail_concrete_button": "铁路混凝土按钮",
   "block.hibarirail.rail_concrete_pressure_plate": "铁路混凝土压力板",
   "itemGroup.hibarirail.kr_minecraft_railway_facilities": "Hibari 云雀铁道 | 铁道设施",
@@ -91,5 +91,5 @@
   "message.hibarirail.door_number_not_door": "请点击完整的 KR 双扇屏蔽门",
   "message.hibarirail.door_number_invalid_range": "首尾门须同款、同高且位于同一直线上（最多 128 组）",
   "message.hibarirail.door_number_permission": "你没有编辑铁路数据的权限",
-  "key.categories.hibarirail": "KR Minecraft"
+  "key.categories.hibarirail": "Hibari 云雀铁道"
 }

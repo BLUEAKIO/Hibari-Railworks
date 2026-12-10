@@ -40,7 +40,7 @@
   "block.hibarirail.rail_concrete_vertical_slab": "Vertical Rail Concrete Slab",
   "block.hibarirail.rail_concrete_quarter_piece": "Rail Concrete Quarter Piece",
   "block.hibarirail.rail_concrete_vertical_quarter_piece": "Vertical Rail Concrete Quarter Piece",
-  "block.hibarirail.rail_concrete_vertical_stairs": "Rail Concrete Vertical Stairs",
+  "block.hibarirail.rail_concrete_vertical_stairs": "Vertical Rail Concrete Stairs",
   "block.hibarirail.rail_concrete_fence": "Rail Concrete Fence",
   "block.hibarirail.rail_concrete_fence_gate": "Rail Concrete Fence Gate",
   "block.hibarirail.rail_concrete_wall": "Rail Concrete Wall",
@@ -91,5 +91,5 @@
   "message.hibarirail.door_number_not_door": "Click a complete KR double door",
   "message.hibarirail.door_number_invalid_range": "Choose doors of the same style, height and straight row (up to 128 groups)",
   "message.hibarirail.door_number_permission": "You cannot edit railway data",
-  "key.categories.hibarirail": "KivotosRailway"
+  "key.categories.hibarirail": "Hibari Railworks"
 }
