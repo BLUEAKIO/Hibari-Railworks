@@ -4,13 +4,15 @@
 
 ## 基准与依赖
 
+- Hibari 与 KR-Mod 不能同时安装：两者共享 hibarirail 注册 ID，模组元数据已声明互斥。
+
 - 目标为 Fabric 1.20.1、Java 17。修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。
 - YMTR API 基准为 1.20.1-3.6.7.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 6cebeed9](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/6cebeed91b42ee9f486b5d42005ad01ecdc80c07)，再核对 `run/mods/MTR-fabric-1.20.1-3.6.7.1.jar`。该 JAR 供构建使用，不内嵌进发行包。
 - Fabric API、Architectury API、Extshape 和 YMTR 是运行时前置；YJCM 与 ANTE 为可选兼容模组。扩展形状的行为和模型父级由 Extshape 在运行时提供。
 
 ## 注册与存档
 
-- 模组 ID 与资源命名空间为 `hibarirail`，Java 包名仍为 `com.kivotosrailway`。只在 `KivotosRailwayCreativeTabs.java` 注册创造模式页；维护 `en_us`、`zh_cn`、`zh_hk`、`zh_tw` 四种语言。
+- 模组 ID 与资源命名空间为 `hibarirail`，Java 包名为 `dev.hibari`。只在 `HibariRailworksCreativeTabs.java` 注册创造模式页；维护 `en_us`、`zh_cn`、`zh_hk`、`zh_tw` 四种语言。
 - 保留现有门款、方块 ID、创造模式顺序与世界 NBT 键。不注册 Hoshino 门款、KR 站台方块、线路色或标志建筑方块；Tokyu 顶盖复用的 Hoshino 资源仍须保留。广州门扇、玻璃和盖板使用广州独立模型与贴图。
 - 批量编号工具保留在铁道设施标签页首位；门组编号按左下角门锚点保存在维度世界数据，不写入门方块 NBT。
 - 内侧连续编号与外侧车号／门号分别保存；外侧支持自动填充及逐组修改。外侧编号当前只保存和预览，尚未绘制在门上。

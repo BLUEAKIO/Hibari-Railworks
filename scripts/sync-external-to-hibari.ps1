@@ -86,7 +86,7 @@ if ($modJson.id -ne 'hibarirail' -or $modJson.license -ne 'LGPL-3.0-or-later') {
 $tracked = @(Invoke-Git @('ls-tree', '-r', '--name-only', 'HEAD'))
 $forbidden = @($tracked | Where-Object {
     $_ -match '^docs/' -or
-    $_ -match '^src/main/java/com/kivotosrailway/KrHoshinoPsd' -or
+    $_ -match '^src/main/java/(?:com/kivotosrailway|dev/hibari)/(?:Kr)?HoshinoPsd' -or
     $_ -match '^src/main/resources/assets/hibarirail/.*/(?:line_[^/]*|icon_[^/]*|kr_hoshino_psd_[^/]*)\.(?:json|png)$'
 })
 if ($forbidden.Count -gt 0) { throw "Excluded files are present: $($forbidden -join ', ')" }

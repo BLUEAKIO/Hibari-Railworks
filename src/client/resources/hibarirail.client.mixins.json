@@ -1,12 +1,12 @@
 {
   "required": true,
-  "package": "com.kivotosrailway.client.mixin",
+  "package": "dev.hibari.client.mixin",
   "refmap": "client-hibari-railworks-refmap.json",
   "compatibilityLevel": "JAVA_17",
   "client": [
     "BlockRenderDispatcherMixin",
-    "KrChunkRenderInfoAccessor",
-    "KrIndigoPlatformArrowMixin",
+    "ChunkRenderInfoAccessor",
+    "IndigoPlatformArrowMixin",
     "EditNameColorScreenBaseAccessor",
     "EditRouteScreenMixin",
     "EditStationScreenMixin",

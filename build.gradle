@@ -77,7 +77,7 @@ tasks.register("krRegressionTest", JavaExec) {
 	dependsOn tasks.named("testClasses")
 	classpath = sourceSets.test.runtimeClasspath
 	classpath += sourceSets.main.compileClasspath
-	mainClass = "com.kivotosrailway.KrRegressionTests"
+	mainClass = "dev.hibari.RegressionTests"
 	workingDir = layout.buildDirectory.dir("kr-regression-test").get().asFile
 	doFirst { workingDir.mkdirs() }
 }

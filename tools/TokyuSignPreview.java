@@ -1,4 +1,4 @@
-package com.kivotosrailway.client;
+package dev.hibari.client;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -13,7 +13,7 @@ import java.util.stream.IntStream;
 /** Local preview of the three Figma-sized sign layouts without starting Minecraft. */
 public final class TokyuSignPreview {
 	public static void main(String[] args) throws Exception {
-		final Class<KrTokyuPsdTextureCache> cache = KrTokyuPsdTextureCache.class;
+		final Class<TokyuPsdTextureCache> cache = TokyuPsdTextureCache.class;
 		set(cache, "arrowImage", ImageIO.read(new File(args[1])));
 		set(cache, "directionArrowImage", ImageIO.read(new File(args[5])));
 		set(cache, "routeDividerImage", ImageIO.read(new File(args[6])));
@@ -21,25 +21,25 @@ public final class TokyuSignPreview {
 		set(cache, "medium", Font.createFont(Font.TRUETYPE_FONT, new File(args[2])));
 		set(cache, "sans", Font.createFont(Font.TRUETYPE_FONT, new File(args[3])));
 		set(cache, "heavy", Font.createFont(Font.TRUETYPE_FONT, new File(args[4])));
-		final Method compose = cache.getDeclaredMethod("compose", KrTokyuPsdTextureCache.SignSpec.class);
+		final Method compose = cache.getDeclaredMethod("compose", TokyuPsdTextureCache.SignSpec.class);
 		compose.setAccessible(true);
-		final var current = new KrTokyuPsdTextureCache.TextPair("莫拉曼尔克镇", "Mulmanrk Town");
-		final var adjacent = new KrTokyuPsdTextureCache.TextPair("长平", "Mountain View Residence");
-		final var routeCurrent = new KrTokyuPsdTextureCache.TextPair("莫拉曼尔克镇", "Mountain View Residence");
-		final var route = new KrTokyuPsdTextureCache.TextPair("远郊线", "Exurban Line");
+		final var current = new TokyuPsdTextureCache.TextPair("莫拉曼尔克镇", "Mulmanrk Town");
+		final var adjacent = new TokyuPsdTextureCache.TextPair("长平", "Mountain View Residence");
+		final var routeCurrent = new TokyuPsdTextureCache.TextPair("莫拉曼尔克镇", "Mountain View Residence");
+		final var route = new TokyuPsdTextureCache.TextPair("远郊线", "Exurban Line");
 		final var stops = List.of(
-				new KrTokyuPsdTextureCache.Stop(new KrTokyuPsdTextureCache.TextPair("网谷", "Amiya"), "08", false),
-				new KrTokyuPsdTextureCache.Stop(new KrTokyuPsdTextureCache.TextPair("金杰路", "Jinjie Road"), "09", false),
-				new KrTokyuPsdTextureCache.Stop(routeCurrent, "10", true),
-				new KrTokyuPsdTextureCache.Stop(new KrTokyuPsdTextureCache.TextPair("针林码头", "Sprucehaven"), "11", false),
-				new KrTokyuPsdTextureCache.Stop(new KrTokyuPsdTextureCache.TextPair("碎云工业园", "Suiyun Industrial Park"), "12", false),
-				new KrTokyuPsdTextureCache.Stop(new KrTokyuPsdTextureCache.TextPair("长平", "Changping"), "13", false));
-		for (final var kind : KrTokyuPsdTextureCache.Kind.values()) {
+				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("网谷", "Amiya"), "08", false),
+				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("金杰路", "Jinjie Road"), "09", false),
+				new TokyuPsdTextureCache.Stop(routeCurrent, "10", true),
+				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("针林码头", "Sprucehaven"), "11", false),
+				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("碎云工业园", "Suiyun Industrial Park"), "12", false),
+				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("长平", "Changping"), "13", false));
+		for (final var kind : TokyuPsdTextureCache.Kind.values()) {
 			for (final boolean leftward : new boolean[]{true, false}) {
-				final var spec = new KrTokyuPsdTextureCache.SignSpec(kind,
-						kind == KrTokyuPsdTextureCache.Kind.ROUTE || kind == KrTokyuPsdTextureCache.Kind.DIRECTION
-								? 3 : kind == KrTokyuPsdTextureCache.Kind.END ? 1 : 2,
-						kind == KrTokyuPsdTextureCache.Kind.ROUTE ? 3 : 0, 0,
+				final var spec = new TokyuPsdTextureCache.SignSpec(kind,
+						kind == TokyuPsdTextureCache.Kind.ROUTE || kind == TokyuPsdTextureCache.Kind.DIRECTION
+								? 3 : kind == TokyuPsdTextureCache.Kind.END ? 1 : 2,
+						kind == TokyuPsdTextureCache.Kind.ROUTE ? 3 : 0, 0,
 						new Color(0x1B92CD).getRGB(), "ME", "07", "06", "08", "2",
 						route, current, adjacent, current, adjacent, stops, leftward, true);
 				final BufferedImage image = (BufferedImage) compose.invoke(null, spec);
@@ -53,25 +53,25 @@ public final class TokyuSignPreview {
 		}
 		for (final boolean leftward : new boolean[]{true, false}) {
 			for (final boolean start : new boolean[]{true, false}) {
-				final var spec = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.DOOR,
+				final var spec = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.DOOR,
 						2, 0, 0, new Color(0x1B92CD).getRGB(), "ME", "07",
 						start ? "" : "06", start ? "08" : "", "2", route, current,
-						start ? KrTokyuPsdTextureCache.TextPair.EMPTY : adjacent, current,
-						start ? adjacent : KrTokyuPsdTextureCache.TextPair.EMPTY,
+						start ? TokyuPsdTextureCache.TextPair.EMPTY : adjacent, current,
+						start ? adjacent : TokyuPsdTextureCache.TextPair.EMPTY,
 						List.of(), leftward, false);
 				ImageIO.write((BufferedImage) compose.invoke(null, spec), "png",
 						new File(args[0], "door-" + (start ? "start" : "terminal")
 								+ (leftward ? "-left" : "-right") + ".png"));
 			}
 		}
-		final var reference = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+		final var reference = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "10", "09", "11", "2",
 				route, current, adjacent, current, adjacent,
 				List.of(stops.get(1), stops.get(2), stops.get(3), stops.get(4)), false, true);
 		final BufferedImage referenceImage = (BufferedImage) compose.invoke(null, reference);
 		ImageIO.write(referenceImage, "png",
 				new File(args[0], "route-reference.png"));
-		final var reverse = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+		final var reverse = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "10", "09", "11", "2",
 				route, current, adjacent, current, adjacent,
 				List.of(stops.get(1), stops.get(2), stops.get(3), stops.get(4)), true, true);
@@ -81,11 +81,11 @@ public final class TokyuSignPreview {
 				|| isRed(reverseImage, 390, 180)) {
 			throw new AssertionError("Route stations did not reverse with the arrow");
 		}
-		final var shortCurrent = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+		final var shortCurrent = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "09", "08", "10", "2",
 				route, current, adjacent, current, adjacent,
-				List.of(new KrTokyuPsdTextureCache.Stop(stops.get(1).name(), "09", true),
-						new KrTokyuPsdTextureCache.Stop(stops.get(2).name(), "10", false),
+				List.of(new TokyuPsdTextureCache.Stop(stops.get(1).name(), "09", true),
+						new TokyuPsdTextureCache.Stop(stops.get(2).name(), "10", false),
 						stops.get(3), stops.get(4)), false, true);
 		final BufferedImage shortImage = (BufferedImage) compose.invoke(null, shortCurrent);
 		ImageIO.write(shortImage, "png", new File(args[0], "route-short-current.png"));
@@ -93,12 +93,12 @@ public final class TokyuSignPreview {
 			throw new AssertionError("Current-station box did not follow the station name height");
 		}
 		final var longRoute = IntStream.range(0, 24).mapToObj(index ->
-				new KrTokyuPsdTextureCache.Stop(
-						new KrTokyuPsdTextureCache.TextPair("车站" + (index + 1), "Station " + (index + 1)),
+				new TokyuPsdTextureCache.Stop(
+						new TokyuPsdTextureCache.TextPair("车站" + (index + 1), "Station " + (index + 1)),
 						String.format("%02d", index + 1), index == 12)).toList();
 		final BufferedImage[] routeSegments = new BufferedImage[2];
 		for (int segment = 0; segment < 2; segment++) {
-			final var spec = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+			final var spec = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 					segment == 0 ? 8 : 1, 9, segment * 8, new Color(0x1B92CD).getRGB(),
 					"ME", "07", "06", "08", "2", route, current, adjacent, current, adjacent,
 					longRoute, true, true);
@@ -115,7 +115,7 @@ public final class TokyuSignPreview {
 				throw new AssertionError("Missing route stop " + (index + 1) + " in segment " + segment);
 			}
 		}
-		final var compact = new KrTokyuPsdTextureCache.SignSpec(KrTokyuPsdTextureCache.Kind.ROUTE,
+		final var compact = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "07", "06", "08", "2",
 				route, current, adjacent, current, adjacent, longRoute, true, true);
 		final BufferedImage compactImage = (BufferedImage) compose.invoke(null, compact);

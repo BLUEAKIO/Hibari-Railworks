@@ -16,10 +16,10 @@
   "license": "LGPL-3.0-or-later",
   "entrypoints": {
     "main": [
-      "com.kivotosrailway.KivotosRailwayMod"
+      "dev.hibari.HibariRailworksMod"
     ],
     "client": [
-      "com.kivotosrailway.client.KivotosRailwayClient"
+      "dev.hibari.client.HibariRailworksClient"
     ]
   },
   "mixins": [
@@ -36,6 +36,9 @@
     "jsblock": "1.2.12+mc1.20",
     "mtrsteamloco": "1.1.0+1.20.1",
     "sodium": ">=0.5.13"
+  },
+  "breaks": {
+    "kivotosrailway": "*"
   },
   "depends": {
     "fabricloader": ">=0.19.3",
