@@ -13,6 +13,8 @@ with ZipFile(jars[0]) as jar:
     metadata = json.loads(jar.read("fabric.mod.json"))
     assert metadata["id"] == "hibarirail", "Incorrect public mod ID"
     assert metadata["license"] == "LGPL-3.0-or-later", "Incorrect public license"
+    assert "architectury" not in metadata["depends"], "Hibari must not declare its own Architectury prerequisite"
+    assert "mtr" in metadata["depends"], "YMTR must remain a runtime dependency"
     assert "extshape" in metadata["depends"], "Extshape must remain a runtime dependency"
     names = set(jar.namelist())
     for entrypoints in metadata["entrypoints"].values():

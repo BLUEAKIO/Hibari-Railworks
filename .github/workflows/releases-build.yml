@@ -4,7 +4,7 @@ on:
   release:
     types: [published]
 
-# 🌟 新增：显式赋予脚本写权限，允许它上传编译好的 jar 包
+# Upload the verified distributable jar to the published release.
 permissions:
   contents: write
 
@@ -49,6 +49,9 @@ jobs:
 
       - name: build
         run: ./gradlew build -Pmod_version="${{ steps.version.outputs.mod_version }}"
+
+      - name: verify distributable jar
+        run: python3 scripts/check_extshape_compat.py
 
       - name: Upload Release Artifacts
         uses: softprops/action-gh-release@v2

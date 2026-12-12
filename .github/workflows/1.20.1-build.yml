@@ -3,9 +3,12 @@
 # certain platforms or Java versions, and provides a first line of defence
 # against bad commits.
 
-name: Extshape integration (1.20.1)
-run-name: Extshape integration · ${{ github.ref_name }}
+name: Fabric build (1.20.1)
+run-name: Hibari Fabric build · ${{ github.ref_name }}
 on: [pull_request, push]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -25,5 +28,5 @@ jobs:
       - name: build
         run: ./gradlew build
 
-      - name: verify legacy shape states in distributable jar
+      - name: verify distributable jar
         run: python3 scripts/check_extshape_compat.py
