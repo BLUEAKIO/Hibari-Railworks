@@ -1,0 +1,83 @@
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+apply from: '../gradle/hibari-common.gradle'
+base.archivesName = "Hibari-Railworks-Forge-${project.minecraft_version}"
+
+minecraft {
+	mappings channel: 'official', version: project.minecraft_version
+	runs {
+		client {
+			workingDirectory project.file('run')
+			// Forge userdev runs Mojang names; installed mods' mixins ship SRG refmaps.
+			property 'mixin.env.remapRefMap', 'true'
+			property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
+			if (project.hasProperty('hibariTestWorld')) {
+				args '--quickPlaySingleplayer', project.property('hibariTestWorld').toString()
+			}
+			mods {
+				hibarirail { source sourceSets.main }
+			}
+		}
+	}
+}
+
+sourceSets.main.resources {
+	// Shared assets and data are authored once for both loaders.
+	// Forge treats every file under assets as a resource identifier; notices are packaged below.
+	exclude 'assets/hibarirail/font/OFL.txt',
+			'assets/hibarirail/font/README.md',
+			'assets/hibarirail/font/SOURCE_HAN_SANS_LICENSE.txt'
+}
+
+// Keep shared source geometry; Fabric alone replaces shape parents with Extshape templates.
+
+repositories {
+	mavenCentral()
+	maven { url = 'https://maven.architectury.dev/' }
+	flatDir { dirs 'local-deps' }
+}
+
+def ymtrForgeJar = file("local-deps/MTR-forge-${project.ymtr_version}.jar")
+
+dependencies {
+	minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
+	if (ymtrForgeJar.isFile()) {
+		compileOnly fg.deobf("local.ymtr:MTR-forge:${project.ymtr_version}")
+		runtimeOnly fg.deobf("local.ymtr:MTR-forge:${project.ymtr_version}")
+	}
+	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
+	runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
+}
+
+tasks.named('compileJava') {
+	doFirst {
+		if (!ymtrForgeJar.isFile()) {
+			throw new GradleException("Missing YMTR Forge ${project.ymtr_version} JAR at ${ymtrForgeJar}; put it in forge/local-deps before building Forge")
+		}
+	}
+}
+
+tasks.named('processResources', ProcessResources) {
+	filteringCharset = 'UTF-8'
+	inputs.property 'mod_version', project.mod_version
+	filesMatching('META-INF/mods.toml') {
+		expand mod_version: project.mod_version
+	}
+}
+
+tasks.named('jar', Jar) {
+	from('../resources/assets/hibarirail/font') {
+		include 'OFL.txt', 'README.md', 'SOURCE_HAN_SANS_LICENSE.txt'
+		into 'META-INF/licenses/hibari-railworks/fonts'
+	}
+}
+
+tasks.named('sourcesJar', Jar) {
+	from('../resources/assets/hibarirail/font') {
+		include 'OFL.txt', 'README.md', 'SOURCE_HAN_SANS_LICENSE.txt'
+		into 'META-INF/licenses/hibari-railworks/fonts'
+	}
+}

@@ -1,0 +1,11 @@
+{
+  "pack": {
+    "pack_format": 15,
+    "description": "KR Forge compatibility for YMTR font"
+  },
+  "filter": {
+    "block": [
+      {"namespace": "mtr", "path": "font/mtr\\.json"}
+    ]
+  }
+}

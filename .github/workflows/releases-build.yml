@@ -4,7 +4,7 @@ on:
   release:
     types: [published]
 
-# Upload the verified distributable jar to the published release.
+# Upload the verified distributable jars to the published release.
 permissions:
   contents: write
 
@@ -47,16 +47,18 @@ jobs:
           fi
           echo "mod_version=$MOD_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: build
+      - name: build Fabric and Forge
         run: ./gradlew build -Pmod_version="${{ steps.version.outputs.mod_version }}"
 
-      - name: verify distributable jar
+      - name: verify distributable jars
         run: python3 scripts/check_extshape_compat.py
 
       - name: Upload Release Artifacts
         uses: softprops/action-gh-release@v2
         with:
           fail_on_unmatched_files: true
-          files: fabric/build/libs/Hibari-Railworks-Fabric-1.20.1-${{ steps.version.outputs.mod_version }}.jar
+          files: |
+            fabric/build/libs/Hibari-Railworks-Fabric-1.20.1-${{ steps.version.outputs.mod_version }}.jar
+            forge/build/libs/Hibari-Railworks-Forge-1.20.1-${{ steps.version.outputs.mod_version }}.jar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

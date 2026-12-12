@@ -4,11 +4,14 @@ pluginManagement {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
+		maven {
+			name = 'Forge'
+			url = 'https://maven.minecraftforge.net/'
+		}
 		mavenCentral()
 		gradlePluginPortal()
 	}
 }
 
-// Project name; the in-game mod ID is hibarirail.
 rootProject.name = 'hibari-railworks'
-include 'fabric'
+include 'fabric', 'forge'

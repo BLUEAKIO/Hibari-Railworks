@@ -48,3 +48,8 @@ replay_*.log
 
 # Private development documents are kept outside this public-line repository.
 /docs/
+
+# Forge development runtime and tracked CI dependency
+forge/run/
+forge/local-deps/*
+!forge/local-deps/MTR-forge-1.20.1-3.6.7.1.jar

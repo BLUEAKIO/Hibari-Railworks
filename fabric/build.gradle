@@ -27,6 +27,10 @@ repositories {
 
 loom {
 	splitEnvironmentSourceSets()
+	mixin {
+		// Keep runtime config references independent of the published JAR filename.
+		add sourceSets.client, 'hibarirail.client.refmap.json'
+	}
 	runs {
 		client { runDir = '../run' }
 		server { runDir = '../run' }

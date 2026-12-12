@@ -3,8 +3,8 @@
 # certain platforms or Java versions, and provides a first line of defence
 # against bad commits.
 
-name: Fabric build (1.20.1)
-run-name: Hibari Fabric build · ${{ github.ref_name }}
+name: Fabric and Forge build (1.20.1)
+run-name: '${{ github.head_ref || github.ref_name }}: ${{ github.event.head_commit.message || github.event.pull_request.title }}'
 on: [pull_request, push]
 
 permissions:
@@ -28,5 +28,5 @@ jobs:
       - name: build
         run: ./gradlew build
 
-      - name: verify distributable jar
+      - name: verify distributable jars
         run: python3 scripts/check_extshape_compat.py

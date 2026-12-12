@@ -6,13 +6,13 @@
 
 - Hibari 与 KR-Mod 不能同时安装：两者共享 hibarirail 注册 ID，模组元数据已声明互斥。
 
-- 目标为 Fabric 1.20.1、Java 17。顶层按 `common`（共用 Java）、`fabric`（Fabric Java、客户端、测试和平台配置）、`resources`（共用 assets、data）分工；不要重新建立根目录 `src`。根目录 `build` 构建 Fabric 发行包，`runFabricClient` 启动开发客户端。修改依赖时同步核对 `gradle.properties`、`fabric/build.gradle` 和 `fabric/src/main/resources/fabric.mod.json`。
-- YMTR API 基准为 1.20.1-3.6.7.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 6cebeed9](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/6cebeed91b42ee9f486b5d42005ad01ecdc80c07)，再核对 `run/mods/MTR-fabric-1.20.1-3.6.7.1.jar`。该 JAR 供构建使用，不内嵌进发行包。
-- Fabric API、Extshape 和 YMTR 是运行时前置；Hibari 不单独声明 Architectury API 前置，但当前 YMTR 仍需它，开发环境继续加载该 API。YJCM 与 ANTE 为可选兼容模组。扩展形状的行为和模型父级由 Extshape 在运行时提供。
+- 目标为 Minecraft 1.20.1、Java 17，以 Fabric 为主要开发端。顶层按 `common`（共用 Java）、`fabric`（Fabric 实现与测试）、`forge`（Forge 实现与配置）、`resources`（共有资源）分工；不建立根目录 `src`。根目录 settings.gradle 纳入 fabric、forge；build 同时构建两端。runFabricClient 与 runForgeClient 分别使用 run/、forge/run/。修改依赖同步核对两端 build.gradle、gradle.properties 和模组元数据；具体命令及已知差异见 DEVELOPMENT.md。
+- YMTR API 基准为 1.20.1-3.6.7.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 6cebeed9](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/6cebeed91b42ee9f486b5d42005ad01ecdc80c07)，再核对对应平台的 `run/mods/MTR-fabric-1.20.1-3.6.7.1.jar` 或 `forge/local-deps/MTR-forge-1.20.1-3.6.7.1.jar`。两份 JAR 供开发和 CI 使用，不内嵌进发行包。
+- Fabric 端以 Fabric API、Extshape 和 YMTR 为运行时前置；Forge 端以对应 YMTR 为运行时前置。Hibari 不单独声明 Architectury API 前置，但当前 YMTR 仍需它，开发环境继续加载。Fabric 的扩展形状行为与模型父级由 Extshape 提供；Forge 仅移植四类形状及水平角方向，保留 SolidBlock 的来源声明及 LGPL v3 许可，不打包完整 Extshape 或模型模板。YJCM／ANTE 为可选兼容模组。
 
 ## 注册与存档
 
-- 模组 ID 与资源命名空间为 `hibarirail`，Java 包名为 `dev.hibari`。只在 `HibariRailworksCreativeTabs.java` 注册创造模式页；维护 `en_us`、`zh_cn`、`zh_hk`、`zh_tw` 四种语言。
+- 模组 ID 与资源命名空间为 `hibarirail`，Java 包名为 `dev.hibari`。Fabric 只在 `HibariRailworksCreativeTabs.java`、Forge 只在 `ForgeCreativeTabs.java` 注册相同的创造模式页；维护 `en_us`、`zh_cn`、`zh_hk`、`zh_tw` 四种语言。
 - 保留现有门款、方块 ID、创造模式顺序与世界 NBT 键。不注册 Hoshino 门款、KR 站台方块、线路色或标志建筑方块；Tokyu 顶盖复用的 Hoshino 资源仍须保留。广州门扇、玻璃和盖板使用广州独立模型与贴图。
 - 批量编号工具保留在铁道设施标签页首位；门组编号按左下角门锚点保存在维度世界数据，不写入门方块 NBT。
 - 内侧连续编号与外侧车号／门号分别保存；外侧支持自动填充及逐组修改。外侧编号当前只保存和预览，尚未绘制在门上。
@@ -20,6 +20,8 @@
 - 旧独立世界配置文件保持原样，当前版本不读取，也不在启动或保存时自动删除。重做迁移前先备份存档。
 
 ## 门体与显示
+
+以下描述以 Fabric 实现为基准；Forge 已接入 KR 的共有移植实现，尚未完全对齐的交互与渲染见 DEVELOPMENT.md，不能将构建通过描述为实机验收。
 
 - 默认全高、兰州、Tokyu 门保持三格结构，默认半高门保持两格结构。普通默认全高门与普通玻璃沿用 YMTR `mtr:psd_top`；其他内部盖板维持原 ID、外观和放置高度。
 - 门每 4 游戏刻检查成对门及附近红石供能；任一扇受电同步开双扇，锁定门不被红石打开。红石优先于列车关门命令。不向 YMTR 原生门注入该逻辑。

@@ -9,9 +9,9 @@
 ![广州门与地面导向](assets/readme/guangzhou-2017-ground-guide.jpg)
 
 ### 安装：
-适用于 Fabric 1.20.1，需安装 Fabric API、Extshape 和 YMTR 1.20.1-3.6.7.1。Hibari 不单独要求 Architectury API，但当前 YMTR 仍需它。
+适用于 Minecraft 1.20.1、Java 17。Fabric 版需安装 Fabric API、Extshape 和对应 YMTR；Forge 版需 Forge 47 和对应 YMTR，无需另装 Extshape。YMTR 基准为 1.20.1-3.6.7.1。Hibari 不单独要求 Architectury API，但当前 YMTR 仍需它。Hibari 与 KR-Mod 不能同时安装。
 
-源码按 `common/`、`fabric/` 和 `resources/` 整理；在根目录运行 `gradlew.bat build` 可构建 Fabric 版。
+源码按 `common/`、`fabric/`、`forge/` 和 `resources/` 整理；根目录运行 `gradlew.bat build` 构建两端，`runFabricClient`／`runForgeClient` 分别启动开发客户端。Forge 运行时行为仍需逐项验收，当前两端功能差异见 [开发说明](DEVELOPMENT.md)。
 
 ### 许可：
 有权授权的自有内容采用 [LGPL-3.0-or-later](LICENSE)；第三方素材及其他贡献遵循各自原许可，见[第三方声明](THIRD_PARTY_NOTICES.md)。

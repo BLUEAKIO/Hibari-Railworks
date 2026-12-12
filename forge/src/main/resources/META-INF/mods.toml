@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="LGPL-3.0-or-later"
+
+[[mods]]
+modId="hibarirail"
+version="${mod_version}"
+displayName="Hibari Railworks 云雀铁道制作所"
+displayURL="https://github.com/BLUEAKIO/Hibari-Railworks"
+authors="MisakaAkio, IF-chan, yiranxiaoxiong"
+description='''Railway facilities and platform doors for Minecraft 1.20.1.'''
+
+[[dependencies.hibarirail]]
+modId="mtr"
+mandatory=true
+versionRange="[1.20.1-3.6.7.1,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.hibarirail]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.hibarirail]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"

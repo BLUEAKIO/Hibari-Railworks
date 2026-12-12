@@ -1,11 +1,9 @@
 package dev.hibari.station;
 
-import mtr.data.Route;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -28,10 +26,8 @@ public final class StationCodes extends SavedData {
 		return stationNumbers.getOrDefault(stationId, Map.of()).getOrDefault(color, "");
 	}
 
-	public void rememberRoutes(Collection<Route> routes) {
-		for (final Route route : routes) {
-			if (routeColors.putIfAbsent(route.id, route.color) == null) setDirty();
-		}
+	public void rememberRouteColorIfAbsent(long routeId, int color) {
+		if (routeColors.putIfAbsent(routeId, color) == null) setDirty();
 	}
 
 	public Integer previousRouteColor(long routeId) {

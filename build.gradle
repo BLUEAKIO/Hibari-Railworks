@@ -2,13 +2,20 @@ plugins {
 	id 'base'
 }
 
-tasks.named('clean') { dependsOn ':fabric:clean' }
-tasks.named('assemble') { dependsOn ':fabric:assemble' }
-tasks.named('check') { dependsOn ':fabric:check' }
-tasks.named('build') { dependsOn ':fabric:build' }
+// Keep the standard lifecycle tasks useful from the repository root.
+tasks.named('clean') { dependsOn ':fabric:clean', ':forge:clean' }
+tasks.named('assemble') { dependsOn ':fabric:assemble', ':forge:assemble' }
+tasks.named('check') { dependsOn ':fabric:check', ':forge:check' }
+tasks.named('build') { dependsOn ':fabric:build', ':forge:build' }
 
 tasks.register('runFabricClient') {
 	group = 'minecraft'
 	description = 'Start the Fabric development client from the root run directory'
 	dependsOn ':fabric:runClient'
+}
+
+tasks.register('runForgeClient') {
+	group = 'minecraft'
+	description = 'Start the Forge development client from forge/run'
+	dependsOn ':forge:runClient'
 }

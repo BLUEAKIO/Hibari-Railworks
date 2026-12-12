@@ -152,7 +152,7 @@ public final class StationCodeNetworking {
 		final ServerLevel level = player.serverLevel();
 		final StationCodes codes = StationCodes.get(level);
 		final RailwayData railway = RailwayData.getInstance(level);
-		if (railway != null) codes.rememberRoutes(railway.routes);
+		if (railway != null) railway.routes.forEach(route -> codes.rememberRouteColorIfAbsent(route.id, route.color));
 		sendSnapshot(player, codes.displaySnapshot());
 	}
 

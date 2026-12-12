@@ -1,0 +1,131 @@
+package dev.hibari.client.render;
+
+import dev.hibari.door.HibariRailworksFacilities;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
+
+/** Forge client registration for KR door geometry and its local ground guides. */
+@Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class ForgeDoorClient {
+	private ForgeDoorClient() { }
+
+	@SubscribeEvent
+	public static void additionalModels(ModelEvent.RegisterAdditional event) {
+		event.register(HoshinoPsdDoorRenderer.GUANGZHOU_LEFT_MODEL);
+		event.register(HoshinoPsdDoorRenderer.GUANGZHOU_RIGHT_MODEL);
+		event.register(LanzhouPsdDoorRenderer.LEFT_LOWER);
+		event.register(LanzhouPsdDoorRenderer.LEFT_UPPER);
+		event.register(LanzhouPsdDoorRenderer.RIGHT_LOWER);
+		event.register(LanzhouPsdDoorRenderer.RIGHT_UPPER);
+	}
+
+	@SubscribeEvent
+	public static void setup(FMLClientSetupEvent event) {
+		event.enqueueWork(() -> {
+			cutout(HibariRailworksFacilities.PSD_DOOR_BLOCK,
+					HibariRailworksFacilities.PSD_GLASS_BLOCK, HibariRailworksFacilities.PSD_GLASS_END_BLOCK,
+					HibariRailworksFacilities.PSD_GLASS_END_TOP_BLOCK,
+					HibariRailworksFacilities.PSD_GLASS_COLOR_STRIP_BLOCK,
+					HibariRailworksFacilities.PSD_GLASS_COLOR_STRIP_TOP_BLOCK,
+					HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK,
+					HibariRailworksFacilities.LANZHOU_PSD_TOP_BLOCK,
+					HibariRailworksFacilities.LANZHOU_PSD_END_TOP_BLOCK,
+					HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK,
+					HibariRailworksFacilities.TOKYU_PSD_GLASS_BLOCK,
+					HibariRailworksFacilities.TOKYU_PSD_GLASS_END_BLOCK,
+					HibariRailworksFacilities.TOKYU_PSD_GLASS_COLOR_STRIP_BLOCK,
+					HibariRailworksFacilities.TOKYU_PSD_TOP_BLOCK,
+					HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK,
+					HibariRailworksFacilities.GUANGZHOU_PSD_TOP_BLOCK,
+					HibariRailworksFacilities.APG_DOOR_BLOCK,
+					HibariRailworksFacilities.APG_GLASS_BLOCK,
+					HibariRailworksFacilities.APG_GLASS_END_BLOCK);
+			translucent(HibariRailworksFacilities.LANZHOU_PSD_GLASS_BLOCK,
+					HibariRailworksFacilities.LANZHOU_PSD_GLASS_END_BLOCK,
+					HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_BLOCK,
+					HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_END_BLOCK,
+					HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK);
+
+		});
+	}
+
+	@SubscribeEvent
+	public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+			render(event, HibariRailworksFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE,
+					context -> new GuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
+			render(event, HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
+					context -> new LanzhouPsdDoorRenderer());
+			render(event, HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK_ENTITY_TYPE,
+					context -> new GuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
+			render(event, HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
+					context -> new HoshinoPsdDoorRenderer<>(true));
+			render(event, HibariRailworksFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE,
+					context -> new GuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 2));
+			render(event, HibariRailworksFacilities.MAIN_APG_GLASS_BLOCK_ENTITY_TYPE,
+					context -> new MainApgGlassRenderer(context.getBlockEntityRenderDispatcher()));
+			render(event, HibariRailworksFacilities.MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE,
+					context -> new PsdGlassColorStripTopRenderer(context.getBlockEntityRenderDispatcher()));
+			render(event, HibariRailworksFacilities.MAIN_PSD_GLASS_END_TOP_BLOCK_ENTITY_TYPE,
+					context -> new PsdGlassEndTopRenderer(context.getBlockEntityRenderDispatcher()));
+			render(event, HibariRailworksFacilities.LANZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
+					context -> new LanzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
+			render(event, HibariRailworksFacilities.LANZHOU_PSD_END_TOP_BLOCK_ENTITY_TYPE,
+					context -> new LanzhouPsdEndTopRenderer(context.getBlockEntityRenderDispatcher()));
+			render(event, HibariRailworksFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
+					context -> new TokyuPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
+			render(event, HibariRailworksFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
+					context -> new GuangzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
+	}
+
+	@SubscribeEvent
+	public static void reload(RegisterClientReloadListenersEvent event) {
+		event.registerReloadListener(new SimplePreparableReloadListener<Void>() {
+			@Override
+			protected Void prepare(ResourceManager manager, ProfilerFiller profiler) { return null; }
+			@Override
+			protected void apply(Void unused, ResourceManager manager, ProfilerFiller profiler) {
+				LanzhouPsdSignTextureCache.invalidate();
+				LanzhouPsdRouteTextureCache.invalidate();
+				TokyuPsdTextureCache.invalidate();
+				GuangzhouPsdTextureCache.invalidate();
+				PsdRouteVisibility.invalidate();
+			}
+		});
+	}
+
+	private static void cutout(Block... blocks) {
+		for (Block block : blocks) layer(block, RenderType.cutout());
+	}
+
+	private static void translucent(Block... blocks) {
+		for (Block block : blocks) layer(block, RenderType.translucent());
+	}
+
+	private static void layer(Block block, RenderType layer) {
+		ItemBlockRenderTypes.setRenderLayer(block, layer);
+		for (Block alias : HibariRailworksFacilities.aliasBlocks(block)) {
+			ItemBlockRenderTypes.setRenderLayer(alias, layer);
+		}
+	}
+
+	private static <T extends BlockEntity> void render(EntityRenderersEvent.RegisterRenderers event, BlockEntityType<T> type, BlockEntityRendererProvider<T> provider) {
+		event.registerBlockEntityRenderer(type, provider);
+		for (BlockEntityType<T> alias : HibariRailworksFacilities.aliasTypes(type)) {
+			event.registerBlockEntityRenderer(alias, provider);
+		}
+	}
+}

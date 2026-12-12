@@ -1,4 +1,4 @@
-// Shared project conventions; loader-specific dependencies remain in fabric/build.gradle.
+// Shared project conventions; loader-specific dependencies remain in their respective build.gradle files.
 if (JavaVersion.current() != JavaVersion.VERSION_17) {
 	throw new GradleException("Hibari Railworks requires JDK 17 for Gradle; current Java: " + System.getProperty('java.version'))
 }
