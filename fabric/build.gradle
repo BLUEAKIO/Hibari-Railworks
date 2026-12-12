@@ -1,0 +1,132 @@
+plugins {
+	id 'fabric-loom' version "${loom_version}"
+}
+
+apply from: '../gradle/hibari-common.gradle'
+base.archivesName = "Hibari-Railworks-Fabric-${project.minecraft_version}"
+
+repositories {
+	mavenCentral()
+	maven {
+		name = "Architectury"
+		url = "https://maven.architectury.dev/"
+	}
+
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Modrinth"
+				url = "https://api.modrinth.com/maven"
+			}
+		}
+		filter {
+			includeGroup "maven.modrinth"
+		}
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+	runs {
+		client { runDir = '../run' }
+		server { runDir = '../run' }
+	}
+
+	mods {
+		"hibari-railworks" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
+	// External LGPL dependency: never include Extshape classes or model geometry in the KR jar.
+	modImplementation "maven.modrinth:tb7kCxSW:${project.extshape_version}"
+	def ymtrJarName = "MTR-fabric-${project.ymtr_version}.jar"
+	def ymtrJar = rootProject.file("run/mods/${ymtrJarName}")
+	if (!ymtrJar.isFile()) {
+		throw new GradleException("Missing YMTR ${ymtrJarName} in run/mods")
+	}
+	modCompileOnly files(ymtrJar)
+	// Sodium 0.5.x compiles chunks through its own BlockRenderContext. This
+	// compile-only dependency is never bundled; the optional mixin config is
+	// disabled when Sodium is absent.
+	modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
+	compileOnly "io.github.llamalad7:mixinextras-fabric:${project.mixinextras_version}"
+	// Keep both APIs on the compile classpath without bundling either mod.
+	def yjcmJar = rootProject.file("run/mods/${project.yjcm_jar}")
+	def anteJar = rootProject.file("run/mods/${project.ante_jar}")
+	if (yjcmJar.isFile()) modCompileOnly files(yjcmJar)
+	// ANTE remains an external runtime dependency; keep its compile-only classpath.
+	if (anteJar.isFile()) compileOnly files(anteJar)
+
+}
+
+tasks.register("krRegressionTest", JavaExec) {
+	group = "verification"
+	description = "Run Hibari door and station-code regressions without external test dependencies"
+	dependsOn tasks.named("testClasses")
+	classpath = sourceSets.test.runtimeClasspath
+	classpath += sourceSets.main.compileClasspath
+	mainClass = "dev.hibari.door.number.RegressionTests"
+	workingDir = layout.buildDirectory.dir("kr-regression-test").get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+
+tasks.named("check") {
+	dependsOn tasks.named("krRegressionTest")
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.named("remapJar") {
+	// This is the distributable Fabric mod jar uploaded by the release workflow.
+	archiveBaseName = "Hibari-Railworks-Fabric-${project.minecraft_version}"
+}
+
+// Replace KR's generated geometry with references to the installed Extshape model
+// templates. Source assets remain available for comparison during the migration.
+tasks.named("processResources") {
+	doLast {
+		def assets = new File(destinationDir, "assets/hibarirail")
+		def models = new File(assets, "models/block")
+		if (models.isDirectory()) {
+			models.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+				def name = file.name
+				def shape = null
+				if (name.endsWith("_vertical_quarter_piece.json")) shape = "vertical_quarter_piece"
+				else if (name.endsWith("_vertical_stairs.json")) shape = "vertical_stairs"
+				else if (name.endsWith("_vertical_slab.json")) shape = "vertical_slab"
+				else if (name.endsWith("_quarter_piece_top.json")) shape = "quarter_piece_top"
+				else if (name.endsWith("_quarter_piece.json")) shape = "quarter_piece"
+				if (shape != null) {
+					def original = new groovy.json.JsonSlurper().parse(file)
+					def texture = original.textures?.values()?.find { it instanceof String && !it.startsWith("#") }
+					if (texture == null) throw new GradleException("Missing KR texture in ${file}")
+					def model = [
+						parent: "extshape:block/${shape}",
+						textures: [side: texture, top: texture, bottom: texture, particle: texture]
+					]
+					file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model)) + "\n"
+				}
+			}
+		}
+	}
+}

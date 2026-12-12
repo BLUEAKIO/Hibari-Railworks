@@ -1,0 +1,253 @@
+package dev.hibari.client.render;
+
+import dev.hibari.client.network.StationCodeClient;
+import dev.hibari.door.PsdDoorBlock;
+import dev.hibari.door.PsdDoorBlockEntity;
+import dev.hibari.door.PsdGlassBlock;
+import dev.hibari.door.PsdGlassColorStripBlock;
+import dev.hibari.door.PsdGlassEndBlock;
+
+import dev.hibari.door.TokyuPsdDoorBlock;
+import dev.hibari.door.TokyuPsdDoorBlockEntity;
+import dev.hibari.door.TokyuPsdGlassBlock;
+import dev.hibari.door.TokyuPsdGlassColorStripBlock;
+import dev.hibari.door.TokyuPsdGlassEndBlock;
+import dev.hibari.door.TokyuPsdTopBlock;
+import dev.hibari.door.TokyuPsdTopBlockEntity;
+import dev.hibari.client.render.TokyuPsdTextureCache.Kind;
+import dev.hibari.client.render.TokyuPsdTextureCache.SignSpec;
+import dev.hibari.client.render.TokyuPsdTextureCache.Stop;
+import dev.hibari.client.render.TokyuPsdTextureCache.TextPair;
+import com.mojang.blaze3d.vertex.PoseStack;
+import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.BlockPSDTop;
+import mtr.block.IBlock;
+import mtr.client.ClientData;
+import mtr.client.IDrawing;
+import mtr.data.IGui;
+import mtr.data.Platform;
+import mtr.data.Route;
+import mtr.data.Station;
+import mtr.mappings.BlockEntityRendererMapper;
+import mtr.mappings.UtilitiesClient;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/** Automatically alternates route glass / door / direction glass / door across one Tokyu run. */
+public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPsdTopBlockEntity> {
+	private static final int DEFAULT_BLUE = 0xFF1B92CD;
+	private static final float SIGN_Z = 2F / 16 - IGui.SMALL_OFFSET;
+	private static final int MAX_SCAN = 128;
+	private static final Map<Level, Map<BlockPos, CachedRun>> RUNS = new WeakHashMap<>();
+	private record CachedRun(Direction facing, long checkedAt, int glassLeft, int glassRight, int doorGroupsToLeft) { }
+
+	public TokyuPsdTopRenderer(BlockEntityRenderDispatcher dispatcher) {
+		super(dispatcher);
+	}
+
+	@Override
+	public void render(TokyuPsdTopBlockEntity entity, float tickDelta, PoseStack matrices,
+			MultiBufferSource buffers, int light, int overlay) {
+		final Level level = entity.getLevel();
+		if (level == null) return;
+		final BlockPos pos = entity.getBlockPos();
+		final BlockState top = entity.getBlockState();
+		final BlockState below = level.getBlockState(pos.below());
+		final Block block = below.getBlock();
+		final boolean door = block instanceof TokyuPsdDoorBlock;
+		final boolean glass = block instanceof TokyuPsdGlassBlock;
+		final boolean end = block instanceof TokyuPsdGlassEndBlock;
+		final boolean colorStripOnly = block instanceof TokyuPsdGlassColorStripBlock;
+		if (!door && !glass && !end && !colorStripOnly) return;
+		if (door && below.getValue(BlockPSDAPGDoorBase.SIDE) != IBlock.EnumSide.LEFT) return;
+		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
+		if (!PsdRouteVisibility.hasRoute(platformId)) return;
+
+		final Direction facing = top.getValue(BlockPSDTop.FACING);
+		final Direction left = facing.getCounterClockWise();
+		final CachedRun run = glass ? run(level, pos, facing, left) : null;
+		final int glassLeft = run == null ? 0 : run.glassLeft();
+		final int glassRight = run == null ? 0 : run.glassRight();
+		final int segmentStart = glassLeft / 8 * 8;
+		final int glassPanels = glassLeft + glassRight + 1;
+		final int panels = door ? 2 : glass ? Math.min(8, glassPanels - segmentStart) : 1;
+		final int doorGroupsToLeft = run == null ? 0 : run.doorGroupsToLeft();
+		final Kind kind = door ? Kind.DOOR : end || colorStripOnly ? Kind.END : doorGroupsToLeft % 2 == 0 ? Kind.ROUTE : Kind.DIRECTION;
+		final Route route = routeForPlatform(platformId);
+		final int routeIndex = route == null ? -1 : route.getPlatformIdIndex(platformId);
+		final int color = route == null ? DEFAULT_BLUE : 0xFF000000 | route.color;
+		final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
+		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+		final String code = station == null || route == null ? "" : StationCodeClient.stationNumber(station.id, route.color);
+		final String stationCode = stationSuffix(code);
+		final String lineCode = route == null ? "" : lineCode(route);
+		final String previousCode = numberAt(route, routeIndex - 1);
+		final String nextCode = numberAt(route, routeIndex + 1);
+		final boolean leftward = (top.getValue(BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
+		final int open = door && level.getBlockEntity(pos.below()) instanceof TokyuPsdDoorBlockEntity leaf
+				? leaf.getDoorOpenValue() : 0;
+		final boolean lampOn = open >= BlockPSDAPGDoorBase.MAX_OPEN_VALUE ||
+				open > 0 && (System.currentTimeMillis() / 500) % 2 == 0;
+		final SignSpec spec = new SignSpec(kind, panels, kind == Kind.ROUTE ? glassPanels : 0,
+				kind == Kind.ROUTE ? segmentStart : 0, color, lineCode, stationCode,
+				previousCode, nextCode, platform == null ? "" : platform.name,
+				splitName(route == null ? "" : route.name.split("\\|\\|", 2)[0]),
+				splitName(route == null ? "" : ClientData.DATA_CACHE.getFormattedRouteDestination(route, routeIndex, "")),
+				stationAt(route, routeIndex - 1), stationAt(route, routeIndex), stationAt(route, routeIndex + 1),
+				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward, lampOn);
+		final ResourceLocation texture = TokyuPsdTextureCache.get(spec);
+
+		matrices.pushPose();
+		matrices.translate(0.5, 1, 0.5);
+		UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());
+		UtilitiesClient.rotateZDegrees(matrices, 180);
+		matrices.translate(-0.5, 0, 0);
+		final float width = door ? 2 : 1;
+		final float u0 = glass ? (float) (glassLeft - segmentStart) / panels : 0;
+		final float u1 = glass ? (float) (glassLeft - segmentStart + 1) / panels : 1;
+		IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
+				0, 0, SIGN_Z, width, 1, SIGN_Z, u0, 0, u1, 1,
+				Direction.NORTH, 0xFFFFFFFF, light);
+		if (end && top.getValue(BlockPSDTop.AIR_LEFT) != top.getValue(BlockPSDTop.AIR_RIGHT)) {
+			final boolean exposedLeft = top.getValue(BlockPSDTop.AIR_LEFT);
+			final var vertices = buffers.getBuffer(RenderType.entityCutout(texture));
+			final float outerZ = -0.5F - IGui.SMALL_OFFSET;
+			final float sideX = (exposedLeft ? 6F : 10F) / 16 + (exposedLeft ? IGui.SMALL_OFFSET : -IGui.SMALL_OFFSET);
+			IDrawing.drawTexture(matrices, vertices,
+					exposedLeft ? 0 : sideX, 0, outerZ,
+					exposedLeft ? sideX : 1, 1, outerZ,
+					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, light);
+			IDrawing.drawTexture(matrices, vertices,
+					sideX, 0, exposedLeft ? outerZ : SIGN_Z,
+					sideX, 1, exposedLeft ? SIGN_Z : outerZ,
+					0, 0, 1, 1,
+					exposedLeft ? Direction.EAST : Direction.WEST, 0xFFFFFFFF, light);
+		}
+		matrices.popPose();
+	}
+
+	private static boolean isGlass(Level level, BlockPos pos, Direction facing) {
+		final BlockState state = level.getBlockState(pos);
+		return state.getBlock() instanceof TokyuPsdTopBlock && state.getValue(BlockPSDTop.FACING) == facing
+				&& level.getBlockState(pos.below()).getBlock() instanceof TokyuPsdGlassBlock;
+	}
+
+	private static CachedRun run(Level level, BlockPos pos, Direction facing, Direction left) {
+		final Map<BlockPos, CachedRun> world = RUNS.computeIfAbsent(level, ignored -> new HashMap<>());
+		final long now = level.getGameTime();
+		final CachedRun cached = world.get(pos);
+		if (cached != null && cached.facing() == facing && now >= cached.checkedAt()
+				&& now - cached.checkedAt() < 10) return cached;
+		int glassLeft = 0;
+		int glassRight = 0;
+		while (glassLeft < MAX_SCAN && isGlass(level, pos.relative(left, glassLeft + 1), facing)) glassLeft++;
+		while (glassRight < MAX_SCAN && isGlass(level, pos.relative(left.getOpposite(), glassRight + 1), facing)) glassRight++;
+		final CachedRun result = new CachedRun(facing, now, glassLeft, glassRight,
+				doorGroupsToLeft(level, pos.relative(left, glassLeft), left, facing));
+		if (world.size() >= 4096) world.clear();
+		world.put(pos.immutable(), result);
+		return result;
+	}
+
+	/** Count complete door groups, not individual leaves; stop at a break in the Tokyu run. */
+	private static int doorGroupsToLeft(Level level, BlockPos glassStart, Direction left, Direction facing) {
+		int groups = 0;
+		boolean previousDoor = false;
+		for (int distance = 1; distance <= MAX_SCAN; distance++) {
+			final BlockPos cursor = glassStart.relative(left, distance);
+			final BlockState top = level.getBlockState(cursor);
+			if (!(top.getBlock() instanceof TokyuPsdTopBlock) || top.getValue(BlockPSDTop.FACING) != facing) break;
+			final Block below = level.getBlockState(cursor.below()).getBlock();
+			final boolean isDoor = below instanceof TokyuPsdDoorBlock;
+			if (!isDoor && !(below instanceof TokyuPsdGlassBlock)
+					&& !(below instanceof TokyuPsdGlassColorStripBlock)
+					&& !(below instanceof TokyuPsdGlassEndBlock)) break;
+			if (isDoor && !previousDoor) groups++;
+			previousDoor = isDoor;
+		}
+		return groups;
+	}
+
+	private static Route routeForPlatform(long platformId) {
+		return ClientData.ROUTES.stream()
+				.filter(candidate -> !candidate.isHidden && candidate.platformIds.size() > 1 && candidate.containsPlatformId(platformId))
+				.min(Comparator.<Route, Boolean>comparing(candidate ->
+						candidate.getPlatformIdIndex(platformId) == candidate.platformIds.size() - 1)
+						.thenComparingLong(candidate -> candidate.id)).orElse(null);
+	}
+
+	private static String lineCode(Route route) {
+		return StationCodeClient.lineCode(route.color);
+	}
+
+	private static String stationSuffix(String code) {
+		return code.contains("-") ? code.substring(code.lastIndexOf('-') + 1) : code;
+	}
+
+	private static TextPair stationAt(Route route, int index) {
+		if (route == null || index < 0 || index >= route.platformIds.size()) return TextPair.EMPTY;
+		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index).platformId);
+		return station == null ? TextPair.EMPTY : splitName(station.name);
+	}
+
+	private static String numberAt(Route route, int index) {
+		if (route == null || index < 0 || index >= route.platformIds.size()) return "";
+		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index).platformId);
+		return station == null ? "" : stationSuffix(StationCodeClient.stationNumber(station.id, route.color));
+	}
+
+	private static List<Stop> stops(Route route, int currentIndex) {
+		if (route == null || currentIndex < 0) return List.of();
+		final List<Stop> stations = new ArrayList<>();
+		long previousStationId = -1;
+		int currentStationIndex = -1;
+		for (int i = 0; i < route.platformIds.size(); i++) {
+			final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(i).platformId);
+			if (station == null) continue;
+			if (station.id != previousStationId) {
+				stations.add(new Stop(splitName(station.name),
+						stationSuffix(StationCodeClient.stationNumber(station.id, route.color)), false));
+				previousStationId = station.id;
+			}
+			if (i == currentIndex) currentStationIndex = stations.size() - 1;
+		}
+		if (currentStationIndex < 0) return List.of();
+		final List<Stop> result = new ArrayList<>(stations.size());
+		for (int index = 0; index < stations.size(); index++) {
+			final Stop stop = stations.get(index);
+			result.add(new Stop(stop.name(), stop.code(), index == currentStationIndex));
+		}
+		return List.copyOf(result);
+	}
+
+	private static TextPair splitName(String name) {
+		if (name == null || name.isBlank()) return TextPair.EMPTY;
+		String cjk = "";
+		String latin = "";
+		for (final String part : name.split("\\|")) {
+			if (IGui.isCjk(part)) {
+				if (cjk.isBlank()) cjk = part.trim();
+			} else if (latin.isBlank()) latin = part.trim();
+		}
+		return new TextPair(cjk, latin);
+	}
+
+	@Override
+	public boolean shouldRenderOffScreen(TokyuPsdTopBlockEntity entity) {
+		return true;
+	}
+}

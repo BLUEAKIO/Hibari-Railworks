@@ -53,6 +53,7 @@ jobs:
       - name: Upload Release Artifacts
         uses: softprops/action-gh-release@v2
         with:
-          files: build/libs/Hibari-Railworks-1.20.1-${{ steps.version.outputs.mod_version }}.jar
+          fail_on_unmatched_files: true
+          files: fabric/build/libs/Hibari-Railworks-Fabric-1.20.1-${{ steps.version.outputs.mod_version }}.jar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

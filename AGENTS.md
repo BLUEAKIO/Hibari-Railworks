@@ -6,7 +6,7 @@
 
 - Hibari 与 KR-Mod 不能同时安装：两者共享 hibarirail 注册 ID，模组元数据已声明互斥。
 
-- 目标为 Fabric 1.20.1、Java 17。修改依赖时同步核对 `gradle.properties`、`build.gradle` 和 `fabric.mod.json`。
+- 目标为 Fabric 1.20.1、Java 17。顶层按 `common`（共用 Java）、`fabric`（Fabric Java、客户端、测试和平台配置）、`resources`（共用 assets、data）分工；不要重新建立根目录 `src`。根目录 `build` 构建 Fabric 发行包，`runFabricClient` 启动开发客户端。修改依赖时同步核对 `gradle.properties`、`fabric/build.gradle` 和 `fabric/src/main/resources/fabric.mod.json`。
 - YMTR API 基准为 1.20.1-3.6.7.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 6cebeed9](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/6cebeed91b42ee9f486b5d42005ad01ecdc80c07)，再核对 `run/mods/MTR-fabric-1.20.1-3.6.7.1.jar`。该 JAR 供构建使用，不内嵌进发行包。
 - Fabric API、Architectury API、Extshape 和 YMTR 是运行时前置；YJCM 与 ANTE 为可选兼容模组。扩展形状的行为和模型父级由 Extshape 在运行时提供。
 

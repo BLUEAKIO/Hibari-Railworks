@@ -1,0 +1,33 @@
+// Shared project conventions; loader-specific dependencies remain in fabric/build.gradle.
+if (JavaVersion.current() != JavaVersion.VERSION_17) {
+	throw new GradleException("Hibari Railworks requires JDK 17 for Gradle; current Java: " + System.getProperty('java.version'))
+}
+
+group = project.maven_group
+version = project.mod_version
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(17)
+	withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 17
+}
+
+sourceSets.main.java.srcDir(rootProject.file('common/src/main/java'))
+sourceSets.main.resources.srcDir(rootProject.file('resources'))
+
+def addNotices = { Jar task ->
+	task.from(rootProject.file('LICENSE')) {
+		rename { 'LICENSE_hibari-railworks' }
+	}
+	task.from(rootProject.file('THIRD_PARTY_NOTICES.md'))
+	task.from(rootProject.file('LICENSES/third-party')) {
+		into 'META-INF/licenses/hibari-railworks'
+	}
+}
+
+tasks.named('jar', Jar) { addNotices(delegate) }
+tasks.named('sourcesJar', Jar) { addNotices(delegate) }

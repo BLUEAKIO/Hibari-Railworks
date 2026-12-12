@@ -11,5 +11,7 @@
 ### 安装：
 适用于 Fabric 1.20.1，需安装 Fabric API、Architectury API、Extshape 和 YMTR 1.20.1-3.6.7.1。
 
+源码按 `common/`、`fabric/` 和 `resources/` 整理；在根目录运行 `gradlew.bat build` 可构建 Fabric 版。
+
 ### 许可：
 有权授权的自有内容采用 [LGPL-3.0-or-later](LICENSE)；第三方素材及其他贡献遵循各自原许可，见[第三方声明](THIRD_PARTY_NOTICES.md)。

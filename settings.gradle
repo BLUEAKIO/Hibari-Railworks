@@ -11,3 +11,4 @@ pluginManagement {
 
 // Project name; the in-game mod ID is hibarirail.
 rootProject.name = 'hibari-railworks'
+include 'fabric'
