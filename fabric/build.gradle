@@ -49,6 +49,7 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
 	modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
 	// External LGPL dependency: never include Extshape classes or model geometry in the KR jar.
 	modImplementation "maven.modrinth:tb7kCxSW:${project.extshape_version}"

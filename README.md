@@ -9,7 +9,7 @@
 ![广州门与地面导向](assets/readme/guangzhou-2017-ground-guide.jpg)
 
 ### 安装：
-适用于 Fabric 1.20.1，需安装 Fabric API、Architectury API、Extshape 和 YMTR 1.20.1-3.6.7.1。
+适用于 Fabric 1.20.1，需安装 Fabric API、Extshape 和 YMTR 1.20.1-3.6.7.1。Hibari 不单独要求 Architectury API，但当前 YMTR 仍需它。
 
 源码按 `common/`、`fabric/` 和 `resources/` 整理；在根目录运行 `gradlew.bat build` 可构建 Fabric 版。
 
