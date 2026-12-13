@@ -25,7 +25,7 @@ import java.util.Set;
 public final class DoorNumberClient {
 	private static final Map<Long, String> NUMBERS = new HashMap<>();
 	private static final Set<Long> PENDING = new HashSet<>();
-	private static final Set<Long> REQUESTED = new HashSet<>();
+	private static final Map<Long, Integer> REQUESTED = new HashMap<>();
 	private static ClientLevel world;
 	private static int ticks;
 
@@ -39,6 +39,7 @@ public final class DoorNumberClient {
 				clear();
 				world = client.level;
 			}
+			REQUESTED.entrySet().removeIf(entry -> ticks - entry.getValue() >= 40);
 			if (++ticks % 5 != 0 || PENDING.isEmpty() || !ClientPlayNetworking.canSend(DoorNumberNetworking.QUERY)) return;
 			final List<Long> batch = PENDING.stream().limit(128).toList();
 			final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
@@ -46,7 +47,7 @@ public final class DoorNumberClient {
 			for (final long pos : batch) {
 				packet.writeBlockPos(BlockPos.of(pos));
 				PENDING.remove(pos);
-				REQUESTED.add(pos);
+				REQUESTED.put(pos, ticks);
 			}
 			ClientPlayNetworking.send(DoorNumberNetworking.QUERY, packet);
 		});
@@ -94,7 +95,7 @@ public final class DoorNumberClient {
 			world = level;
 		}
 		final long pos = anchor.asLong();
-		if (!NUMBERS.containsKey(pos) && !REQUESTED.contains(pos)) PENDING.add(pos);
+		if (!NUMBERS.containsKey(pos) && !REQUESTED.containsKey(pos)) PENDING.add(pos);
 		return NUMBERS.getOrDefault(pos, "");
 	}
 

@@ -23,6 +23,9 @@ jobs:
         with:
           java-version: '17'
           distribution: 'microsoft'
+      - name: test release version validation
+        run: python3 -m unittest discover -s scripts -p test_release_version.py
+
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build

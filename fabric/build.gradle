@@ -135,3 +135,25 @@ tasks.named("processResources") {
 		}
 	}
 }
+
+// Client interaction fixtures are compiled for verification and only loaded by an explicit test run.
+sourceSets.test.compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+tasks.named('compileTestJava') { dependsOn tasks.named('clientClasses') }
+if (project.hasProperty('krRuntimeChecks')) {
+	loom {
+		mods { kr_runtime_checks { sourceSet sourceSets.test } }
+		runs { client { vmArg '-Dkr.runtimeChecks=true' } }
+	}
+	tasks.named('runClient') {
+		classpath += sourceSets.test.output
+		dependsOn tasks.named('testClasses')
+		doFirst { ext.runtimeChecksStartedAt = System.currentTimeMillis() }
+		doLast {
+			def report = project.file('build/runtime-checks/report.json')
+			if (!report.isFile() || report.lastModified() < runtimeChecksStartedAt
+					|| !new groovy.json.JsonSlurper().parse(report).success) {
+				throw new GradleException("Fabric runtime checks failed; see " + report)
+			}
+		}
+	}
+}

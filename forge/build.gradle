@@ -11,6 +11,10 @@ minecraft {
 	runs {
 		client {
 			workingDirectory project.file('run')
+			if (project.hasProperty('krRuntimeChecks')) {
+				property 'kr.runtimeChecks', 'true'
+				mods { kr_runtime_checks { source sourceSets.test } }
+			}
 			// Forge userdev runs Mojang names; installed mods' mixins ship SRG refmaps.
 			property 'mixin.env.remapRefMap', 'true'
 			property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
@@ -19,6 +23,22 @@ minecraft {
 			}
 			mods {
 				hibarirail { source sourceSets.main }
+			}
+		}
+	}
+}
+
+// Integration checks compile against the same Minecraft/YMTR API, but never enter release jars.
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+if (project.hasProperty('krRuntimeChecks')) {
+	tasks.matching { it.name == 'runClient' }.configureEach {
+		dependsOn tasks.named('testClasses')
+		doFirst { ext.runtimeChecksStartedAt = System.currentTimeMillis() }
+		doLast {
+			def report = project.file('build/runtime-checks/report.json')
+			if (!report.isFile() || report.lastModified() < runtimeChecksStartedAt
+					|| !new groovy.json.JsonSlurper().parse(report).success) {
+				throw new GradleException("Forge runtime checks failed; see " + report)
 			}
 		}
 	}

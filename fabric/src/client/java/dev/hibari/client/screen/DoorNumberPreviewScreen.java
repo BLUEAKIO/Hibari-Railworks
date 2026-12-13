@@ -33,6 +33,7 @@ public final class DoorNumberPreviewScreen extends Screen {
 	private boolean reverse;
 	private boolean updatingFields;
 	private boolean saving;
+	private int saveTicks;
 	private boolean saved;
 	private Component status = Component.empty();
 
@@ -138,6 +139,7 @@ public final class DoorNumberPreviewScreen extends Screen {
 		}
 		if (DoorNumberClient.apply(firstNumber.getValue(), inside, outside)) {
 			saving = true;
+			saveTicks = 200;
 			status = Component.translatable("gui.hibarirail.door_number_saving");
 		} else status = Component.translatable("gui.hibarirail.door_number_failed");
 	}
@@ -206,6 +208,12 @@ public final class DoorNumberPreviewScreen extends Screen {
 		final Component hint = valid ? status : Component.translatable("gui.hibarirail.door_number_invalid");
 		graphics.drawCenteredString(font, hint, width / 2, height - 68, valid ? 0xAAAAAA : 0xFFAA55);
 		super.render(graphics, mouseX, mouseY, delta);
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (saving && --saveTicks <= 0) onResult(false, 0);
 	}
 
 	public void onResult(boolean success, int count) {

@@ -11,6 +11,9 @@ if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")
 
 with ZipFile(jars[0]) as jar:
+    assert not any(n.endswith('/testing/FabricRuntimeChecks.class') for n in jar.namelist()), "Test mod leaked into Fabric release"
+    assert "dev/hibari/door/number/DoorNumberService.class" in jar.namelist(), "Missing shared numbering service"
+
     metadata = json.loads(jar.read("fabric.mod.json"))
     assert metadata["id"] == "hibarirail", "Incorrect public mod ID"
     assert metadata["license"] == "LGPL-3.0-or-later", "Incorrect public license"
@@ -61,6 +64,11 @@ if len(forge_jars) != 1:
     raise SystemExit(f"Expected one distributable Forge jar, found: {forge_jars}")
 
 with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
+    forge_names = set(forge.namelist())
+    assert not any(n.endswith('/testing/ForgeRuntimeChecks.class') for n in forge_names), "Test mod leaked into Forge release"
+    for screen in ["DoorNumberPreviewScreen", "DoorOutsideAutoScreen"]:
+        assert "dev/hibari/client/screen/" + screen + ".class" in forge_names, "Missing Forge numbering screen: " + screen
+
     metadata = tomllib.loads(forge.read("META-INF/mods.toml").decode("utf-8"))
     assert metadata["mods"][0]["modId"] == "hibarirail"
     assert metadata["license"] == "LGPL-3.0-or-later"

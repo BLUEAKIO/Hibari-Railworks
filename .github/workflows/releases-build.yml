@@ -24,6 +24,9 @@ jobs:
           java-version: '17'
           distribution: 'microsoft'
 
+      - name: test release version validation
+        run: python3 -m unittest discover -s scripts -p test_release_version.py
+
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
 
@@ -32,23 +35,12 @@ jobs:
         shell: bash
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          MC_VERSION="$(grep '^minecraft_version=' gradle.properties | cut -d '=' -f 2-)"
-          TAG_PREFIX="${MC_VERSION}-"
-          if [[ "$RELEASE_TAG" != "$TAG_PREFIX"* ]]; then
-            echo "The release tag must use ${MC_VERSION}-v<mod-version>, for example ${MC_VERSION}-v1.2.3." >&2
-            exit 1
-          fi
-          MOD_VERSION="${RELEASE_TAG#"$TAG_PREFIX"}"
-          MOD_VERSION="${MOD_VERSION#v}"
-          if [[ -z "$MOD_VERSION" ]]; then
-            echo "The release tag must contain a mod version after ${TAG_PREFIX}." >&2
-            exit 1
-          fi
-          echo "mod_version=$MOD_VERSION" >> "$GITHUB_OUTPUT"
+        run: python3 scripts/release_version.py
 
       - name: build Fabric and Forge
-        run: ./gradlew build -Pmod_version="${{ steps.version.outputs.mod_version }}"
+        env:
+          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
+        run: ./gradlew build "-Pmod_version=$MOD_VERSION"
 
       - name: verify distributable jars
         run: python3 scripts/check_extshape_compat.py

@@ -169,8 +169,11 @@ public final class HibariRailworksFacilities {
 		if (stack.isEmpty()) return stack;
 		final Item replacementItem = OLD_ITEMS.get(stack.getItem());
 		if (replacementItem == null) return stack;
-		final ItemStack replacement = new ItemStack(replacementItem, stack.getCount());
-		if (stack.hasTag()) replacement.setTag(stack.getTag().copy());
+		// Forge serialization also retains capability data, not just the vanilla item tag.
+		final var saved = stack.serializeNBT();
+		saved.putString("id", BuiltInRegistries.ITEM.getKey(replacementItem).toString());
+		final ItemStack replacement = ItemStack.of(saved);
+		replacement.setCount(stack.getCount());
 		return replacement;
 	}
 

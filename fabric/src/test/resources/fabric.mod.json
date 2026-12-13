@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "kr_runtime_checks",
+  "version": "1.0.0",
+  "name": "Development runtime checks",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.hibari.testing.FabricRuntimeChecks"
+    ]
+  }
+}

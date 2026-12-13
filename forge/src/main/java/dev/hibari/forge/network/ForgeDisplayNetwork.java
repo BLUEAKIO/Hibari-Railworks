@@ -1,38 +1,82 @@
 package dev.hibari.forge.network;
 
-import dev.hibari.door.number.DoorNumbers;
+import dev.hibari.door.number.DoorNumberService;
+import dev.hibari.door.number.DoorNumberToolItem;
+import dev.hibari.door.number.DoorNumbering;
 import dev.hibari.station.StationCodes;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
-/** Sends existing world display data to Forge clients without changing its NBT format. */
+/** Forge transport for shared display data and server-authoritative door numbering. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
-	private static final String VERSION = "1";
+	// Version 2 batches queries and adds editing packets. Reject old, incompatible peers.
+	private static final String VERSION = "2";
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-			new ResourceLocation("hibarirail", "display"), () -> VERSION,
-			VERSION::equals, VERSION::equals);
+			new ResourceLocation("hibarirail", "display"), () -> VERSION, VERSION::equals, VERSION::equals);
+	private static final DoorNumberService SERVICE = new DoorNumberService("hibarirail", new DoorNumberService.Transport() {
+		@Override
+		public void preview(ServerPlayer player, List<DoorNumberService.Entry> entries, boolean guangzhou) {
+			send(player, new DoorNumberPreview(player.serverLevel().dimension().location(), entries, guangzhou));
+		}
+
+		@Override
+		public void sync(ServerPlayer player, List<BlockPos> anchors, List<String> labels) {
+			for (int start = 0; start < anchors.size(); start += DoorNumberService.MAX_SYNC_ENTRIES) {
+				int end = Math.min(start + DoorNumberService.MAX_SYNC_ENTRIES, anchors.size());
+				send(player, new DoorNumberResponse(player.serverLevel().dimension().location(),
+						List.copyOf(anchors.subList(start, end)), List.copyOf(labels.subList(start, end))));
+			}
+		}
+
+		@Override
+		public void result(ServerPlayer player, boolean success, int count) { send(player, new DoorNumberResult(success, count)); }
+	});
 
 	private ForgeDisplayNetwork() { }
 
 	public static void register() {
 		CHANNEL.registerMessage(0, StationSnapshot.class, StationSnapshot::encode,
-				StationSnapshot::decode, StationSnapshot::handle);
+				StationSnapshot::decode, StationSnapshot::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 		CHANNEL.registerMessage(1, DoorNumberQuery.class, DoorNumberQuery::encode,
-				DoorNumberQuery::decode, DoorNumberQuery::handle);
+				DoorNumberQuery::decode, DoorNumberQuery::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 		CHANNEL.registerMessage(2, DoorNumberResponse.class, DoorNumberResponse::encode,
-				DoorNumberResponse::decode, DoorNumberResponse::handle);
+				DoorNumberResponse::decode, DoorNumberResponse::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+		CHANNEL.registerMessage(3, DoorNumberPreview.class, DoorNumberPreview::encode,
+				DoorNumberPreview::decode, DoorNumberPreview::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+		CHANNEL.registerMessage(4, DoorNumberApply.class, DoorNumberApply::encode,
+				DoorNumberApply::decode, DoorNumberApply::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+		CHANNEL.registerMessage(5, DoorNumberResult.class, DoorNumberResult::encode,
+				DoorNumberResult::decode, DoorNumberResult::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+	}
+
+	@SubscribeEvent(priority = EventPriority.HIGH)
+	public static void useTool(PlayerInteractEvent.RightClickBlock event) {
+		if (!(event.getEntity().getItemInHand(event.getHand()).getItem() instanceof DoorNumberToolItem)) return;
+		if (event.getEntity() instanceof ServerPlayer player) SERVICE.select(player, event.getPos());
+		event.setCancellationResult(InteractionResult.SUCCESS);
+		event.setCanceled(true);
 	}
 
 	@SubscribeEvent
@@ -41,22 +85,39 @@ public final class ForgeDisplayNetwork {
 	}
 
 	@SubscribeEvent
+	public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) { SERVICE.forget(event.getEntity().getUUID()); }
+
+	@SubscribeEvent
+	public static void stopped(ServerStoppedEvent event) { SERVICE.clear(); }
+
+	@SubscribeEvent
 	public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+		SERVICE.forget(event.getEntity().getUUID());
 		if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
 	}
 
 	@SubscribeEvent
 	public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+		SERVICE.forget(event.getEntity().getUUID());
 		if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
 	}
 
 	private static void sendSnapshot(ServerPlayer player) {
-		CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-				new StationSnapshot(StationCodes.get(player.serverLevel()).displaySnapshot()));
+		send(player, new StationSnapshot(StationCodes.get(player.serverLevel()).displaySnapshot()));
 	}
 
-	public static void requestDoorNumber(BlockPos pos) {
-		CHANNEL.sendToServer(new DoorNumberQuery(pos));
+	private static void send(ServerPlayer player, Object packet) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet); }
+
+	public static void requestDoorNumbers(List<BlockPos> anchors) { CHANNEL.sendToServer(new DoorNumberQuery(List.copyOf(anchors))); }
+
+	public static void applyDoorNumbers(String start, List<String> inside, List<String> outside) {
+		CHANNEL.sendToServer(new DoorNumberApply(start, List.copyOf(inside), List.copyOf(outside)));
+	}
+
+	private static int readCount(FriendlyByteBuf buffer) {
+		int count = buffer.readVarInt();
+		if (count < 1 || count > DoorNumbering.MAX_GROUPS) throw new DecoderException("Invalid door-number count");
+		return count;
 	}
 
 	private record StationSnapshot(CompoundTag data) {
@@ -64,43 +125,113 @@ public final class ForgeDisplayNetwork {
 		private static StationSnapshot decode(FriendlyByteBuf buffer) { return new StationSnapshot(buffer.readNbt()); }
 		private static void handle(StationSnapshot packet, Supplier<NetworkEvent.Context> supplier) {
 			NetworkEvent.Context context = supplier.get();
-			if (context.getDirection().getReceptionSide().isClient()) {
-				context.enqueueWork(() -> ForgeClientPackets.stationSnapshot(packet.data));
-			}
+			context.enqueueWork(() -> ForgeClientPackets.stationSnapshot(packet.data));
 			context.setPacketHandled(true);
 		}
 	}
 
-	private record DoorNumberQuery(BlockPos pos) {
-		private static void encode(DoorNumberQuery packet, FriendlyByteBuf buffer) { buffer.writeBlockPos(packet.pos); }
-		private static DoorNumberQuery decode(FriendlyByteBuf buffer) { return new DoorNumberQuery(buffer.readBlockPos()); }
+	private record DoorNumberQuery(List<BlockPos> anchors) {
+		private static void encode(DoorNumberQuery packet, FriendlyByteBuf buffer) {
+			buffer.writeVarInt(packet.anchors.size());
+			packet.anchors.forEach(buffer::writeBlockPos);
+		}
+		private static DoorNumberQuery decode(FriendlyByteBuf buffer) {
+			int count = readCount(buffer);
+			List<BlockPos> anchors = new ArrayList<>(count);
+			for (int i = 0; i < count; i++) anchors.add(buffer.readBlockPos());
+			return new DoorNumberQuery(List.copyOf(anchors));
+		}
 		private static void handle(DoorNumberQuery packet, Supplier<NetworkEvent.Context> supplier) {
 			NetworkEvent.Context context = supplier.get();
 			ServerPlayer player = context.getSender();
-			if (player != null) context.enqueueWork(() -> {
-				if (!player.serverLevel().isLoaded(packet.pos) || !player.blockPosition().closerThan(packet.pos, 64)) return;
-				String label = DoorNumbers.get(player.serverLevel()).get(packet.pos);
-				CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-						new DoorNumberResponse(player.serverLevel().dimension().location(), packet.pos, label));
-			});
+			if (player != null && SERVICE.allowQuery(player.getUUID(), packet.anchors.size())) {
+				context.enqueueWork(() -> SERVICE.query(player, packet.anchors));
+			}
 			context.setPacketHandled(true);
 		}
 	}
 
-	private record DoorNumberResponse(ResourceLocation dimension, BlockPos pos, String label) {
+	private record DoorNumberResponse(ResourceLocation dimension, List<BlockPos> anchors, List<String> labels) {
 		private static void encode(DoorNumberResponse packet, FriendlyByteBuf buffer) {
 			buffer.writeResourceLocation(packet.dimension);
-			buffer.writeBlockPos(packet.pos);
-			buffer.writeUtf(packet.label, 24);
+			buffer.writeVarInt(packet.anchors.size());
+			for (int i = 0; i < packet.anchors.size(); i++) {
+				buffer.writeBlockPos(packet.anchors.get(i));
+				buffer.writeUtf(packet.labels.get(i), 24);
+			}
 		}
 		private static DoorNumberResponse decode(FriendlyByteBuf buffer) {
-			return new DoorNumberResponse(buffer.readResourceLocation(), buffer.readBlockPos(), buffer.readUtf(24));
+			ResourceLocation dimension = buffer.readResourceLocation();
+			int count = readCount(buffer);
+			List<BlockPos> anchors = new ArrayList<>(count);
+			List<String> labels = new ArrayList<>(count);
+			for (int i = 0; i < count; i++) { anchors.add(buffer.readBlockPos()); labels.add(buffer.readUtf(24)); }
+			return new DoorNumberResponse(dimension, List.copyOf(anchors), List.copyOf(labels));
 		}
 		private static void handle(DoorNumberResponse packet, Supplier<NetworkEvent.Context> supplier) {
 			NetworkEvent.Context context = supplier.get();
-			if (context.getDirection().getReceptionSide().isClient()) {
-				context.enqueueWork(() -> ForgeClientPackets.doorNumber(packet.dimension, packet.pos, packet.label));
+			context.enqueueWork(() -> ForgeClientPackets.doorNumbers(packet.dimension, packet.anchors, packet.labels));
+			context.setPacketHandled(true);
+		}
+	}
+
+	private record DoorNumberPreview(ResourceLocation dimension, List<DoorNumberService.Entry> entries, boolean guangzhou) {
+		private static void encode(DoorNumberPreview packet, FriendlyByteBuf buffer) {
+			buffer.writeResourceLocation(packet.dimension);
+			buffer.writeVarInt(packet.entries.size());
+			buffer.writeBoolean(packet.guangzhou);
+			for (var entry : packet.entries) {
+				buffer.writeBlockPos(entry.anchor()); buffer.writeUtf(entry.inside(), 24); buffer.writeUtf(entry.outside(), 24);
 			}
+		}
+		private static DoorNumberPreview decode(FriendlyByteBuf buffer) {
+			ResourceLocation dimension = buffer.readResourceLocation();
+			int count = readCount(buffer);
+			boolean guangzhou = buffer.readBoolean();
+			List<DoorNumberService.Entry> entries = new ArrayList<>(count);
+			for (int i = 0; i < count; i++) entries.add(new DoorNumberService.Entry(buffer.readBlockPos(), buffer.readUtf(24), buffer.readUtf(24)));
+			return new DoorNumberPreview(dimension, List.copyOf(entries), guangzhou);
+		}
+		private static void handle(DoorNumberPreview packet, Supplier<NetworkEvent.Context> supplier) {
+			NetworkEvent.Context context = supplier.get();
+			context.enqueueWork(() -> ForgeClientPackets.preview(packet.dimension, packet.entries, packet.guangzhou));
+			context.setPacketHandled(true);
+		}
+	}
+
+	private record DoorNumberApply(String start, List<String> inside, List<String> outside) {
+		private static void encode(DoorNumberApply packet, FriendlyByteBuf buffer) {
+			buffer.writeUtf(packet.start, 24); buffer.writeVarInt(packet.inside.size());
+			for (int i = 0; i < packet.inside.size(); i++) { buffer.writeUtf(packet.inside.get(i), 24); buffer.writeUtf(packet.outside.get(i), 24); }
+		}
+		private static DoorNumberApply decode(FriendlyByteBuf buffer) {
+			String start = buffer.readUtf(24).trim();
+			int count = readCount(buffer);
+			List<String> inside = new ArrayList<>(count);
+			List<String> outside = new ArrayList<>(count);
+			for (int i = 0; i < count; i++) { inside.add(buffer.readUtf(24).trim()); outside.add(buffer.readUtf(24).trim()); }
+			return new DoorNumberApply(start, List.copyOf(inside), List.copyOf(outside));
+		}
+		private static void handle(DoorNumberApply packet, Supplier<NetworkEvent.Context> supplier) {
+			NetworkEvent.Context context = supplier.get();
+			ServerPlayer player = context.getSender();
+			if (player != null && SERVICE.allowApply(player.getUUID())) {
+				context.enqueueWork(() -> SERVICE.apply(player, packet.start, packet.inside, packet.outside));
+			}
+			context.setPacketHandled(true);
+		}
+	}
+
+	private record DoorNumberResult(boolean success, int count) {
+		private static void encode(DoorNumberResult packet, FriendlyByteBuf buffer) { buffer.writeBoolean(packet.success); buffer.writeVarInt(packet.count); }
+		private static DoorNumberResult decode(FriendlyByteBuf buffer) {
+			boolean success = buffer.readBoolean(); int count = buffer.readVarInt();
+			if (count < 0 || count > DoorNumbering.MAX_GROUPS) throw new DecoderException("Invalid door-number result");
+			return new DoorNumberResult(success, count);
+		}
+		private static void handle(DoorNumberResult packet, Supplier<NetworkEvent.Context> supplier) {
+			NetworkEvent.Context context = supplier.get();
+			context.enqueueWork(() -> ForgeClientPackets.result(packet.success, packet.count));
 			context.setPacketHandled(true);
 		}
 	}
