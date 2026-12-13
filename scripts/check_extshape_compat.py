@@ -81,7 +81,15 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     assert not any(n.startswith(("net/fabricmc/", "mtr/", "com/kivotosrailway/", "pers/solid/extshape/"))
                    or n.endswith(".jar") for n in forge.namelist()), "Bundled dependency or private classes"
     assert "fabric.mod.json" not in forge.namelist()
-    assert not any("mixins.json" in n for n in forge.namelist()), "Fabric mixins leaked into Forge"
+    forge_mixins_name = "hibarirail.forge.mixins.json"
+    assert {n for n in forge_names if n.endswith("mixins.json")} == {forge_mixins_name}, "Fabric mixins leaked into Forge"
+    assert f"MixinConfigs: {forge_mixins_name}" in forge.read("META-INF/MANIFEST.MF").decode("utf-8")
+    forge_mixins = json.loads(forge.read(forge_mixins_name))
+    assert forge_mixins["client"] == ["JadeModNameMixin", "JeiModNameMixin"]
+    for mixin in forge_mixins["client"]:
+        assert "dev/hibari/client/mixin/" + mixin + ".class" in forge_names
+    assert not any(n.startswith("mezz/jei/") for n in forge_names), "JEI must remain optional and external"
+    assert not any(n.startswith("snownee/jade/") for n in forge_names), "Jade must remain optional and external"
     for name in ("Extshape-NOTICE.md", "Extshape-LGPL-3.0.txt"):
         assert "META-INF/licenses/hibari-railworks/" + name in forge.namelist(), name
     for name in ("OFL.txt", "README.md", "SOURCE_HAN_SANS_LICENSE.txt"):

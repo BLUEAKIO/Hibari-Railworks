@@ -11,6 +11,7 @@ minecraft {
 	runs {
 		client {
 			workingDirectory project.file('run')
+			args '--mixin.config', 'hibarirail.forge.mixins.json'
 			if (project.hasProperty('krRuntimeChecks')) {
 				property 'kr.runtimeChecks', 'true'
 				mods { kr_runtime_checks { source sourceSets.test } }
@@ -89,6 +90,7 @@ tasks.named('processResources', ProcessResources) {
 }
 
 tasks.named('jar', Jar) {
+	manifest.attributes('MixinConfigs': 'hibarirail.forge.mixins.json')
 	from('../resources/assets/hibarirail/font') {
 		include 'OFL.txt', 'README.md', 'SOURCE_HAN_SANS_LICENSE.txt'
 		into 'META-INF/licenses/hibari-railworks/fonts'

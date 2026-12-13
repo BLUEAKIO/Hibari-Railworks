@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.hibari.client.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "JadeModNameMixin",
+    "JeiModNameMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
