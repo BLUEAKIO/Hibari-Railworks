@@ -122,6 +122,14 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 		IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
 				0, 0, SIGN_Z, width, 1, SIGN_Z, u0, 0, u1, 1,
 				Direction.NORTH, 0xFFFFFFFF, light);
+		if (door && lampOn) {
+			// Match Hoshino's emissive pass, restricted to the existing 50 x 13 px lamp.
+			final float lampZ = SIGN_Z - 0.001F;
+			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
+					359F / 384, 371F / 384, lampZ, 409F / 384, 1, lampZ,
+					359F / 768, 371F / 384, 409F / 768, 1,
+					Direction.NORTH, 0xFFFFFFFF, IGui.MAX_LIGHT_GLOWING);
+		}
 		if (end && top.getValue(BlockPSDTop.AIR_LEFT) != top.getValue(BlockPSDTop.AIR_RIGHT)) {
 			final boolean exposedLeft = top.getValue(BlockPSDTop.AIR_LEFT);
 			final var vertices = buffers.getBuffer(RenderType.entityCutout(texture));

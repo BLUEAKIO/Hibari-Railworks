@@ -169,7 +169,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 			final float lampZ = SIGN_Z - IGui.SMALL_OFFSET;
 			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(lampTexture)),
 					604F / 640, 563F / 640, lampZ, 676F / 640, 600F / 640, lampZ,
-					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, signLight);
+					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, lampOn ? IGui.MAX_LIGHT_GLOWING : signLight);
 		}
 		if (door && !doorNumber.isBlank()) {
 			final ResourceLocation numberTexture = GuangzhouPsdTextureCache.getDoorNumber(doorNumber, color);
