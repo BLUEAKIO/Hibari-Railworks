@@ -66,6 +66,11 @@ public final class FabricRuntimeChecks implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		if (Boolean.getBoolean("kr.waistChecks")) {
+			var waist = new GuangzhouWaistRuntimeChecks(output);
+			ClientTickEvents.END_CLIENT_TICK.register(client -> waist.tick());
+			return;
+		}
 		if (Boolean.getBoolean("kr.runtimeChecks")) ClientTickEvents.END_CLIENT_TICK.register(client -> clientTick());
 	}
 

@@ -1,0 +1,13 @@
+{
+	"format_version": 1,
+	"elements": [
+		{
+			"from": [1, 13.44, 10.98],
+			"to": [15, 16.04, 10.98],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 0]},
+			"faces": {
+				"north": {"uv": [0.03913043, 0, 0.03913043, 16], "texture": "#waist"}
+			}
+		}
+	]
+}

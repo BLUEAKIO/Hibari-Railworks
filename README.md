@@ -13,5 +13,7 @@
 
 源码按 `common/`、`fabric/`、`forge/` 和 `resources/` 整理；根目录运行 `gradlew.bat build` 构建两端，`runFabricClient`／`runForgeClient` 分别启动开发客户端。Forge 运行时行为仍需逐项验收，当前两端功能差异见 [开发说明](DEVELOPMENT.md)。
 
+广州门扇、玻璃和端部的独立腰线及固定提示贴纸可用 Blockbench 编辑，源工程、导出命令和自适应规则见[模型编辑说明](MODELING.md)。
+
 ### 许可：
 有权授权的自有内容采用 [LGPL-3.0-or-later](LICENSE)；第三方素材及其他贡献遵循各自原许可，见[第三方声明](THIRD_PARTY_NOTICES.md)。

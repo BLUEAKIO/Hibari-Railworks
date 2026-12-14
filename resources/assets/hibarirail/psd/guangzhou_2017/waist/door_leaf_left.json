@@ -1,0 +1,26 @@
+{
+	"format_version": 1,
+	"elements": [
+		{
+			"from": [1, 13, 12.98],
+			"to": [16, 16.04, 12.99],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 0]},
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#waist"},
+				"south": {"uv": [16, 0, 0, 16], "texture": "#waist"}
+			}
+		},
+		{
+			"from": [5, 16.4, 12.98],
+			"to": [12, 25.4, 12.99],
+			"rotation": {"angle": 0, "axis": "y", "origin": [4, 3, 0]},
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#notice_light_bell"},
+				"south": {"uv": [16, 0, 0, 16], "texture": "#notice_light_bell"}
+			}
+		}
+	],
+	"textures": {
+		"notice_light_bell": "hibarirail:textures/psd/guangzhou_2017/waist/door_notice_light_bell.png"
+	}
+}

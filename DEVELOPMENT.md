@@ -54,4 +54,10 @@ Tokyu 与广州 2017 门灯点亮时使用 IGui.MAX_LIGHT_GLOWING 满亮光照�
 
 ## 产物与发布
 
+广州 2017 的独立腰线、门上固定提示贴纸、普通／仅色带玻璃自适应腰线与端部色带已同步到 Fabric、Forge。门扇双模式按整对门选择内容，固定提示贴纸不参与模式切换。“仅色带”只限制盖板，下方腰线与普通线路图玻璃一致。Blockbench 工程、八份 JSON 的导出和校验步骤见 [MODELING.md](MODELING.md)。构建及发布工作流安装 Pillow 并检查导出结果，资源处理和 Fabric 重映射会清除构建目录内的旧输出，避免已经迁移的贴图残留在方块图集。
+
+同时补齐 Fabric 的 Tokyu 单格玻璃盖板空白规则，使其与 KR 和现有 Forge 行为一致。公开编辑工程只保留纹理相对路径，清理旧本机绝对路径；几何、UV、内嵌预览像素和独立 PNG 不变。两份历史贴图脚本的注释也清除内部设计文件和节点标识，注明当前应使用 Blockbench 导出流程。
+
+腰线游戏内验证入口为 `gradlew.bat runFabricClient -PkrRuntimeChecks -PkrWaistChecks --offline` 和对应的 `runForgeClient`，仍需先取得启动许可。测试仅创建独立 qa-guangzhou-waist-* 世界；测试代码与编辑工程不进入发行包。本次同步未启动客户端，门扇开合、正反面、玻璃长短段、端部接缝和资源重载仍待 Hibari 独立实机验收。Hoshino 专用列车预警不属于此次共有功能同步。
+
 根构建输出 fabric/build/libs/Hibari-Railworks-Fabric-1.20.1-<版本>.jar 与 forge/build/libs/Hibari-Railworks-Forge-1.20.1-<版本>.jar。推送及 PR 工作流构建并检查两端；发布工作流从 1.20.1-v<版本> 标签解析版本，只上传校验后的两份正式包，不上传 sources 或开发依赖。

@@ -1,0 +1,2 @@
+# Only used by the Blockbench exporter/tests; never packaged with the mod.
+Pillow>=11.3.0,<14

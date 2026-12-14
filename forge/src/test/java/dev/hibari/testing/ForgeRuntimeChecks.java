@@ -70,6 +70,11 @@ public final class ForgeRuntimeChecks {
 	private boolean finished;
 
 	public ForgeRuntimeChecks() {
+		if (Boolean.getBoolean("kr.waistChecks")) {
+			var waist = new GuangzhouWaistRuntimeChecks(output);
+			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) waist.tick(); });
+			return;
+		}
 		if (Boolean.getBoolean("kr.runtimeChecks")) MinecraftForge.EVENT_BUS.addListener(this::clientTick);
 	}
 

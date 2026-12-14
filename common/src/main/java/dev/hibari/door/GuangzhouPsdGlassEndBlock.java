@@ -11,7 +11,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
-/** Uses Hoshino end-glass geometry with a private Guangzhou cover above it. */
+/** Guangzhou end-glass geometry with YMTR connection states and a private cover above it. */
 public final class GuangzhouPsdGlassEndBlock extends BlockPSDGlassEnd {
 	public GuangzhouPsdGlassEndBlock() {
 		super(0);

@@ -1,0 +1,59 @@
+{
+	"schema_version": 1,
+	"source": "glass_end.bbmodel",
+	"reference_groups": [
+		"reference_left",
+		"reference_straight",
+		"reference_right"
+	],
+	"exports": [
+		{
+			"group": "waist_end_left",
+			"kind": "waist",
+			"preview_offset": [
+				-24,
+				0,
+				0
+			],
+			"output": "resources/assets/hibarirail/psd/guangzhou_2017/waist/glass_end_left.json",
+			"settings": {
+				"format_version": 1
+			},
+			"preview_textures": [
+				"hibarirail:psd/guangzhou_2017/waist/glass_warning"
+			]
+		},
+		{
+			"group": "waist_end_straight",
+			"kind": "waist",
+			"preview_offset": [
+				0,
+				0,
+				0
+			],
+			"output": "resources/assets/hibarirail/psd/guangzhou_2017/waist/glass_end_straight.json",
+			"settings": {
+				"format_version": 1
+			},
+			"preview_textures": [
+				"hibarirail:psd/guangzhou_2017/waist/glass_warning"
+			]
+		},
+		{
+			"group": "waist_end_right",
+			"kind": "waist",
+			"preview_offset": [
+				24,
+				0,
+				0
+			],
+			"output": "resources/assets/hibarirail/psd/guangzhou_2017/waist/glass_end_right.json",
+			"settings": {
+				"format_version": 1
+			},
+			"preview_textures": [
+				"hibarirail:psd/guangzhou_2017/waist/glass_warning"
+			]
+		}
+	]
+}

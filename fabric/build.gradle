@@ -88,8 +88,29 @@ tasks.register("krRegressionTest", JavaExec) {
 	doFirst { workingDir.mkdirs() }
 }
 
+tasks.register("compileGuangzhouBranchRegression", JavaCompile) {
+	group = "verification"
+	description = "Compile the Guangzhou branch route rendering regression"
+	dependsOn tasks.named("clientClasses")
+	source = files("../tools/GuangzhouBranchRegression.java")
+	destinationDirectory = layout.buildDirectory.dir("guangzhou-branch-regression/classes")
+	classpath = sourceSets.client.compileClasspath + sourceSets.client.output + sourceSets.main.output
+	options.encoding = "UTF-8"
+}
+
+tasks.register("guangzhouBranchRegressionTest", JavaExec) {
+	group = "verification"
+	description = "Check selected and unselected Guangzhou branch line styles"
+	dependsOn tasks.named("compileGuangzhouBranchRegression")
+	classpath = files(layout.buildDirectory.dir("guangzhou-branch-regression/classes"))
+	classpath += sourceSets.client.runtimeClasspath + sourceSets.main.runtimeClasspath
+	mainClass = "dev.hibari.client.render.GuangzhouBranchRegression"
+	systemProperty "java.awt.headless", "true"
+}
+
 tasks.named("check") {
 	dependsOn tasks.named("krRegressionTest")
+	dependsOn tasks.named("guangzhouBranchRegressionTest")
 }
 
 processResources {
@@ -104,37 +125,19 @@ processResources {
 tasks.named("remapJar") {
 	// This is the distributable Fabric mod jar uploaded by the release workflow.
 	archiveBaseName = "Hibari-Railworks-Fabric-${project.minecraft_version}"
-}
-
-// Replace KR's generated geometry with references to the installed Extshape model
-// templates. Source assets remain available for comparison during the migration.
-tasks.named("processResources") {
-	doLast {
-		def assets = new File(destinationDir, "assets/hibarirail")
-		def models = new File(assets, "models/block")
-		if (models.isDirectory()) {
-			models.eachFileRecurse(groovy.io.FileType.FILES) { file ->
-				def name = file.name
-				def shape = null
-				if (name.endsWith("_vertical_quarter_piece.json")) shape = "vertical_quarter_piece"
-				else if (name.endsWith("_vertical_stairs.json")) shape = "vertical_stairs"
-				else if (name.endsWith("_vertical_slab.json")) shape = "vertical_slab"
-				else if (name.endsWith("_quarter_piece_top.json")) shape = "quarter_piece_top"
-				else if (name.endsWith("_quarter_piece.json")) shape = "quarter_piece"
-				if (shape != null) {
-					def original = new groovy.json.JsonSlurper().parse(file)
-					def texture = original.textures?.values()?.find { it instanceof String && !it.startsWith("#") }
-					if (texture == null) throw new GradleException("Missing KR texture in ${file}")
-					def model = [
-						parent: "extshape:block/${shape}",
-						textures: [side: texture, top: texture, bottom: texture, particle: texture]
-					]
-					file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model)) + "\n"
-				}
-			}
+	doFirst {
+		// Loom can preserve non-class entries when rewriting an existing output archive.
+		// Start from a new archive so moved/deleted textures cannot survive a rebuild.
+		def output = archiveFile.get().asFile.canonicalFile
+		def buildRoot = layout.buildDirectory.get().asFile.canonicalFile
+		if (!output.toPath().startsWith(buildRoot.toPath()) || output.isDirectory()) {
+			throw new GradleException("Refusing to clear archive outside the project build directory: " + output)
 		}
+		project.delete(output)
 	}
 }
+
+apply from: "../gradle/hibari-shared-resources.gradle"
 
 // Client interaction fixtures are compiled for verification and only loaded by an explicit test run.
 sourceSets.test.compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
@@ -142,7 +145,10 @@ tasks.named('compileTestJava') { dependsOn tasks.named('clientClasses') }
 if (project.hasProperty('krRuntimeChecks')) {
 	loom {
 		mods { kr_runtime_checks { sourceSet sourceSets.test } }
-		runs { client { vmArg '-Dkr.runtimeChecks=true' } }
+		runs { client {
+			vmArg '-Dkr.runtimeChecks=true'
+			if (project.hasProperty('krWaistChecks')) vmArg '-Dkr.waistChecks=true'
+		} }
 	}
 	tasks.named('runClient') {
 		classpath += sourceSets.test.output

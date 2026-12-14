@@ -102,6 +102,8 @@ public final class ForgeDoorClient {
 				LanzhouPsdRouteTextureCache.invalidate();
 				TokyuPsdTextureCache.invalidate();
 				GuangzhouPsdTextureCache.invalidate();
+				GuangzhouDoorWaistRenderer.invalidate();
+				GuangzhouGlassWaistRenderer.invalidate();
 				PsdRouteVisibility.invalidate();
 			}
 		});

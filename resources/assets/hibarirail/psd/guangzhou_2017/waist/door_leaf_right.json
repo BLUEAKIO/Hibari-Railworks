@@ -1,0 +1,26 @@
+{
+	"format_version": 1,
+	"elements": [
+		{
+			"from": [0, 13, 12.98],
+			"to": [15, 16.04, 12.99],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 0]},
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#waist"},
+				"south": {"uv": [16, 0, 0, 16], "texture": "#waist"}
+			}
+		},
+		{
+			"from": [4, 16.4, 12.98],
+			"to": [11, 25.4, 12.99],
+			"rotation": {"angle": 0, "axis": "y", "origin": [3, 3, 0]},
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#notice_queue_by_arrows"},
+				"south": {"uv": [15.63870968, 0, 0, 16], "texture": "#notice_queue_by_arrows"}
+			}
+		}
+	],
+	"textures": {
+		"notice_queue_by_arrows": "hibarirail:textures/psd/guangzhou_2017/waist/door_notice_queue_by_arrows.png"
+	}
+}

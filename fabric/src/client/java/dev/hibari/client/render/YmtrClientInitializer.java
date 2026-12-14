@@ -51,6 +51,8 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 				LanzhouPsdRouteTextureCache.invalidate();
 				TokyuPsdTextureCache.invalidate();
 				GuangzhouPsdTextureCache.invalidate();
+				GuangzhouDoorWaistRenderer.invalidate();
+				GuangzhouGlassWaistRenderer.invalidate();
 				PsdRouteVisibility.invalidate();
 			}
 		});

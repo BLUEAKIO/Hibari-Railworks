@@ -2,11 +2,6 @@ package dev.hibari.client.render;
 
 import dev.hibari.client.network.DoorNumberClient;
 import dev.hibari.client.network.StationCodeClient;
-import dev.hibari.door.PsdDoorBlock;
-import dev.hibari.door.PsdDoorBlockEntity;
-import dev.hibari.door.PsdGlassBlock;
-import dev.hibari.door.PsdGlassColorStripBlock;
-import dev.hibari.door.PsdGlassEndBlock;
 
 import dev.hibari.door.GuangzhouPsdDoorBlock;
 import dev.hibari.door.GuangzhouPsdDoorBlockEntity;
@@ -106,6 +101,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		final CachedRun run = glass ? run(level, pos, facing, left) : null;
 		final int glassLeft = run == null ? 0 : run.glassLeft();
 		final int glassRight = run == null ? 0 : run.glassRight();
+		if (glass || end || colorStripOnly) GuangzhouGlassWaistRenderer.render(entity, matrices, buffers, overlay);
 		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
 		if (!PsdRouteVisibility.hasRoute(platformId)) return;
 		final Route route = routeForPlatform(platformId);

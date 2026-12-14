@@ -1,11 +1,11 @@
-"""Rasterize the Guangzhou 2017 door waist decals copied from Figma.
+"""Historical rasterizer for the Guangzhou 2017 door waist decals.
 
-The six SVG files in guangzhou-waist-svg are the exact left/right Figma layers
-from https://www.figma.com/design/DZ7eOtnBOLce5kSP9VS7Es .
-Figma node bounds vary slightly (636/640/644 px), while the door UV canvas is
+Current Blockbench projects use exportPsdModels; see MODELING.md.
+The six SVG files in guangzhou-waist-svg contain the left/right design layers.
+Their bounds vary slightly (636/640/644 px), while the door UV canvas is
 640 x 129 px. Keep coordinates unchanged and only pad/crop transparent edges.
 Install tools/requirements-guangzhou-waist.txt to regenerate. Output is twice
-the Figma resolution.
+the original design resolution.
 """
 
 from io import BytesIO

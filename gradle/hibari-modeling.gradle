@@ -1,0 +1,27 @@
+// Authoring sources stay outside game resources. Builds verify exports; only the explicit export task writes them.
+def psdPython = providers.gradleProperty('psdPython').orElse(
+	System.getProperty('os.name').toLowerCase(java.util.Locale.ROOT).contains('windows') ? 'python' : 'python3')
+
+tasks.register('exportPsdModels', Exec) {
+	group = 'modeling'
+	description = 'Export Blockbench door bodies, waists, fixed notices, adaptive glass and end-glass bands'
+	workingDir rootDir
+	commandLine psdPython.get(), 'scripts/export_psd_models.py'
+}
+
+tasks.register('checkPsdModelExports', Exec) {
+	group = 'verification'
+	description = 'Reject stale Blockbench exports without changing authored resources'
+	workingDir rootDir
+	commandLine psdPython.get(), 'scripts/export_psd_models.py', '--check'
+}
+
+tasks.register('testPsdModelExports', Exec) {
+	group = 'verification'
+	description = 'Test mixed-resolution exports, fixed materials, adaptive glass, end bands and invalid edits'
+	workingDir rootDir
+	commandLine psdPython.get(), '-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_export_psd_models.py'
+	errorOutput = System.out
+}
+
+tasks.named('check') { dependsOn 'checkPsdModelExports', 'testPsdModelExports' }

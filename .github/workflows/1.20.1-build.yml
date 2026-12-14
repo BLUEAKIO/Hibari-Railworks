@@ -23,6 +23,12 @@ jobs:
         with:
           java-version: '17'
           distribution: 'microsoft'
+      - name: setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: install modeling dependencies
+        run: python3 -m pip install -r scripts/requirements-modeling.txt
       - name: test release version validation
         run: python3 -m unittest discover -s scripts -p test_release_version.py
 

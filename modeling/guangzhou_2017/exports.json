@@ -1,0 +1,114 @@
+{
+	"schema_version": 1,
+	"source": "door_pair.bbmodel",
+	"exports": [
+		{
+			"group": "body_left",
+			"kind": "block",
+			"preview_offset": [
+				0,
+				0,
+				0
+			],
+			"output": "resources/assets/hibarirail/models/block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_left_full.json",
+			"settings": {
+				"format_version": "26.3",
+				"credit": "Made with Blockbench",
+				"ambientocclusion": false,
+				"texture_size": [
+					32,
+					32
+				],
+				"textures": {
+					"2": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_left",
+					"particle": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_left"
+				},
+				"display": {
+					"thirdperson_righthand": {
+						"scale": [
+							0.3,
+							0.3,
+							0.3
+						]
+					}
+				}
+			}
+		},
+		{
+			"group": "body_right",
+			"kind": "block",
+			"preview_offset": [
+				-16,
+				0,
+				0
+			],
+			"output": "resources/assets/hibarirail/models/block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_right_full.json",
+			"settings": {
+				"format_version": "26.3",
+				"credit": "Made with Blockbench",
+				"ambientocclusion": false,
+				"texture_size": [
+					32,
+					32
+				],
+				"textures": {
+					"2": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_right",
+					"particle": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_right"
+				},
+				"display": {
+					"thirdperson_righthand": {
+						"scale": [
+							0.3,
+							0.3,
+							0.3
+						]
+					}
+				}
+			}
+		},
+		{
+			"group": "waist_left",
+			"kind": "waist",
+			"fixed_textures": {
+				"notice_light_bell": "hibarirail:psd/guangzhou_2017/waist/door_notice_light_bell",
+				"notice_queue_by_arrows": "hibarirail:psd/guangzhou_2017/waist/door_notice_queue_by_arrows"
+			},
+			"preview_offset": [
+				0,
+				0,
+				0
+			],
+			"output": "resources/assets/hibarirail/psd/guangzhou_2017/waist/door_leaf_left.json",
+			"settings": {
+				"format_version": 1
+			},
+			"preview_textures": [
+				"hibarirail:psd/guangzhou_2017/waist/door_gap",
+				"hibarirail:psd/guangzhou_2017/waist/door_equipment_live",
+				"hibarirail:psd/guangzhou_2017/waist/door_rail_live"
+			]
+		},
+		{
+			"group": "waist_right",
+			"kind": "waist",
+			"fixed_textures": {
+				"notice_light_bell": "hibarirail:psd/guangzhou_2017/waist/door_notice_light_bell",
+				"notice_queue_by_arrows": "hibarirail:psd/guangzhou_2017/waist/door_notice_queue_by_arrows"
+			},
+			"preview_offset": [
+				-16,
+				0,
+				0
+			],
+			"output": "resources/assets/hibarirail/psd/guangzhou_2017/waist/door_leaf_right.json",
+			"settings": {
+				"format_version": 1
+			},
+			"preview_textures": [
+				"hibarirail:psd/guangzhou_2017/waist/door_gap",
+				"hibarirail:psd/guangzhou_2017/waist/door_equipment_live",
+				"hibarirail:psd/guangzhou_2017/waist/door_rail_live"
+			]
+		}
+	]
+}

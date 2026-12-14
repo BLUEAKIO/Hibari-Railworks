@@ -30,6 +30,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_left_full");
 	public static final ResourceLocation GUANGZHOU_RIGHT_MODEL = new ResourceLocation(HibariRailworksMod.MOD_ID,
 			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_right_full");
+	private final boolean guangzhou;
 	private final ResourceLocation leftModel;
 	private final ResourceLocation rightModel;
 	private BakedModel cachedModel;
@@ -42,6 +43,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 	}
 
 	public HoshinoPsdDoorRenderer(boolean guangzhou) {
+		this.guangzhou = guangzhou;
 		leftModel = guangzhou ? GUANGZHOU_LEFT_MODEL : LEFT_MODEL;
 		rightModel = guangzhou ? GUANGZHOU_RIGHT_MODEL : RIGHT_MODEL;
 	}
@@ -92,6 +94,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		final VertexConsumer frames = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
 		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, frameModel, state,
 				pos, poseStack, frames, false, modelRandom, 42L, overlay);
+		if (guangzhou) GuangzhouDoorWaistRenderer.render(entity, poseStack, buffers, light, overlay);
 		// Use the fixed block-atlas translucent buffer. Vanilla flushes it after all
 		// block entities, so a front pane cannot depth-occlude a later block entity.
 		final VertexConsumer panes = buffers.getBuffer(Sheets.translucentCullBlockSheet());

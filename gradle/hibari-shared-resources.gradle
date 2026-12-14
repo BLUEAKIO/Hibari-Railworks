@@ -1,0 +1,41 @@
+// Shared resource generation for Fabric and Forge. Input files live in root resources/.
+def hibariUseExtshapeModels = !project.hasProperty("hibariUseExtshapeModels") || project.hibariUseExtshapeModels.toString().toBoolean()
+// Replace Hibari's generated geometry with references to the installed Extshape model
+// templates. Source assets remain available for comparison during the migration.
+tasks.named("processResources") {
+	dependsOn ':checkPsdModelExports'
+	doFirst {
+		// Copy does not remove deleted source files. A moved PNG must not survive in the block atlas.
+		def processed = destinationDir.canonicalFile
+		def buildRoot = layout.buildDirectory.get().asFile.canonicalFile
+		if (processed == buildRoot || !processed.toPath().startsWith(buildRoot.toPath())) {
+			throw new GradleException("Refusing to clear resource output outside the project build directory: " + processed)
+		}
+		project.delete(processed)
+	}
+	doLast {
+		def assets = new File(destinationDir, "assets/hibarirail")
+		def models = new File(assets, "models/block")
+		if (hibariUseExtshapeModels && models.isDirectory()) {
+			models.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+				def name = file.name
+				def shape = null
+				if (name.endsWith("_vertical_quarter_piece.json")) shape = "vertical_quarter_piece"
+				else if (name.endsWith("_vertical_stairs.json")) shape = "vertical_stairs"
+				else if (name.endsWith("_vertical_slab.json")) shape = "vertical_slab"
+				else if (name.endsWith("_quarter_piece_top.json")) shape = "quarter_piece_top"
+				else if (name.endsWith("_quarter_piece.json")) shape = "quarter_piece"
+				if (shape != null) {
+					def original = new groovy.json.JsonSlurper().parse(file)
+					def texture = original.textures?.values()?.find { it instanceof String && !it.startsWith("#") }
+					if (texture == null) throw new GradleException("Missing Hibari texture in ${file}")
+					def model = [
+						parent: "extshape:block/${shape}",
+						textures: [side: texture, top: texture, bottom: texture, particle: texture]
+					]
+					file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model)) + "\n"
+				}
+			}
+		}
+	}
+}

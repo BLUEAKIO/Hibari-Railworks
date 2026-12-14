@@ -1,11 +1,6 @@
 package dev.hibari.client.render;
 
 import dev.hibari.client.network.StationCodeClient;
-import dev.hibari.door.PsdDoorBlock;
-import dev.hibari.door.PsdDoorBlockEntity;
-import dev.hibari.door.PsdGlassBlock;
-import dev.hibari.door.PsdGlassColorStripBlock;
-import dev.hibari.door.PsdGlassEndBlock;
 
 import dev.hibari.door.TokyuPsdDoorBlock;
 import dev.hibari.door.TokyuPsdDoorBlockEntity;
@@ -86,7 +81,8 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 		final int glassPanels = glassLeft + glassRight + 1;
 		final int panels = door ? 2 : glass ? Math.min(8, glassPanels - segmentStart) : 1;
 		final int doorGroupsToLeft = run == null ? 0 : run.doorGroupsToLeft();
-		final Kind kind = door ? Kind.DOOR : end || colorStripOnly ? Kind.END : doorGroupsToLeft % 2 == 0 ? Kind.ROUTE : Kind.DIRECTION;
+		final Kind kind = door ? Kind.DOOR : end || colorStripOnly || glassPanels == 1 ? Kind.END
+				: doorGroupsToLeft % 2 == 0 ? Kind.ROUTE : Kind.DIRECTION;
 		final Route route = routeForPlatform(platformId);
 		final int routeIndex = route == null ? -1 : route.getPlatformIdIndex(platformId);
 		final int color = route == null ? DEFAULT_BLUE : 0xFF000000 | route.color;

@@ -1,8 +1,8 @@
-"""Render the Guangzhou 2017 glass waist decals from Figma nodes.
+"""Historical rasterizer for the Guangzhou 2017 glass waist decals.
 
-Design: DZ7eOtnBOLce5kSP9VS7Es, single 2571:217, triple 2554:18.
-All coordinates below are in Figma pixels; output is twice that resolution.
-The warning symbol image is exported from Figma node 2554:32.
+Current Blockbench projects use exportPsdModels; see MODELING.md.
+All coordinates below are design pixels; output is twice that resolution.
+The warning symbol uses the local source image in guangzhou-waist-svg.
 """
 
 from pathlib import Path
@@ -35,7 +35,7 @@ def text(draw: ImageDraw.ImageDraw, xy: tuple[float, float], value: str,
 
 
 def warning() -> Image.Image:
-    # The MCP screenshot of Figma group 2554:32 includes the red strip behind
+    # The source image includes the red strip behind
     # the symbol. Remove only that strip color, retaining its antialiased icon.
     source = Image.open(SVG / "glass_warning_figma.png").convert("RGB").crop((0, 0, 109, 76))
     icon = Image.new("RGBA", source.size)
@@ -62,7 +62,7 @@ def main() -> None:
 
     chinese = font("noto_sans_sc_regular.ttf", 36.133)
     english = font("inder_regular.ttf", 20.465)
-    # Figma frame 2554:36 starts at (103, 33); these are its text baselines.
+    # The text frame starts at (103, 33); these are its text baselines.
     text(draw, (103, 76), "·注意站台与列车之间的高度差及空隙，小心慢行。", chinese, 2.168)
     text(draw, (103, 107), "     Mind the Gap and Height Difference Between Platform and Train. Mind Your Feet.", english, 0.614)
     text(draw, (1281.32, 76), "·请在黄色安全线外排队候车。", chinese, 2.168)

@@ -20,6 +20,9 @@ public final class RegressionTests {
 
 	public static void main(String[] args) throws Exception {
 		PacketRateLimiterRegression.run();
+		dev.hibari.door.waist.GuangzhouWaistRegression.run();
+		dev.hibari.door.waist.DoorWaistGeometryRegression.run();
+		dev.hibari.door.waist.GlassWaistRegression.run();
 		final int oldColor = 0x2288CC;
 		final int newColor = 0xCC8822;
 		final StationCodes codes = new StationCodes();

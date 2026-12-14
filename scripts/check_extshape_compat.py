@@ -4,6 +4,7 @@ import json
 import tomllib
 from pathlib import Path
 from zipfile import ZipFile
+from check_guangzhou_waist import check_guangzhou_waist
 
 jars = [p for p in Path("fabric/build/libs").glob("Hibari-Railworks-Fabric-1.20.1-*.jar")
         if not p.name.endswith(("-sources.jar", "-dev.jar"))]
@@ -11,6 +12,7 @@ if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")
 
 with ZipFile(jars[0]) as jar:
+    check_guangzhou_waist(jar)
     assert not any(n.endswith('/testing/FabricRuntimeChecks.class') for n in jar.namelist()), "Test mod leaked into Fabric release"
     assert "dev/hibari/door/number/DoorNumberService.class" in jar.namelist(), "Missing shared numbering service"
 
@@ -64,6 +66,7 @@ if len(forge_jars) != 1:
     raise SystemExit(f"Expected one distributable Forge jar, found: {forge_jars}")
 
 with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
+    check_guangzhou_waist(forge)
     forge_names = set(forge.namelist())
     assert not any(n.endswith('/testing/ForgeRuntimeChecks.class') for n in forge_names), "Test mod leaked into Forge release"
     for screen in ["DoorNumberPreviewScreen", "DoorOutsideAutoScreen"]:

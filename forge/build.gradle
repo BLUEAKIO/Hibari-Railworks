@@ -14,6 +14,7 @@ minecraft {
 			args '--mixin.config', 'hibarirail.forge.mixins.json'
 			if (project.hasProperty('krRuntimeChecks')) {
 				property 'kr.runtimeChecks', 'true'
+				if (project.hasProperty('krWaistChecks')) property 'kr.waistChecks', 'true'
 				mods { kr_runtime_checks { source sourceSets.test } }
 			}
 			// Forge userdev runs Mojang names; installed mods' mixins ship SRG refmaps.
@@ -54,6 +55,8 @@ sourceSets.main.resources {
 }
 
 // Keep shared source geometry; Fabric alone replaces shape parents with Extshape templates.
+ext.hibariUseExtshapeModels = false
+apply from: '../gradle/hibari-shared-resources.gradle'
 
 repositories {
 	mavenCentral()

@@ -10,7 +10,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
-/** Guangzhou full-height glass with a blank cover, now using Hoshino geometry. */
+/** Guangzhou fixed glass with a colour-strip-only cover; its waist matches ordinary glass. */
 public final class GuangzhouPsdGlassColorStripBlock extends BlockPSDGlass {
 	public GuangzhouPsdGlassColorStripBlock() {
 		super(0);

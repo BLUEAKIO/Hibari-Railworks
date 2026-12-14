@@ -1,0 +1,26 @@
+{
+	"schema_version": 1,
+	"source": "glass_three.bbmodel",
+	"reference_groups": [
+		"reference_glass"
+	],
+	"exports": [
+		{
+			"group": "waist_glass",
+			"kind": "glass_waist",
+			"output": "resources/assets/hibarirail/psd/guangzhou_2017/waist/glass.json",
+			"settings": {
+				"format_version": 1,
+				"reference_panels": 3,
+				"end_insets": [
+					1,
+					1
+				]
+			},
+			"preview_textures": [
+				"hibarirail:psd/guangzhou_2017/waist/glass_warning"
+			],
+			"background_pixel": 4
+		}
+	]
+}

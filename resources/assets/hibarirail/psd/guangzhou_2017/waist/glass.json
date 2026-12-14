@@ -1,0 +1,22 @@
+{
+	"format_version": 1,
+	"reference_panels": 3,
+	"end_insets": [1, 1],
+	"texture": "hibarirail:textures/psd/guangzhou_2017/waist/glass_warning.png",
+	"texture_size": [1840, 104],
+	"background_u": 0.00244565,
+	"geometry": {
+		"format_version": 1,
+		"elements": [
+			{
+				"from": [1, 13.44, 10.98],
+				"to": [47, 16.04, 10.98],
+				"rotation": {"angle": 0, "axis": "y", "origin": [24, 16, 12]},
+				"faces": {
+					"north": {"uv": [0, 0, 16, 16], "texture": "#waist"},
+					"south": {"uv": [16, 0, 0, 16], "texture": "#waist"}
+				}
+			}
+		]
+	}
+}
