@@ -4,6 +4,7 @@ plugins {
 }
 
 apply from: '../gradle/hibari-common.gradle'
+sourceSets.main.java.srcDir(rootProject.file('common/src/client/java'))
 base.archivesName = "Hibari-Railworks-Forge-${project.minecraft_version}"
 
 minecraft {
@@ -14,6 +15,14 @@ minecraft {
 			args '--mixin.config', 'hibarirail.forge.mixins.json'
 			if (project.hasProperty('krRuntimeChecks')) {
 				property 'kr.runtimeChecks', 'true'
+				if (project.hasProperty('krWaistPowerChecks')) {
+					property 'kr.waistPowerChecks', 'true'
+					property 'kr.runtimeChecksOutput', project.rootProject.file('build/guangzhou-waist-power/runtime/forge').absolutePath
+				}
+				if (project.hasProperty('krLineSettingsChecks')) {
+					property 'kr.lineSettingsChecks', 'true'
+					property 'kr.runtimeChecksOutput', project.rootProject.file('build/line-power-supply/runtime/forge').absolutePath
+				}
 				if (project.hasProperty('krWaistChecks')) property 'kr.waistChecks', 'true'
 				mods { kr_runtime_checks { source sourceSets.test } }
 			}
@@ -37,7 +46,11 @@ if (project.hasProperty('krRuntimeChecks')) {
 		dependsOn tasks.named('testClasses')
 		doFirst { ext.runtimeChecksStartedAt = System.currentTimeMillis() }
 		doLast {
-			def report = project.file('build/runtime-checks/report.json')
+			def report = project.hasProperty('krWaistPowerChecks')
+					? rootProject.file('build/guangzhou-waist-power/runtime/forge/report.json')
+					: project.hasProperty('krLineSettingsChecks')
+					? rootProject.file('build/line-power-supply/runtime/forge/report.json')
+					: project.file('build/runtime-checks/report.json')
 			if (!report.isFile() || report.lastModified() < runtimeChecksStartedAt
 					|| !new groovy.json.JsonSlurper().parse(report).success) {
 				throw new GradleException("Forge runtime checks failed; see " + report)

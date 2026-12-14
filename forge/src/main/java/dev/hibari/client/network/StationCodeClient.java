@@ -1,5 +1,7 @@
 package dev.hibari.client.network;
 
+import dev.hibari.forge.network.ForgeDisplayNetwork;
+import dev.hibari.station.LinePowerSupply;
 import net.minecraft.nbt.CompoundTag;
 import java.util.HashMap;
 import java.util.Map;
@@ -8,6 +10,7 @@ import java.util.Map;
 public final class StationCodeClient {
 	private static final Map<Integer, String> LINE_CODES = new HashMap<>();
 	private static final Map<Long, Map<Integer, String>> STATION_NUMBERS = new HashMap<>();
+	private static final Map<Long, LinePowerSupply> POWER_SUPPLIES = new HashMap<>();
 	private static int revision;
 	private static boolean ready;
 
@@ -21,12 +24,23 @@ public final class StationCodeClient {
 		return STATION_NUMBERS.getOrDefault(stationId, Map.of()).getOrDefault(color, "");
 	}
 
+	public static LinePowerSupply powerSupply(long routeId) {
+		return POWER_SUPPLIES.getOrDefault(routeId, LinePowerSupply.DEFAULT);
+	}
+
+	public static boolean canEditPowerSupply() { return ready; }
+	public static void request() { ForgeDisplayNetwork.requestStationCodes(); }
+	public static void updatePowerSupply(long routeId, LinePowerSupply supply) {
+		if (canEditPowerSupply()) ForgeDisplayNetwork.updatePowerSupply(routeId, supply);
+	}
+
 	public static int revision() { return revision; }
 	public static boolean isReady() { return ready; }
 
 	public static void clear() {
 		LINE_CODES.clear();
 		STATION_NUMBERS.clear();
+		POWER_SUPPLIES.clear();
 		ready = false;
 		revision++;
 	}
@@ -49,6 +63,13 @@ public final class StationCodeClient {
 					catch (NumberFormatException ignored) { }
 				}
 				STATION_NUMBERS.put(Long.parseLong(id), numbers);
+			} catch (NumberFormatException ignored) { }
+		}
+		final CompoundTag supplies = snapshot.getCompound("power_supplies");
+		for (String id : supplies.getAllKeys()) {
+			try {
+				LinePowerSupply.byId(supplies.getString(id))
+						.ifPresent(supply -> POWER_SUPPLIES.put(Long.parseLong(id), supply));
 			} catch (NumberFormatException ignored) { }
 		}
 		ready = true;

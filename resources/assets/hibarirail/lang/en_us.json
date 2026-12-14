@@ -106,5 +106,9 @@
   "message.hibarirail.door_number_not_door": "Click a complete KR double door",
   "message.hibarirail.door_number_invalid_range": "Choose doors of the same style, height and straight row (up to 128 groups)",
   "message.hibarirail.door_number_permission": "You cannot edit railway data",
-  "key.categories.hibarirail": "Hibari Railworks"
+  "key.categories.hibarirail": "Hibari Railworks",
+  "gui.hibarirail.power_supply": "Power Supply",
+  "gui.hibarirail.power_supply.third_rail": "Third Rail",
+  "gui.hibarirail.power_supply.overhead": "Overhead Catenary",
+  "gui.hibarirail.power_supply_hint": "Saved immediately for future platform screen door displays."
 }

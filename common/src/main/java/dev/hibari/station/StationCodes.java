@@ -7,12 +7,16 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Per-dimension, KR-owned display codes; YMTR's serialized objects stay untouched. */
+/** Per-dimension, KR-owned codes and line metadata; YMTR's serialized objects stay untouched. */
 public final class StationCodes extends SavedData {
 	private static final String DATA_NAME = "kivotosrailway_station_codes";
 	private final Map<Integer, String> lineCodes = new HashMap<>();
 	private final Map<Long, Map<Integer, String>> stationNumbers = new HashMap<>();
 	private final Map<Long, Integer> routeColors = new HashMap<>();
+	private final Map<Long, LinePowerSupply> powerSupplies = new HashMap<>();
+	private long powerSupplyRevision;
+
+	public long powerSupplyRevision() { return powerSupplyRevision; }
 
 	public static StationCodes get(ServerLevel level) {
 		return level.getDataStorage().computeIfAbsent(StationCodes::load, StationCodes::new, DATA_NAME);
@@ -24,6 +28,20 @@ public final class StationCodes extends SavedData {
 
 	public String stationNumber(long stationId, int color) {
 		return stationNumbers.getOrDefault(stationId, Map.of()).getOrDefault(color, "");
+	}
+
+	/** Route IDs, not colors: unrelated same-color lines may use different power supplies. */
+	public LinePowerSupply powerSupply(long routeId) {
+		return powerSupplies.getOrDefault(routeId, LinePowerSupply.DEFAULT);
+	}
+
+	public void setPowerSupply(long routeId, LinePowerSupply supply) {
+		java.util.Objects.requireNonNull(supply);
+		if (powerSupply(routeId) == supply) return;
+		if (supply == LinePowerSupply.DEFAULT) powerSupplies.remove(routeId);
+		else powerSupplies.put(routeId, supply);
+		powerSupplyRevision++;
+		setDirty();
 	}
 
 	public void rememberRouteColorIfAbsent(long routeId, int color) {
@@ -92,10 +110,13 @@ public final class StationCodes extends SavedData {
 			stations.put(Long.toString(id), entry);
 		});
 		tag.put("stations", stations);
+		final CompoundTag supplies = new CompoundTag();
+		powerSupplies.forEach((id, supply) -> supplies.putString(Long.toString(id), supply.id()));
+		tag.put("power_supplies", supplies);
 		return tag;
 	}
 
-	private static StationCodes load(CompoundTag tag) {
+	public static StationCodes load(CompoundTag tag) {
 		final StationCodes data = new StationCodes();
 		final CompoundTag lines = tag.getCompound("lines");
 		for (final String color : lines.getAllKeys()) {
@@ -123,6 +144,15 @@ public final class StationCodes extends SavedData {
 		for (final String id : routes.getAllKeys()) {
 			try {
 				data.routeColors.put(Long.parseLong(id), routes.getInt(id));
+			} catch (NumberFormatException ignored) {
+			}
+		}
+		final CompoundTag supplies = tag.getCompound("power_supplies");
+		for (final String id : supplies.getAllKeys()) {
+			try {
+				LinePowerSupply.byId(supplies.getString(id)).ifPresent(supply -> {
+					if (supply != LinePowerSupply.DEFAULT) data.powerSupplies.put(Long.parseLong(id), supply);
+				});
 			} catch (NumberFormatException ignored) {
 			}
 		}

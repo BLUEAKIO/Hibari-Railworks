@@ -45,6 +45,8 @@ loom {
 
 }
 
+sourceSets.client.java.srcDir(rootProject.file('common/src/client/java'))
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -149,6 +151,14 @@ if (project.hasProperty('krRuntimeChecks')) {
 		mods { kr_runtime_checks { sourceSet sourceSets.test } }
 		runs { client {
 			vmArg '-Dkr.runtimeChecks=true'
+			if (project.hasProperty('krWaistPowerChecks')) {
+				vmArg '-Dkr.waistPowerChecks=true'
+				vmArg "-Dkr.runtimeChecksOutput=${project.rootProject.file('build/guangzhou-waist-power/runtime/fabric').absolutePath}"
+			}
+			if (project.hasProperty('krLineSettingsChecks')) {
+				vmArg '-Dkr.lineSettingsChecks=true'
+				vmArg "-Dkr.runtimeChecksOutput=${project.rootProject.file('build/line-power-supply/runtime/fabric').absolutePath}"
+			}
 			if (project.hasProperty('krWaistChecks')) vmArg '-Dkr.waistChecks=true'
 		} }
 	}
@@ -157,7 +167,11 @@ if (project.hasProperty('krRuntimeChecks')) {
 		dependsOn tasks.named('testClasses')
 		doFirst { ext.runtimeChecksStartedAt = System.currentTimeMillis() }
 		doLast {
-			def report = project.file('build/runtime-checks/report.json')
+			def report = project.hasProperty('krWaistPowerChecks')
+					? rootProject.file('build/guangzhou-waist-power/runtime/fabric/report.json')
+					: project.hasProperty('krLineSettingsChecks')
+					? rootProject.file('build/line-power-supply/runtime/fabric/report.json')
+					: project.file('build/runtime-checks/report.json')
 			if (!report.isFile() || report.lastModified() < runtimeChecksStartedAt
 					|| !new groovy.json.JsonSlurper().parse(report).success) {
 				throw new GradleException("Fabric runtime checks failed; see " + report)

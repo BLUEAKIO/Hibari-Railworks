@@ -2,6 +2,7 @@ package dev.hibari.door.waist;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import dev.hibari.station.LinePowerSupply;
 
 import java.util.Objects;
 
@@ -44,6 +45,19 @@ public final class GuangzhouDoorWaist {
 	// Mode 2's existing artwork is a placeholder, only used when explicitly selected.
 	public static final ModeContents DEFAULT_CONTENTS = new ModeContents(Artwork.GAP, Artwork.EQUIPMENT_LIVE);
 	public static final Style DEFAULT_STYLE = DEFAULT_CONTENTS.styleFor(DEFAULT_MODE);
+	/** The index is one-based; zero means the server has not confirmed a complete row yet. */
+	public record Selection(long platformId, LinePowerSupply supply, int index, long layoutVersion) {
+		public Selection {
+			Objects.requireNonNull(supply);
+			if (index < 0 || layoutVersion < 0) throw new IllegalArgumentException("Invalid waist layout");
+		}
+		public Style style() {
+			if (supply != LinePowerSupply.THIRD_RAIL) return DEFAULT_STYLE;
+			return index > 0 && index % 2 == 0 ? new Style(Mode.MODE_2, Artwork.RAIL_LIVE)
+					: new Style(Mode.MODE_1, Artwork.EQUIPMENT_LIVE);
+		}
+	}
+	public static final Selection DEFAULT_SELECTION = new Selection(0, LinePowerSupply.DEFAULT, 0, 0);
 	private GuangzhouDoorWaist() { }
 
 	public static String geometryPath(boolean right) {

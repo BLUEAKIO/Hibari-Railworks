@@ -70,6 +70,17 @@ public final class ForgeRuntimeChecks {
 	private boolean finished;
 
 	public ForgeRuntimeChecks() {
+		if (Boolean.getBoolean("kr.waistPowerChecks")) {
+			var waist = new GuangzhouWaistPowerRuntimeChecks(output);
+			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) waist.tick(); });
+			return;
+		}
+		if (Boolean.getBoolean("kr.lineSettingsChecks")) {
+			var lines = new LinePowerSupplyRuntimeChecks(output, net.minecraftforge.fml.ModList.get()
+					.getModContainerById("mtr").orElseThrow().getModInfo().getVersion().toString());
+			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) lines.tick(); });
+			return;
+		}
 		if (Boolean.getBoolean("kr.waistChecks")) {
 			var waist = new GuangzhouWaistRuntimeChecks(output);
 			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) waist.tick(); });

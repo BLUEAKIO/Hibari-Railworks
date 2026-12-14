@@ -106,5 +106,9 @@
   "message.hibarirail.door_number_not_door": "请点击完整的 KR 双扇屏蔽门",
   "message.hibarirail.door_number_invalid_range": "首尾门须同款、同高且位于同一直线上（最多 128 组）",
   "message.hibarirail.door_number_permission": "你没有编辑铁路数据的权限",
-  "key.categories.hibarirail": "Hibari 云雀铁道"
+  "key.categories.hibarirail": "Hibari 云雀铁道",
+  "gui.hibarirail.power_supply": "供电方式",
+  "gui.hibarirail.power_supply.third_rail": "第三轨",
+  "gui.hibarirail.power_supply.overhead": "接触网",
+  "gui.hibarirail.power_supply_hint": "选择后立即保存，供后续屏蔽门显示使用。"
 }

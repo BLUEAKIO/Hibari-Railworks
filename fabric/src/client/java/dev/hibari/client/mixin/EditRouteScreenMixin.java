@@ -2,6 +2,7 @@ package dev.hibari.client.mixin;
 
 import dev.hibari.client.network.StationCodeClient;
 import dev.hibari.client.render.RouteStationNumberRow;
+import dev.hibari.client.screen.LinePowerSupplyControl;
 import mtr.client.ClientData;
 import mtr.data.Route;
 import mtr.data.Station;
@@ -24,6 +25,7 @@ import java.util.Map;
 @Mixin(EditRouteScreen.class)
 public abstract class EditRouteScreenMixin extends Screen {
 	@Unique private EditBox kivotosrailway$lineCode;
+	@Unique private LinePowerSupplyControl kivotosrailway$powerSupply;
 	@Unique private String kivotosrailway$initialCode;
 	@Unique private int kivotosrailway$initialColor;
 	@Unique private int kivotosrailway$revision;
@@ -31,7 +33,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 	@Unique private int kivotosrailway$stationScroll;
 	@Unique private int kivotosrailway$stationRevision;
 	@Unique private static final int STATION_ROW_HEIGHT = 24;
-	@Unique private static final int STATION_ROW_START = 126;
+	@Unique private static final int STATION_ROW_START = 156;
 
 	protected EditRouteScreenMixin(Component title) {
 		super(title);
@@ -56,6 +58,10 @@ public abstract class EditRouteScreenMixin extends Screen {
 		kivotosrailway$lineCode.setEditable(StationCodeClient.isReady());
 		kivotosrailway$revision = StationCodeClient.revision();
 		addRenderableWidget(kivotosrailway$lineCode);
+		final int supplyX = Math.max(190, width / 2);
+		kivotosrailway$powerSupply = new LinePowerSupplyControl(route.id, supplyX, 104,
+				Math.max(80, width - supplyX - 20));
+		addRenderableWidget(kivotosrailway$powerSupply.button());
 		if (kivotosrailway$stationRows == null) {
 			final Map<Long, Station> stations = new LinkedHashMap<>();
 			for (final var platform : route.platformIds) {
@@ -82,6 +88,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 
 	@Inject(method = "render", at = @At("HEAD"))
 	private void kivotosrailway$syncCode(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+		if (kivotosrailway$powerSupply != null) kivotosrailway$powerSupply.refresh();
 		if (kivotosrailway$lineCode != null && StationCodeClient.isReady() &&
 				kivotosrailway$revision != StationCodeClient.revision()) {
 			final Route route = (Route) ((EditNameColorScreenBaseAccessor) this).kivotosrailway$getData();
@@ -114,7 +121,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 		final int left = kivotosrailway$stationPanelLeft();
 		final String header = Component.translatable("gui.hibarirail.route_station_numbers").getString();
 		graphics.drawString(font, font.plainSubstrByWidth(header, width - left - 16),
-				left, 108, 0xFFFFFFFF);
+				left, STATION_ROW_START - 18, 0xFFFFFFFF);
 		if (kivotosrailway$stationRows.isEmpty()) {
 			graphics.drawString(font, Component.translatable("gui.hibarirail.no_route_stations"),
 					left, STATION_ROW_START, 0xFFAAAAAA);

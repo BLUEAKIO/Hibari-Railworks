@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -29,6 +30,8 @@ public final class StationCodeNetworking {
 	public static final ResourceLocation UPDATE = id("station_codes_update");
 	public static final ResourceLocation BATCH_UPDATE = id("station_codes_batch_update");
 	public static final ResourceLocation SNAPSHOT = id("station_codes_snapshot");
+	public static final ResourceLocation POWER_SUPPLY_UPDATE = id("line_power_supply_update");
+	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final int MAX_CODE_LENGTH = 24;
 	public static final int MAX_BATCH_ENTRIES = 1024;
 	private static final long REQUEST_INTERVAL_NANOS = 2_000_000_000L;
@@ -48,7 +51,9 @@ public final class StationCodeNetworking {
 			LAST_REQUEST.remove(handler.player.getUUID());
 			UPDATE_WINDOWS.remove(handler.player.getUUID());
 			BATCH_WINDOWS.remove(handler.player.getUUID());
+			POWER_SUPPLIES.forget(handler.player.getUUID());
 		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> POWER_SUPPLIES.clear());
 		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> sendSnapshot(player));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (final var dimension : DIRTY_LEVELS) {
@@ -81,6 +86,15 @@ public final class StationCodeNetworking {
 			final int color = packet.readInt();
 			final String value = packet.readUtf(MAX_CODE_LENGTH).trim();
 			server.execute(() -> update(player, station, id, color, value));
+		});
+		ServerPlayNetworking.registerGlobalReceiver(POWER_SUPPLY_UPDATE, (server, player, handler, packet, responseSender) -> {
+			if (!POWER_SUPPLIES.allowUpdate(player.getUUID())) return;
+			final long routeId = packet.readLong();
+			final String supplyId = packet.readUtf(LinePowerSupply.MAX_ID_LENGTH);
+			server.execute(() -> {
+				if (POWER_SUPPLIES.update(player, routeId, supplyId)) DIRTY_LEVELS.add(player.serverLevel().dimension());
+				else if (!player.isRemoved()) sendSnapshot(player);
+			});
 		});
 		ServerPlayNetworking.registerGlobalReceiver(BATCH_UPDATE, (server, player, handler, packet, responseSender) -> {
 			final long now = System.nanoTime();

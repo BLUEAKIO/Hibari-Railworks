@@ -26,7 +26,7 @@ python scripts/check_extshape_compat.py
 
 ## 门扇腰线与固定提示贴纸
 
-腰线面绑定 #waist，通过 ModeContents／ModeResolver 为整对门选择内容。两个模式预留独立内容，默认显示注意空隙；同一对门的左右扇保持一致，目前没有游戏内切换界面。
+腰线面绑定 #waist，生产默认由 StyleResolver 读取服务端供电与整对门索引：接触网显示注意空隙，第三轨按门序交替两种带电警示；同一对门的左右扇保持一致。供电方式在 YMTR 线路编辑页选择，同站台多线第三轨优先。ModeContents／ModeResolver 仍为显式扩展保留两个独立内容槽位，resetModeResolver() 恢复生产联动。固定贴纸与玻璃腰线不参与这种切换。
 
 固定提示贴纸通过 exports.json 的 fixed_textures 声明，面分别绑定 #notice_light_bell 和 #notice_queue_by_arrows。两张 PNG 不随腰线模式切换，沿用门扇动画坐标。各纹理使用自己的 UV 分辨率；保留工程中的裁切和翻转，不根据 PNG 像素尺寸自动重设 UV。
 

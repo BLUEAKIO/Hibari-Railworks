@@ -4,6 +4,8 @@ import dev.hibari.door.number.DoorNumberService;
 import dev.hibari.door.number.DoorNumberToolItem;
 import dev.hibari.door.number.DoorNumbering;
 import dev.hibari.station.StationCodes;
+import dev.hibari.station.LinePowerSupply;
+import dev.hibari.station.LinePowerSupplyService;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -31,8 +33,9 @@ import java.util.function.Supplier;
 /** Forge transport for shared display data and server-authoritative door numbering. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
-	// Version 2 batches queries and adds editing packets. Reject old, incompatible peers.
-	private static final String VERSION = "2";
+	// Version 3 adds route power-supply editing and station snapshot requests.
+	private static final String VERSION = "3";
+	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
 			new ResourceLocation("hibarirail", "display"), () -> VERSION, VERSION::equals, VERSION::equals);
 	private static final DoorNumberService SERVICE = new DoorNumberService("hibarirail", new DoorNumberService.Transport() {
@@ -69,6 +72,10 @@ public final class ForgeDisplayNetwork {
 				DoorNumberApply::decode, DoorNumberApply::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 		CHANNEL.registerMessage(5, DoorNumberResult.class, DoorNumberResult::encode,
 				DoorNumberResult::decode, DoorNumberResult::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+		CHANNEL.registerMessage(6, StationRequest.class, StationRequest::encode,
+				StationRequest::decode, StationRequest::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+		CHANNEL.registerMessage(7, PowerSupplyUpdate.class, PowerSupplyUpdate::encode,
+				PowerSupplyUpdate::decode, PowerSupplyUpdate::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGH)
@@ -85,10 +92,16 @@ public final class ForgeDisplayNetwork {
 	}
 
 	@SubscribeEvent
-	public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) { SERVICE.forget(event.getEntity().getUUID()); }
+	public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+		SERVICE.forget(event.getEntity().getUUID());
+		POWER_SUPPLIES.forget(event.getEntity().getUUID());
+	}
 
 	@SubscribeEvent
-	public static void stopped(ServerStoppedEvent event) { SERVICE.clear(); }
+	public static void stopped(ServerStoppedEvent event) {
+		SERVICE.clear();
+		POWER_SUPPLIES.clear();
+	}
 
 	@SubscribeEvent
 	public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -108,6 +121,12 @@ public final class ForgeDisplayNetwork {
 
 	private static void send(ServerPlayer player, Object packet) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet); }
 
+	public static void requestStationCodes() { CHANNEL.sendToServer(new StationRequest()); }
+
+	public static void updatePowerSupply(long routeId, LinePowerSupply supply) {
+		CHANNEL.sendToServer(new PowerSupplyUpdate(routeId, supply.id()));
+	}
+
 	public static void requestDoorNumbers(List<BlockPos> anchors) { CHANNEL.sendToServer(new DoorNumberQuery(List.copyOf(anchors))); }
 
 	public static void applyDoorNumbers(String start, List<String> inside, List<String> outside) {
@@ -126,6 +145,42 @@ public final class ForgeDisplayNetwork {
 		private static void handle(StationSnapshot packet, Supplier<NetworkEvent.Context> supplier) {
 			NetworkEvent.Context context = supplier.get();
 			context.enqueueWork(() -> ForgeClientPackets.stationSnapshot(packet.data));
+			context.setPacketHandled(true);
+		}
+	}
+
+	private record StationRequest() {
+		private static void encode(StationRequest packet, FriendlyByteBuf buffer) { }
+		private static StationRequest decode(FriendlyByteBuf buffer) { return new StationRequest(); }
+		private static void handle(StationRequest packet, Supplier<NetworkEvent.Context> supplier) {
+			final NetworkEvent.Context context = supplier.get();
+			final ServerPlayer player = context.getSender();
+			if (player != null && POWER_SUPPLIES.allowRequest(player.getUUID())) {
+				context.enqueueWork(() -> { if (!player.isRemoved()) sendSnapshot(player); });
+			}
+			context.setPacketHandled(true);
+		}
+	}
+
+	private record PowerSupplyUpdate(long routeId, String supplyId) {
+		private static void encode(PowerSupplyUpdate packet, FriendlyByteBuf buffer) {
+			buffer.writeLong(packet.routeId);
+			buffer.writeUtf(packet.supplyId, LinePowerSupply.MAX_ID_LENGTH);
+		}
+		private static PowerSupplyUpdate decode(FriendlyByteBuf buffer) {
+			return new PowerSupplyUpdate(buffer.readLong(), buffer.readUtf(LinePowerSupply.MAX_ID_LENGTH));
+		}
+		private static void handle(PowerSupplyUpdate packet, Supplier<NetworkEvent.Context> supplier) {
+			final NetworkEvent.Context context = supplier.get();
+			final ServerPlayer player = context.getSender();
+			if (player != null && POWER_SUPPLIES.allowUpdate(player.getUUID())) {
+				context.enqueueWork(() -> {
+					if (POWER_SUPPLIES.update(player, packet.routeId, packet.supplyId)) {
+						final CompoundTag snapshot = StationCodes.get(player.serverLevel()).displaySnapshot();
+						player.serverLevel().players().forEach(viewer -> send(viewer, new StationSnapshot(snapshot)));
+					} else if (!player.isRemoved()) sendSnapshot(player);
+				});
+			}
 			context.setPacketHandled(true);
 		}
 	}

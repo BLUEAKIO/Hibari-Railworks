@@ -5,6 +5,10 @@ import net.minecraft.core.Direction;
 import dev.hibari.door.waist.GuangzhouDoorWaist.Artwork;
 import dev.hibari.door.waist.GuangzhouDoorWaist.Mode;
 import dev.hibari.door.waist.GuangzhouDoorWaist.ModeContents;
+import dev.hibari.station.LinePowerSupply;
+import mtr.data.Route;
+import mtr.data.TransportMode;
+import java.util.List;
 
 /** A pair shares its mode; each mode keeps independently configured, distinct content. */
 public final class GuangzhouWaistRegression {
@@ -34,6 +38,48 @@ public final class GuangzhouWaistRegression {
 		expect(NullPointerException.class, () -> new ModeContents(Artwork.GAP, null));
 		expect(NullPointerException.class, () -> defaults.styleFor(null));
 		System.out.println("Guangzhou waist mode regressions passed: independent content, selection and invalid configuration");
+		powerAndLayouts();
+	}
+
+	private static void powerAndLayouts() {
+		Route overhead = new Route(10, TransportMode.TRAIN), third = new Route(20, TransportMode.TRAIN);
+		overhead.platformIds.add(new Route.RoutePlatform(1));
+		overhead.platformIds.add(new Route.RoutePlatform(2));
+		third.platformIds.add(new Route.RoutePlatform(1)); third.isHidden = true;
+		var supplies = new java.util.HashMap<Long, LinePowerSupply>(); supplies.put(20L, LinePowerSupply.THIRD_RAIL);
+		java.util.function.LongFunction<LinePowerSupply> supply = id -> supplies.getOrDefault(id, LinePowerSupply.DEFAULT);
+		check(GuangzhouWaistLayouts.thirdRailPlatforms(List.of(), supply).isEmpty(), "Empty platform default");
+		check(GuangzhouWaistLayouts.thirdRailPlatforms(List.of(overhead), supply).isEmpty(), "Overhead default");
+		check(GuangzhouWaistLayouts.thirdRailPlatforms(List.of(overhead, third), supply).equals(java.util.Set.of(1L)), "Hidden third rail must win only its platform");
+		check(GuangzhouWaistLayouts.thirdRailPlatforms(List.of(third, overhead), supply).equals(java.util.Set.of(1L)), "Route order changed power");
+		supplies.clear();
+		check(GuangzhouWaistLayouts.thirdRailPlatforms(List.of(third, overhead), supply).isEmpty(), "Last third rail did not revert");
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			GuangzhouWaistLayouts data = new GuangzhouWaistLayouts();
+			BlockPos first = new BlockPos(-37, 80, -19); Direction across = facing.getClockWise();
+			var row = GuangzhouWaistLayouts.Row.of(1, first, facing);
+			List<BlockPos> anchors = java.util.stream.IntStream.range(0, 6).mapToObj(i -> first.relative(across, i * 5)).toList();
+			var reversed = new java.util.ArrayList<>(anchors); java.util.Collections.reverse(reversed);
+			check(data.confirm(row, reversed.subList(0, 2), false) == null, "Partial first scan assigned indices");
+			var layout = data.confirm(row, reversed, true);
+			check(layout.anchors().equals(anchors), "Facing sort with gaps failed");
+			for (int i = 0; i < 6; i++) {
+				check(layout.index(anchors.get(i)) == i + 1, "One-based group index");
+				var selection = new GuangzhouDoorWaist.Selection(1, LinePowerSupply.THIRD_RAIL, i + 1, layout.version());
+				check(selection.style().artwork() == (i % 2 == 0 ? Artwork.EQUIPMENT_LIVE : Artwork.RAIL_LIVE), "Third rail does not alternate");
+				check(new GuangzhouDoorWaist.Selection(1, LinePowerSupply.OVERHEAD, i + 1, layout.version()).style().artwork() == Artwork.GAP, "Overhead did not choose gap");
+			}
+			check(data.confirm(row, anchors.subList(3, 6), false).equals(layout), "Unloaded chunk renumbered row");
+			check(data.confirm(row, anchors, true).version() == layout.version(), "Unchanged layout changed version");
+			var loaded = GuangzhouWaistLayouts.load(data.save(new net.minecraft.nbt.CompoundTag()));
+			check(loaded.layout(row).equals(layout), "Saved row changed after reload");
+			var shortened = loaded.confirm(row, anchors.subList(1, 6), true);
+			check(shortened.version() > layout.version() && shortened.index(anchors.get(1)) == 1, "Removal failed to reindex");
+			check(loaded.layout(GuangzhouWaistLayouts.Row.of(2, first, facing)) == null, "Rows mixed platforms");
+			check(loaded.layout(GuangzhouWaistLayouts.Row.of(1, first.relative(facing, 3), facing)) == null, "Rows mixed parallel lines");
+		}
+		check(new GuangzhouDoorWaist.Selection(1, LinePowerSupply.THIRD_RAIL, 0, 0).style().artwork() == Artwork.EQUIPMENT_LIVE, "Missing index removed electrical warning");
+		System.out.println("Guangzhou waist power/layout regressions passed: mixed/hidden routes, six groups, four directions, incomplete scans and persistence");
 	}
 
 	private static void check(boolean valid, String message) {

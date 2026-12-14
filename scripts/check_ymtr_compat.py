@@ -149,6 +149,8 @@ def check(platform):
                         targets.add((False, owner, name, '(' + descriptor))
         else:
             assert f'versionRange="[{BASELINE},)"' in jar.read('META-INF/mods.toml').decode('utf8')
+            # Forge's native route-editor event adapter reads this non-Minecraft field reflectively.
+            targets.add((True, 'mtr/screen/EditNameColorScreenBase', 'data', 'Lmtr/data/NameColorDataBase;'))
         assert not any(n.startswith('mtr/') for n in jar.namelist()), 'YMTR embedded in Hibari release'
     for owner in referenced_classes:
         assert all(owner in api for api in apis), f'Missing YMTR class {owner}'

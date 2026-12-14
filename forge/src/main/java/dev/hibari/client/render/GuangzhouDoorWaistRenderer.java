@@ -1,6 +1,7 @@
 package dev.hibari.client.render;
 
 import dev.hibari.door.GuangzhouPsdDoorBlock;
+import dev.hibari.door.GuangzhouPsdDoorBlockEntity;
 import dev.hibari.door.waist.GuangzhouDoorWaist;
 import dev.hibari.door.waist.DoorWaistGeometry;
 import dev.hibari.door.waist.GuangzhouDoorWaist.Mode;
@@ -34,6 +35,10 @@ public final class GuangzhouDoorWaistRenderer {
 	public interface ModeResolver {
 		Mode resolve(Level level, BlockPos groupAnchor);
 	}
+	@FunctionalInterface
+	public interface StyleResolver {
+		Style resolve(Level level, BlockPos groupAnchor);
+	}
 
 	private static final Map<GuangzhouDoorWaist.Artwork, ResourceLocation> TEXTURES = new java.util.EnumMap<>(GuangzhouDoorWaist.Artwork.class);
 	private static final Map<BlockPos, Style> PAIRS = new HashMap<>();
@@ -42,7 +47,7 @@ public final class GuangzhouDoorWaistRenderer {
 	private static final Map<Boolean, Model> GEOMETRY = new HashMap<>();
 	private static WeakReference<Level> cachedWorld = new WeakReference<>(null);
 	private static long cachedTick = Long.MIN_VALUE;
-	private static ModeResolver resolver = (level, anchor) -> GuangzhouDoorWaist.DEFAULT_MODE;
+	private static StyleResolver resolver = GuangzhouDoorWaistRenderer::serverStyle;
 	private static ModeContents modeContents = GuangzhouDoorWaist.DEFAULT_CONTENTS;
 	static {
 		for (var artwork : GuangzhouDoorWaist.Artwork.values()) {
@@ -54,11 +59,25 @@ public final class GuangzhouDoorWaistRenderer {
 
 	/** Select a mode for the whole pair, keyed by dimension and the left lower leaf. Call on the client thread. */
 	public static void setModeResolver(ModeResolver value) {
+		Objects.requireNonNull(value);
+		setStyleResolver((level, anchor) -> {
+			Mode mode = value.resolve(level, anchor);
+			return modeContents.styleFor(mode == null ? GuangzhouDoorWaist.DEFAULT_MODE : mode);
+		});
+	}
+
+	/** Final material selection is independent of the reserved two-slot mode configuration. */
+	public static void setStyleResolver(StyleResolver value) {
 		resolver = Objects.requireNonNull(value);
 		clearPairCache();
 	}
 
-	public static void resetModeResolver() { setModeResolver((level, anchor) -> GuangzhouDoorWaist.DEFAULT_MODE); }
+	public static void resetModeResolver() { setStyleResolver(GuangzhouDoorWaistRenderer::serverStyle); }
+
+	private static Style serverStyle(Level level, BlockPos anchor) {
+		return level.hasChunkAt(anchor) && level.getBlockEntity(anchor) instanceof GuangzhouPsdDoorBlockEntity door
+				? door.waistSelection().style() : null;
+	}
 
 	/** Replace both modes' contents together, so callers cannot leave a half-updated configuration. */
 	public static void setModeContents(ModeContents value) {
@@ -109,8 +128,9 @@ public final class GuangzhouDoorWaistRenderer {
 		BlockPos anchor = GuangzhouDoorWaist.groupAnchor(lower, state.getValue(BlockPSDAPGDoorBase.FACING),
 				state.getValue(BlockPSDAPGDoorBase.SIDE) == EnumSide.RIGHT);
 		return PAIRS.computeIfAbsent(anchor, key -> {
-			Mode mode = resolver.resolve(level, key);
-			return modeContents.styleFor(mode == null ? GuangzhouDoorWaist.DEFAULT_MODE : mode);
+			Style style = resolver.resolve(level, key);
+			if (style == null && entity instanceof GuangzhouPsdDoorBlockEntity door) style = door.waistSelection().style();
+			return style == null ? GuangzhouDoorWaist.DEFAULT_STYLE : style;
 		});
 	}
 

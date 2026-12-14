@@ -106,5 +106,9 @@
   "message.hibarirail.door_number_not_door": "請點擊完整的 KR 雙扇月台門",
   "message.hibarirail.door_number_invalid_range": "首尾門須同款、同高且位於同一直線上（最多 128 組）",
   "message.hibarirail.door_number_permission": "你沒有編輯鐵路資料的權限",
-  "key.categories.hibarirail": "Hibari 云雀铁道"
+  "key.categories.hibarirail": "Hibari 云雀铁道",
+  "gui.hibarirail.power_supply": "供電方式",
+  "gui.hibarirail.power_supply.third_rail": "第三軌",
+  "gui.hibarirail.power_supply.overhead": "接觸網",
+  "gui.hibarirail.power_supply_hint": "選擇後立即儲存，供後續月台門顯示使用。"
 }

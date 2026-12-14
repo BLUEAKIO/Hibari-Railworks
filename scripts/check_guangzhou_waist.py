@@ -59,4 +59,9 @@ def check_guangzhou_waist(jar):
     assert "dev/hibari/door/waist/GuangzhouDoorWaist$Mode.class" in names
     assert "dev/hibari/door/waist/GuangzhouDoorWaist$ModeContents.class" in names
     assert "dev/hibari/client/render/GuangzhouDoorWaistRenderer$ModeResolver.class" in names
-    assert "dev/hibari/client/render/GuangzhouDoorWaistRenderer$StyleResolver.class" not in names
+    assert "dev/hibari/client/render/GuangzhouDoorWaistRenderer$StyleResolver.class" in names
+    assert "dev/hibari/door/waist/GuangzhouDoorWaist$Selection.class" in names
+    assert "dev/hibari/door/waist/GuangzhouWaistLayouts.class" in names
+    for implementation in ("LinePowerSupply", "LinePowerSupplyService"):
+        assert "dev/hibari/station/" + implementation + ".class" in names, implementation
+    assert not any(name.startswith("dev/hibari/testing/") for name in names), "Runtime checks leaked into release"

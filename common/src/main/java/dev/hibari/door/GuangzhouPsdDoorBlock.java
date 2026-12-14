@@ -16,6 +16,24 @@ import org.jetbrains.annotations.NotNull;
 
 /** KR-layout Guangzhou full-height door; YMTR continues to control train opening. */
 public final class GuangzhouPsdDoorBlock extends BlockPSDDoor {
+	@Override
+	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+		super.onPlace(state, level, pos, previous, moving);
+		if (previous.getBlock() != this || previous.getValue(FACING) != state.getValue(FACING)
+				|| previous.getValue(SIDE) != state.getValue(SIDE) || previous.getValue(HALF) != state.getValue(HALF)) invalidateWaist(level, pos, state);
+	}
+
+	@Override
+	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+		if (next.getBlock() != this || next.getValue(FACING) != state.getValue(FACING)
+				|| next.getValue(SIDE) != state.getValue(SIDE) || next.getValue(HALF) != state.getValue(HALF)) invalidateWaist(level, pos, state);
+		super.onRemove(state, level, pos, next, moving);
+	}
+
+	private static void invalidateWaist(Level level, BlockPos pos, BlockState state) {
+		if (level instanceof ServerLevel serverLevel) dev.hibari.door.waist.GuangzhouWaistLayouts.get(serverLevel)
+				.invalidate(state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER ? pos.below() : pos, state.getValue(FACING));
+	}
 	public GuangzhouPsdDoorBlock() {
 		super(0);
 	}
@@ -43,6 +61,7 @@ public final class GuangzhouPsdDoorBlock extends BlockPSDDoor {
 	@Override
 	public <T extends BlockEntityMapper> void tick(Level level, BlockPos pos, T blockEntity) {
 		super.tick(level, pos, blockEntity);
+		if (level instanceof ServerLevel serverLevel && blockEntity instanceof GuangzhouPsdDoorBlockEntity door) door.tickWaist(serverLevel);
 		if (level instanceof ServerLevel serverLevel && RedstoneDoorSupport.shouldUpdate(serverLevel, pos, blockEntity.getBlockState())) {
 			RedstoneDoorSupport.update(serverLevel, pos);
 		}
