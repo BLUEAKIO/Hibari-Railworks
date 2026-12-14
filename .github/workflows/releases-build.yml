@@ -53,6 +53,9 @@ jobs:
       - name: verify distributable jars
         run: python3 scripts/check_extshape_compat.py
 
+      - name: check YMTR 3.6.7.1 and 3.6.7.2 compatibility
+        run: python3 scripts/check_ymtr_compat.py
+
       - name: Upload Release Artifacts
         uses: softprops/action-gh-release@v2
         with:

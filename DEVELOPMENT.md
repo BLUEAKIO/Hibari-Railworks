@@ -30,6 +30,31 @@ YMTR API 基准为 1.20.1-3.6.7.1，对照上游提交 6cebeed91b42ee9f486b5d420
 
 两份依赖均供开发和 CI 使用，不内嵌进发行 JAR。可选 YJCM／ANTE 由 gradle.properties 指定 Fabric 开发 JAR，Forge 不直接依赖其客户端接口。Architectury 由当前 YMTR 要求，开发环境继续加载；Hibari 不另行声明前置。
 
+## YMTR 新旧版本兼容
+
+默认编译基准与运行最低版本均保留 `1.20.1-3.6.7.1`，同时支持 `1.20.1-3.6.7.2`。新版开发 JAR 分别保存在 `fabric/local-deps/MTR-fabric-1.20.1-3.6.7.2.jar`、`forge/local-deps/MTR-forge-1.20.1-3.6.7.2.jar`，与基准 JAR 一并供兼容检查使用，不内嵌进 Hibari 发行包。
+
+分别用新旧依赖构建并检查两端正式包：
+
+```powershell
+.\gradlew.bat build --offline "-Pymtr_version=1.20.1-3.6.7.2"
+python scripts/check_extshape_compat.py
+python scripts/check_ymtr_compat.py
+.\gradlew.bat build --offline
+python scripts/check_extshape_compat.py
+python scripts/check_ymtr_compat.py
+```
+
+`check_ymtr_compat.py` 读取 Hibari 发行包实际引用的 YMTR 类型、成员、Fabric 编辑页字段和 Mixin refmap 目标，分别对照两版平台 JAR；同时检查真实版本、Java 17、最低前置与未内嵌 YMTR。推送和 Release 工作流在默认基准构建后执行此项检查。接口检查不代替游戏内验收。
+
+Fabric 先从 `fabric/local-deps/` 查找所选编译依赖，再回退到 `run/mods/`；`-Pymtr_version` 不自动替换运行目录里的 Fabric 模组。实机测试新版时先备份配置，使用独立目录或只保留一版 YMTR，避免重复加载。Forge 从 `forge/local-deps/` 选择编译及开发运行依赖，不应在 `forge/run/mods/` 再放另一版。启动游戏前仍须取得本次许可。
+
+共有测试补充可选 `kr.ymtrChecks`／`kr.expectedYmtrVersion` JVM 属性，用于记录实际加载版本与检查 YMTR 目标类；`kr.runtimeChecksOutput` 可指定独立报告目录。已有腰线测试入口开启后，设置 `kr.glassWaistChecks=true` 可切换为 1／2／3／5 格普通和仅色带玻璃正反面、资源重载及无线路状态检查；`kr.glassWaistOutput` 可单独指定输出位置。这些属性只用于显式加载的测试模组，不进入正式包。
+
+2026-12-15 使用 Java 17 分别按 YMTR 3.6.7.1、3.6.7.2 完成根目录双端离线构建，模型导出、回归与两轮发行包检查均通过。Fabric 的 47 个 YMTR 类型、102 处成员引用及 Mixin 目标，Forge 的 38 个类型、78 处成员引用均可在两版解析；每端另有 9 处 Minecraft 继承调用由双版本编译核对。标准产物已恢复为最低版本编译。
+
+本轮同步没有启动 Hibari 客户端；KR 已有的实测结果不计作 Hibari 的新版实机验收。共有改动同时覆盖 Fabric、Forge，Hibari 的包名、品牌、LGPL 许可与公开内容范围保持不变。
+
 ## 兼容范围
 
 Forge 已对齐 KR 的共有实现：隧道混凝土 12 种形状、默认全高／半高门、Tokyu、广州 2017 和保留注册的兰州门，含红石、盖板显示、地面导向、编号查询和车站显示数据同步。兰州门不出现在创造模式页；不注册 KR 独有门款或线路色、标志方块。

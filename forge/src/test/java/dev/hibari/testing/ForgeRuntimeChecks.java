@@ -62,7 +62,7 @@ public final class ForgeRuntimeChecks {
 	private static final BlockPos LAST = new BlockPos(4, 80, 0);
 	private static final BlockPos PICK = new BlockPos(8, 80, 0);
 	private final Map<String, Object> checks = java.util.Collections.synchronizedMap(new LinkedHashMap<>());
-	private final Path output = Path.of("../build/runtime-checks");
+	private final Path output = Path.of(System.getProperty("kr.runtimeChecksOutput", "../build/runtime-checks"));
 	private CompletableFuture<Void> pending;
 	private int stage;
 	private int ticks;
@@ -92,6 +92,15 @@ public final class ForgeRuntimeChecks {
 						return;
 					}
 					if (!(client.screen instanceof TitleScreen)) return;
+					if (Boolean.getBoolean("kr.ymtrChecks")) {
+						String version = net.minecraftforge.fml.ModList.get().getModContainerById("mtr").orElseThrow().getModInfo().getVersion().toString();
+						checks.put("ymtr_version", version);
+						checks.put("game_directory", client.gameDirectory.getAbsolutePath());
+						check(version.equals(System.getProperty("kr.expectedYmtrVersion")), "expected_ymtr_version_loaded");
+						for (String target : List.of("mtr.screen.EditStationScreen", "mtr.screen.EditRouteScreen", "mtr.render.RenderPSDAPGDoor", "mtr.render.RenderRouteBase")) {
+							Class.forName(target); check(true, "loaded_target_" + target);
+						}
+					}
 					client.options.pauseOnLostFocus = false;
 					String world = "qa-fixes-" + System.currentTimeMillis();
 					checks.put("world", world);

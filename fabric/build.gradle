@@ -58,9 +58,11 @@ dependencies {
 	// External LGPL dependency: never include Extshape classes or model geometry in the KR jar.
 	modImplementation "maven.modrinth:tb7kCxSW:${project.extshape_version}"
 	def ymtrJarName = "MTR-fabric-${project.ymtr_version}.jar"
-	def ymtrJar = rootProject.file("run/mods/${ymtrJarName}")
+	// Additional API snapshots stay outside run/mods to avoid loading two YMTR versions.
+	def ymtrJar = file("local-deps/${ymtrJarName}")
+	if (!ymtrJar.isFile()) ymtrJar = rootProject.file("run/mods/${ymtrJarName}")
 	if (!ymtrJar.isFile()) {
-		throw new GradleException("Missing YMTR ${ymtrJarName} in run/mods")
+		throw new GradleException("Missing YMTR ${ymtrJarName} in fabric/local-deps or run/mods")
 	}
 	modCompileOnly files(ymtrJar)
 	// Sodium 0.5.x compiles chunks through its own BlockRenderContext. This

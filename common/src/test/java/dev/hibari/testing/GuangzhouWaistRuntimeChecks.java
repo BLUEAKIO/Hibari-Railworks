@@ -52,9 +52,15 @@ public final class GuangzhouWaistRuntimeChecks {
 	private volatile long actionTick;
 	private int stage, ticks, totalTicks, reloadSettledTicks;
 	private boolean finished;
-	public GuangzhouWaistRuntimeChecks(Path output) { this.output = output; }
+	private final GuangzhouGlassWaistRuntimeChecks glassChecks;
+	public GuangzhouWaistRuntimeChecks(Path output) {
+		this.output = output;
+		glassChecks = Boolean.getBoolean("kr.glassWaistChecks")
+				? new GuangzhouGlassWaistRuntimeChecks(Path.of(System.getProperty("kr.glassWaistOutput", output.toString()))) : null;
+	}
 
 	public void tick() {
+		if (glassChecks != null) { glassChecks.tick(); return; }
 		if (finished) return;
 		Minecraft client = Minecraft.getInstance();
 		try {
