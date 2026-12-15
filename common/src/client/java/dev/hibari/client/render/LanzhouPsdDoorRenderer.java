@@ -1,6 +1,5 @@
 package dev.hibari.client.render;
 
-
 import dev.hibari.door.LanzhouPsdDoorBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -9,13 +8,10 @@ import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock.EnumSide;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -29,8 +25,7 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 	public static final ResourceLocation LEFT_UPPER = model("lanzhou_door_left_upper");
 	public static final ResourceLocation RIGHT_LOWER = model("lanzhou_door_right_lower");
 	public static final ResourceLocation RIGHT_UPPER = model("lanzhou_door_right_upper");
-	private final Map<ResourceLocation, Parts> partsById = new HashMap<>();
-	private final RandomSource modelRandom = RandomSource.create();
+	private final Map<ResourceLocation, DoorLeafMesh> partsById = new HashMap<>();
 
 	private static ResourceLocation model(String name) {
 		return new ResourceLocation("hibarirail",
@@ -46,6 +41,7 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 		}
 		final BlockState state = entity.getBlockState();
 		final boolean upper = state.getValue(BlockPSDAPGDoorBase.HALF) == DoubleBlockHalf.UPPER;
+		final Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING);
 		final EnumSide side = state.getValue(BlockPSDAPGDoorBase.SIDE);
 		final ResourceLocation id = side == EnumSide.LEFT ? upper ? LEFT_UPPER : LEFT_LOWER
 				: upper ? RIGHT_UPPER : RIGHT_LOWER;
@@ -54,10 +50,9 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 		if (model == null) {
 			return;
 		}
-		Parts parts = partsById.get(id);
+		DoorLeafMesh parts = partsById.get(id);
 		if (parts == null || parts.source() != model) {
-			parts = new Parts(model, ForgeLeafPartModel.lanzhou(model, upper, false),
-					ForgeLeafPartModel.lanzhou(model, upper, true));
+			parts = new DoorLeafMesh(model, true, upper);
 			partsById.put(id, parts);
 		}
 
@@ -65,16 +60,11 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 		final float slide = open * (side == EnumSide.RIGHT ? -1 : 1);
 		poseStack.pushPose();
 		poseStack.translate(0.5, 0, 0.5);
-		poseStack.mulPose(Axis.YP.rotationDegrees(-state.getValue(BlockPSDAPGDoorBase.FACING).toYRot()));
+		poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
 		poseStack.translate(-0.5, 0, -0.5);
 		poseStack.translate(slide, 0, 0);
 
-		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, parts.frame(), state,
-				entity.getBlockPos(), poseStack, buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS)),
-				false, modelRandom, 42L, overlay);
-		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, parts.pane(), state,
-				entity.getBlockPos(), poseStack, buffers.getBuffer(Sheets.translucentCullBlockSheet()),
-				false, modelRandom, 42L, overlay);
+		parts.render(entity, level, poseStack, buffers, light, overlay, false, facing);
 		poseStack.popPose();
 		GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
 	}
@@ -82,8 +72,5 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 	@Override
 	public boolean shouldRenderOffScreen(LanzhouPsdDoorBlockEntity entity) {
 		return true;
-	}
-
-	private record Parts(BakedModel source, BakedModel frame, BakedModel pane) {
 	}
 }

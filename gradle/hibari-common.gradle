@@ -20,6 +20,10 @@ sourceSets.main.java.srcDir(rootProject.file('common/src/main/java'))
 sourceSets.main.resources.srcDir(rootProject.file('resources'))
 sourceSets.test.java.srcDir(rootProject.file('common/src/test/java'))
 
+// Uppercase notices are not valid resource IDs. Ship them with the licenses on both loaders.
+def fontNotices = ['OFL.txt', 'README.md', 'SOURCE_HAN_SANS_LICENSE.txt']
+sourceSets.main.resources.exclude(fontNotices.collect { "assets/hibarirail/font/$it".toString() })
+
 def addNotices = { Jar task ->
 	task.from(rootProject.file('LICENSE')) {
 		rename { 'LICENSE_hibari-railworks' }
@@ -27,6 +31,10 @@ def addNotices = { Jar task ->
 	task.from(rootProject.file('THIRD_PARTY_NOTICES.md'))
 	task.from(rootProject.file('LICENSES/third-party')) {
 		into 'META-INF/licenses/hibari-railworks'
+	}
+	task.from(rootProject.file('resources/assets/hibarirail/font')) {
+		include fontNotices
+		into 'META-INF/licenses/hibari-railworks/fonts'
 	}
 }
 

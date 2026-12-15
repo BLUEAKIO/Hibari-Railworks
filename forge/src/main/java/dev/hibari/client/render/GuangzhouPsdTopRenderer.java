@@ -60,17 +60,20 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 	private static final float SIGN_Z = 2F / 16 - FACE_OFFSET;
 	private static final int MAX_SCAN = 128;
 	private static final Map<Level, Map<BlockPos, CachedRun>> RUNS = new WeakHashMap<>();
-	private static final Map<Long, CachedRoute> ROUTES = new HashMap<>();
-	private static final Map<StopKey, CachedStops> STOPS = new HashMap<>();
-	private static final Map<BranchKey, CachedBranch> BRANCHES = new HashMap<>();
-	private static Map<Long, List<Route>> stationRoutes = Map.of();
-	private static long stationRoutesCheckedAt;
 	private record CachedRun(Direction facing, long checkedAt, int glassLeft, int glassRight) { }
-	private record CachedRoute(Route route, long checkedAt) { }
-	private record StopKey(long routeId, int currentIndex, int codeRevision) { }
-	private record CachedStops(Route route, long checkedAt, List<Stop> stops) { }
-	private record BranchKey(long routeId, boolean leftward) { }
-	private record CachedBranch(Route route, long checkedAt, BranchMatch match) { }
+	private record Display(long platformId, int glassPanels, int segmentStart, boolean door, boolean leftward) { }
+	private record StopKey(Route route, int currentIndex) { }
+	private record BranchKey(Route route, boolean leftward) { }
+	private static final PsdDisplayCache<Display, SignSpec> SIGNS =
+			new PsdDisplayCache<>(512, GuangzhouPsdTopRenderer::sign);
+	private static final PsdDisplayCache<Long, Route> ROUTES =
+			new PsdDisplayCache<>(1024, GuangzhouPsdTopRenderer::routeForPlatform);
+	private static final PsdDisplayCache<StopKey, List<Stop>> STOPS =
+			new PsdDisplayCache<>(128, GuangzhouPsdTopRenderer::buildStops);
+	private static final PsdDisplayCache<BranchKey, BranchMatch> BRANCHES =
+			new PsdDisplayCache<>(256, GuangzhouPsdTopRenderer::branchFor);
+	private static final PsdDisplayCache<Boolean, Map<Long, List<Route>>> STATION_ROUTES =
+			new PsdDisplayCache<>(1, 5000, ignored -> indexStationRoutes());
 	private record BranchMatch(Route main, Route branch, int mainUnique, int branchUnique,
 			int shared, boolean leftSide) { }
 
@@ -103,48 +106,18 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		final int glassRight = run == null ? 0 : run.glassRight();
 		if (glass || end || colorStripOnly) GuangzhouGlassWaistRenderer.render(entity, matrices, buffers, overlay);
 		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
-		if (!PsdRouteVisibility.hasRoute(platformId)) return;
-		final Route route = routeForPlatform(platformId);
-		if (route == null) return;
-		final int routeIndex = route.getPlatformIdIndex(platformId);
-		if (routeIndex < 0) return;
-
-		// Two-times texture density must keep every uploaded segment below the 8192 px atlas limit.
+		if (platformId == 0) return;
 		final int segmentStart = glassLeft / 6 * 6;
-		final int glassPanels = glassLeft + glassRight + 1;
-		final int panels = door ? 2 : glass ? Math.min(6, glassPanels - segmentStart) : 1;
-		final int color = 0xFF000000 | route.color;
-		final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
-		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
-		if (station == null) return;
-		final String code = StationCodeClient.stationNumber(station.id, route.color);
-		final String stationCode = stationSuffix(code);
-		final String lineCode = lineCode(route);
+		final int glassPanels = glass ? glassLeft + glassRight + 1 : 0;
 		final boolean leftward = (top.getValue(BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
-		final BranchMatch branchMatch = branchFor(route, leftward);
-		final Kind kind = door ? Kind.DOOR : end || colorStripOnly || glassPanels == 1 ? Kind.BLANK
-				: route.circularState == Route.CircularState.NONE && !hasNextStation(route, routeIndex)
-				? Kind.TERMINAL : Kind.ROUTE;
-		final BranchSpec branch = glass && kind == Kind.ROUTE && branchMatch != null
-				? branchSpec(branchMatch, station.id, leftward) : null;
-		final List<Stop> mapStops = glass && kind == Kind.ROUTE
-				? branch == null ? stops(route, routeIndex)
-				: branchMainStops(branchMatch, station.id, leftward) : List.of();
-		final List<BranchNext> branchNext = door ? branchNext(branchMatch, station.id, leftward) : List.of();
+		final SignSpec spec = SIGNS.get(new Display(platformId, glassPanels, segmentStart, door, leftward));
+		if (spec == null) return;
 		final int open = door && level.getBlockEntity(pos.below()) instanceof GuangzhouPsdDoorBlockEntity leaf
 				? leaf.getDoorOpenValue() : 0;
 		final boolean lampOn = open >= BlockPSDAPGDoorBase.MAX_OPEN_VALUE ||
 				open > 0 && (System.currentTimeMillis() / 500) % 2 == 0;
 		final String doorNumber = door && level instanceof ClientLevel clientLevel
 				? DoorNumbering.guangzhouDisplayNumber(DoorNumberClient.numberAt(clientLevel, pos.below(2))) : "";
-		final SignSpec spec = new SignSpec(kind, panels, glass ? glassPanels : 0,
-				glass ? segmentStart : 0, color, lineCode, stationCode,
-				platform == null ? "" : platform.name.split("\\|", 2)[0],
-				splitName(route.name.split("\\|\\|", 2)[0]),
-				splitName(ClientData.DATA_CACHE.getFormattedRouteDestination(route, routeIndex, "")),
-				splitName(station.name), nextStation(route, routeIndex),
-				mapStops, leftward, branch, branchNext);
-		if (kind == Kind.ROUTE && spec.stops().isEmpty()) return;
 		final int panelIndex = glass ? glassLeft - segmentStart : 0;
 		final ResourceLocation texture = GuangzhouPsdTextureCache.get(spec, panelIndex);
 
@@ -168,7 +141,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 					0, 0, 1, 1, Direction.NORTH, 0xFFFFFFFF, lampOn ? IGui.MAX_LIGHT_GLOWING : signLight);
 		}
 		if (door && !doorNumber.isBlank()) {
-			final ResourceLocation numberTexture = GuangzhouPsdTextureCache.getDoorNumber(doorNumber, color);
+			final ResourceLocation numberTexture = GuangzhouPsdTextureCache.getDoorNumber(doorNumber, spec.lineColor());
 			final float stickerZ = SIGN_Z - IGui.SMALL_OFFSET;
 			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(numberTexture)),
 					722F / 640, 544F / 640, stickerZ, 778F / 640, 600F / 640, stickerZ,
@@ -219,27 +192,54 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		return world.get(pos);
 	}
 
+	private static SignSpec sign(Display display) {
+		final long platformId = display.platformId();
+		final Route route = ROUTES.get(platformId);
+		if (route == null) return null;
+		final int routeIndex = route.getPlatformIdIndex(platformId);
+		if (routeIndex < 0) return null;
+		final int panels = display.door() ? 2 : Math.max(1, Math.min(6, display.glassPanels() - display.segmentStart()));
+		final int color = 0xFF000000 | route.color;
+		final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
+		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+		if (station == null) return null;
+		final String code = StationCodeClient.stationNumber(station.id, route.color);
+		final String stationCode = stationSuffix(code);
+		final String lineCode = lineCode(route);
+		final boolean leftward = display.leftward();
+		final Kind kind = display.door() ? Kind.DOOR : display.glassPanels() <= 1 ? Kind.BLANK
+				: route.circularState == Route.CircularState.NONE && !hasNextStation(route, routeIndex)
+				? Kind.TERMINAL : Kind.ROUTE;
+		final BranchMatch branchMatch = kind == Kind.DOOR || kind == Kind.ROUTE
+				? BRANCHES.get(new BranchKey(route, leftward)) : null;
+		final BranchSpec branch = kind == Kind.ROUTE && branchMatch != null
+				? branchSpec(branchMatch, station.id, leftward) : null;
+		final List<Stop> mapStops = kind == Kind.ROUTE
+				? branch == null ? stops(route, routeIndex)
+				: branchMainStops(branchMatch, station.id, leftward) : List.of();
+		final List<BranchNext> branchNext = display.door() ? branchNext(branchMatch, station.id, leftward) : List.of();
+		final SignSpec spec = new SignSpec(kind, panels, display.glassPanels(),
+				display.segmentStart(), color, lineCode, stationCode,
+				platform == null ? "" : platform.name.split("\\|", 2)[0],
+				splitName(route.name.split("\\|\\|", 2)[0]),
+				splitName(ClientData.DATA_CACHE.getFormattedRouteDestination(route, routeIndex, "")),
+				splitName(station.name), nextStation(route, routeIndex),
+				mapStops, leftward, branch, branchNext);
+		if (kind == Kind.ROUTE && spec.stops().isEmpty()) return null;
+		return spec;
+	}
+
 	static Route routeForPlatform(long platformId) {
-		final long now = System.currentTimeMillis();
-		final CachedRoute cached = ROUTES.get(platformId);
-		if (cached != null && now >= cached.checkedAt() && now - cached.checkedAt() < 1000) return cached.route();
-		final Route route = ClientData.ROUTES.stream()
-				.filter(candidate -> !candidate.isHidden && candidate.platformIds.size() > 1 && candidate.containsPlatformId(platformId))
+		return PsdRouteVisibility.routes(platformId).stream()
 				.min(Comparator.<Route, Boolean>comparing(candidate ->
 						!hasNextStation(candidate, candidate.getPlatformIdIndex(platformId)))
 						.thenComparingLong(candidate -> candidate.id)).orElse(null);
-		if (ROUTES.size() >= 1024) ROUTES.clear();
-		ROUTES.put(platformId, new CachedRoute(route, now));
-		return route;
 	}
 
-	private static BranchMatch branchFor(Route route, boolean leftward) {
+	private static BranchMatch branchFor(BranchKey key) {
+		final Route route = key.route();
+		final boolean leftward = key.leftward();
 		if (route.circularState != Route.CircularState.NONE) return null;
-		final BranchKey key = new BranchKey(route.id, leftward);
-		final long now = System.currentTimeMillis();
-		final CachedBranch cached = BRANCHES.get(key);
-		if (cached != null && cached.route() == route && now >= cached.checkedAt()
-				&& now - cached.checkedAt() < 1000) return cached.match();
 		final List<Long> routeStations = stationIds(route, leftward);
 		BranchMatch best = null;
 		for (final Route candidate : ClientData.ROUTES) {
@@ -256,16 +256,14 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 			final Route branch = main == route ? candidate : route;
 			final int shared = leftSide ? suffix : prefix;
 			final BranchMatch match = new BranchMatch(main, branch,
-					stationIds(main, leftward).size() - shared,
-					stationIds(branch, leftward).size() - shared, shared, leftSide);
+					(main == route ? routeStations : candidateStations).size() - shared,
+					(branch == route ? routeStations : candidateStations).size() - shared, shared, leftSide);
 			if (best == null || leftSide && !best.leftSide()
 					|| leftSide == best.leftSide() && (shared > best.shared()
 					|| shared == best.shared() && candidate.id < (best.main() == route ? best.branch().id : best.main().id))) {
 				best = match;
 			}
 		}
-		if (BRANCHES.size() >= 256) BRANCHES.clear();
-		BRANCHES.put(key, new CachedBranch(route, now, best));
 		return best;
 	}
 
@@ -418,11 +416,12 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 	}
 
 	private static List<Stop> stops(Route route, int currentIndex) {
-		final StopKey key = new StopKey(route.id, currentIndex, StationCodeClient.revision());
-		final CachedStops cached = STOPS.get(key);
-		final long now = System.currentTimeMillis();
-		if (cached != null && cached.route() == route && now >= cached.checkedAt()
-				&& now - cached.checkedAt() < 1000) return cached.stops();
+		return STOPS.get(new StopKey(route, currentIndex));
+	}
+
+	private static List<Stop> buildStops(StopKey key) {
+		final Route route = key.route();
+		final int currentIndex = key.currentIndex();
 		final List<Stop> stations = new ArrayList<>();
 		long previousStationId = -1;
 		int currentStop = -1;
@@ -445,15 +444,12 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 						stop.express(), stop.transfers()));
 			}
 		}
-		final List<Stop> result = List.copyOf(stations);
-		if (STOPS.size() >= 128) STOPS.clear();
-		STOPS.put(key, new CachedStops(route, now, result));
-		return result;
+		return List.copyOf(stations);
 	}
 
 	private static List<GuangzhouPsdTextureCache.Transfer> transfersAt(long stationId, Route current) {
 		final Map<Integer, GuangzhouPsdTextureCache.Transfer> byColor = new LinkedHashMap<>();
-		routesAtStation(stationId).stream()
+		STATION_ROUTES.get(true).getOrDefault(stationId, List.of()).stream()
 				.filter(candidate -> candidate != current && !candidate.isHidden && candidate.color != current.color)
 				.sorted(Comparator.comparingLong(candidate -> candidate.id))
 				.forEach(candidate -> byColor.putIfAbsent(candidate.color,
@@ -462,20 +458,15 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		return List.copyOf(byColor.values());
 	}
 
-	private static List<Route> routesAtStation(long stationId) {
-		final long now = System.currentTimeMillis();
-		if (stationRoutesCheckedAt == 0 || now < stationRoutesCheckedAt || now - stationRoutesCheckedAt >= 5000) {
-			final Map<Long, List<Route>> index = new HashMap<>();
-			for (final Route route : ClientData.ROUTES) {
-				for (final Route.RoutePlatform platform : route.platformIds) {
-					final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platform.platformId);
-					if (station != null) index.computeIfAbsent(station.id, ignored -> new ArrayList<>()).add(route);
-				}
+	private static Map<Long, List<Route>> indexStationRoutes() {
+		final Map<Long, List<Route>> index = new HashMap<>();
+		for (final Route route : ClientData.ROUTES) {
+			for (final Route.RoutePlatform platform : route.platformIds) {
+				final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platform.platformId);
+				if (station != null) index.computeIfAbsent(station.id, ignored -> new ArrayList<>()).add(route);
 			}
-			stationRoutes = index;
-			stationRoutesCheckedAt = now;
 		}
-		return stationRoutes.getOrDefault(stationId, List.of());
+		return index;
 	}
 
 	static TextPair splitName(String name) {

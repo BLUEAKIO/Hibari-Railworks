@@ -6,36 +6,41 @@ import mtr.client.ClientData;
 import mtr.data.Route;
 import net.minecraft.world.level.block.Block;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
-/** A KR sign has no dynamic content until its platform belongs to a usable route. */
+/** A Hibari sign has no dynamic content until its platform belongs to a usable route. */
 public final class PsdRouteVisibility {
-	private static final Map<Long, Boolean> ROUTES = new HashMap<>();
-	private static long checkedAt;
+	private static final PsdDisplayCache<Long, List<Route>> ROUTES =
+			new PsdDisplayCache<>(1024, PsdRouteVisibility::findRoutes);
 
 	private PsdRouteVisibility() {
 	}
 
 	public static void invalidate() {
-		ROUTES.clear();
-		checkedAt = 0;
+		PsdDisplayCache.invalidate();
 	}
 
 	public static boolean hasRoute(long platformId) {
-		if (platformId == 0) return false;
-		final long now = System.currentTimeMillis();
-		if (now - checkedAt > 1000 || now < checkedAt) {
-			ROUTES.clear();
-			checkedAt = now;
-		}
-		return ROUTES.computeIfAbsent(platformId, id -> {
-			if (!ClientData.DATA_CACHE.platformIdMap.containsKey(id)) return false;
-			for (final Route route : ClientData.ROUTES) {
-				if (!route.isHidden && route.platformIds.size() > 1 && route.containsPlatformId(id)) return true;
+		return !routes(platformId).isEmpty();
+	}
+
+	static List<Route> routes(long platformId) {
+		return platformId == 0 ? List.of() : ROUTES.get(platformId);
+	}
+
+	private static List<Route> findRoutes(long platformId) {
+		if (!ClientData.DATA_CACHE.platformIdMap.containsKey(platformId)) return List.of();
+		List<Route> routes = new ArrayList<>();
+		for (Route route : ClientData.ROUTES) {
+			if (!route.isHidden && route.platformIds.size() > 1 && route.containsPlatformId(platformId)) {
+				routes.add(route);
 			}
-			return false;
-		});
+		}
+		routes.sort(Comparator.<Route, Boolean>comparing(route ->
+				route.getPlatformIdIndex(platformId) == route.platformIds.size() - 1).thenComparingLong(route -> route.id));
+		return List.copyOf(routes);
 	}
 
 	public static boolean isKrTop(BlockPSDTop.TileEntityRouteBase entity) {

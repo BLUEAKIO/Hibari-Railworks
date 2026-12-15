@@ -38,14 +38,34 @@ public final class GuangzhouWaistLayouts extends SavedData {
 			return facing.getAxis() == Direction.Axis.Z ? new BlockPos(coordinate, y, line) : new BlockPos(line, y, coordinate);
 		}
 	}
-	public record Layout(long version, List<BlockPos> anchors) {
-		public Layout { anchors = List.copyOf(anchors); }
-		public int index(BlockPos anchor) { return anchors.indexOf(anchor) + 1; }
+	public static final class Layout {
+		private final long version;
+		private final List<BlockPos> anchors;
+		private final Map<BlockPos, Integer> indices = new HashMap<>();
+
+		public Layout(long version, List<BlockPos> anchors) {
+			this.version = version;
+			this.anchors = anchors.stream().map(BlockPos::immutable).toList();
+			for (int offset = 0; offset < this.anchors.size(); offset++) {
+				indices.putIfAbsent(this.anchors.get(offset), offset + 1);
+			}
+		}
+
+		public long version() { return version; }
+		public List<BlockPos> anchors() { return anchors; }
+		public int index(BlockPos anchor) { return indices.getOrDefault(anchor, 0); }
+
+		@Override public boolean equals(Object other) {
+			return other instanceof Layout layout && version == layout.version && anchors.equals(layout.anchors);
+		}
+
+		@Override public int hashCode() { return 31 * Long.hashCode(version) + anchors.hashCode(); }
 	}
 	private static final class Scan {
 		final int start, end, step;
 		final List<BlockPos> found = new ArrayList<>();
 		int cursor;
+		long boundsCheckedAt;
 		long lastStep = Long.MIN_VALUE, completedAt = Long.MIN_VALUE / 2, lastUsed;
 		boolean complete;
 		Scan(int start, int end, int step) { this.start = start; this.end = end; this.step = step; cursor = start; }
@@ -116,17 +136,25 @@ public final class GuangzhouWaistLayouts extends SavedData {
 				|| !(level.getBlockEntity(anchor.above(2)) instanceof GuangzhouPsdTopBlockEntity top)) return;
 		long platformId = top.getPlatformId(railway.platforms, railway.dataCache);
 		Platform platform = platforms.get(platformId);
-		if (platform == null) { publish(level, anchor, GuangzhouDoorWaist.DEFAULT_SELECTION); return; }
+		if (platform == null) {
+			if (!entity.waistSelection().equals(GuangzhouDoorWaist.DEFAULT_SELECTION) || refreshPair(tick, anchor)) {
+				publish(level, anchor, GuangzhouDoorWaist.DEFAULT_SELECTION);
+			}
+			return;
+		}
 		Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING), across = facing.getClockWise();
 		Row row = Row.of(platformId, anchor, facing);
-		List<BlockPos> ends = platform.getOrderedPositions(anchor, false);
-		int first = Math.min(coordinate(ends.get(0), across), coordinate(ends.get(1), across)) - 5;
-		int last = Math.max(coordinate(ends.get(0), across), coordinate(ends.get(1), across)) + 5;
-		int sign = across.getStepX() + across.getStepZ();
 		Scan scan = scans.get(row);
-		// Store the scan cursor in physical X/Z; sorting uses the signed facing direction.
-		int start = sign > 0 ? first : -first, end = sign > 0 ? last : -last;
-		if (scan == null || scan.start != start || scan.end != end) { scan = new Scan(start, end, sign); scans.put(row, scan); }
+		if (scan == null || scan.boundsCheckedAt != powerTick) {
+			List<BlockPos> ends = platform.getOrderedPositions(anchor, false);
+			int first = Math.min(coordinate(ends.get(0), across), coordinate(ends.get(1), across)) - 5;
+			int last = Math.max(coordinate(ends.get(0), across), coordinate(ends.get(1), across)) + 5;
+			int sign = across.getStepX() + across.getStepZ();
+			// Store the scan cursor in physical X/Z; sorting uses the signed facing direction.
+			int start = sign > 0 ? first : -first, end = sign > 0 ? last : -last;
+			if (scan == null || scan.start != start || scan.end != end) { scan = new Scan(start, end, sign); scans.put(row, scan); }
+			scan.boundsCheckedAt = powerTick;
+		}
 		scan.lastUsed = tick;
 		if (scan.complete && tick - scan.completedAt >= REFRESH_TICKS) scan.restart();
 		if (!scan.complete && scan.lastStep != tick && budget > 0) {
@@ -140,21 +168,41 @@ public final class GuangzhouWaistLayouts extends SavedData {
 				}
 				if (scan.cursor == scan.end) {
 					if (!loaded(level, row, scan)) { scan.restart(); break; }
-					Layout next = confirm(row, scan.found, true); scan.complete = true; scan.completedAt = tick;
-					// Publish the whole confirmed row together, never a partial renumber.
-					for (BlockPos member : next.anchors()) publish(level, member, selection(row, next, member));
+					Layout previous = rows.get(row);
+					Layout next = confirm(row, scan.found, true);
+					scan.complete = true;
+					scan.completedAt = tick;
+					if (previous != next) {
+						LinePowerSupply supply = supply(row);
+						for (BlockPos member : next.anchors()) {
+							publish(level, member, new GuangzhouDoorWaist.Selection(platformId, supply, next.index(member), next.version()));
+						}
+						if (next.index(anchor) != 0) return;
+					}
 					break;
 				}
 				scan.cursor += scan.step;
 			}
 		}
-		publish(level, anchor, selection(row, rows.get(row), anchor));
+		Layout layout = rows.get(row);
+		int index = layout == null ? 0 : layout.index(anchor);
+		long layoutVersion = layout == null ? 0 : layout.version();
+		LinePowerSupply supply = supply(row);
+		GuangzhouDoorWaist.Selection current = entity.waistSelection();
+		if (current.platformId() != platformId || current.supply() != supply || current.index() != index
+				|| current.layoutVersion() != layoutVersion) {
+			publish(level, anchor, new GuangzhouDoorWaist.Selection(platformId, supply, index, layoutVersion));
+		} else if (refreshPair(tick, anchor)) {
+			publish(level, anchor, current);
+		}
 	}
 
-	private GuangzhouDoorWaist.Selection selection(Row row, Layout layout, BlockPos anchor) {
-		return new GuangzhouDoorWaist.Selection(row.platformId(),
-				thirdRailPlatforms.contains(row.platformId()) ? LinePowerSupply.THIRD_RAIL : LinePowerSupply.OVERHEAD,
-				layout == null ? 0 : layout.index(anchor), layout == null ? 0 : layout.version());
+	private static boolean refreshPair(long tick, BlockPos anchor) {
+		return Math.floorMod(tick + anchor.getX() * 31L + anchor.getZ(), REFRESH_TICKS) == 0;
+	}
+
+	private LinePowerSupply supply(Row row) {
+		return thirdRailPlatforms.contains(row.platformId()) ? LinePowerSupply.THIRD_RAIL : LinePowerSupply.OVERHEAD;
 	}
 
 	private static boolean isAnchor(ServerLevel level, BlockPos pos, Direction facing) {

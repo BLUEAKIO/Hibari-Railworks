@@ -5,41 +5,63 @@ import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
+
 import java.util.ArrayList;
 import java.util.List;
 
-/** Splits a baked door leaf into opaque frame and translucent pane on Forge. */
-final class ForgeLeafPartModel implements BakedModel {
+/** One frame/pane split per baked leaf and culling face, shared by both render passes. */
+final class DoorLeafModel implements BakedModel {
+	record Parts(BakedModel source, BakedModel frame, BakedModel pane) { }
+	private record Split(List<BakedQuad> frame, List<BakedQuad> pane) { }
+
 	private final BakedModel source;
 	private final boolean upper;
 	private final boolean pane;
 	private final boolean lanzhou;
+	private final Split[] faces;
 
-	private ForgeLeafPartModel(BakedModel source, boolean upper, boolean pane, boolean lanzhou) {
+	private DoorLeafModel(BakedModel source, boolean upper, boolean pane, boolean lanzhou, Split[] faces) {
 		this.source = source;
 		this.upper = upper;
 		this.pane = pane;
 		this.lanzhou = lanzhou;
+		this.faces = faces;
 	}
 
-	static BakedModel hoshino(BakedModel source, boolean pane) {
-		return new ForgeLeafPartModel(source, false, pane, false);
-	}
-
-	static BakedModel lanzhou(BakedModel source, boolean upper, boolean pane) {
-		return new ForgeLeafPartModel(source, upper, pane, true);
+	static Parts split(BakedModel source, boolean lanzhou, boolean upper) {
+		// Resource packs can supply state-dependent or randomized models. Only vanilla
+		// simple models guarantee a fixed quad list for each side (plus unculled faces).
+		Split[] faces = source instanceof SimpleBakedModel ? new Split[7] : null;
+		return new Parts(source, new DoorLeafModel(source, upper, false, lanzhou, faces),
+				new DoorLeafModel(source, upper, true, lanzhou, faces));
 	}
 
 	@Override
 	public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random) {
-		List<BakedQuad> result = new ArrayList<>();
-		for (BakedQuad quad : source.getQuads(state, side, random)) {
-			if ((lanzhou ? lanzhouPane(quad, upper) : hoshinoPane(quad)) == pane) result.add(quad);
+		int index = side == null ? 6 : side.ordinal();
+		Split split = faces == null ? null : faces[index];
+		if (split == null) {
+			List<BakedQuad> quads = source.getQuads(state, side, random);
+			if (faces == null) {
+				if (quads.isEmpty()) return List.of();
+				List<BakedQuad> selected = new ArrayList<>();
+				for (BakedQuad quad : quads) if (isPane(quad) == pane) selected.add(quad);
+				return selected;
+			}
+			List<BakedQuad> frames = new ArrayList<>();
+			List<BakedQuad> panes = new ArrayList<>();
+			for (BakedQuad quad : quads) (isPane(quad) ? panes : frames).add(quad);
+			faces[index] = split = new Split(List.copyOf(frames), List.copyOf(panes));
 		}
-		return result;
+		return pane ? split.pane() : split.frame();
+	}
+
+	private boolean isPane(BakedQuad quad) {
+		return lanzhou ? lanzhouPane(quad, upper) : hoshinoPane(quad);
 	}
 
 	private static boolean hoshinoPane(BakedQuad quad) {

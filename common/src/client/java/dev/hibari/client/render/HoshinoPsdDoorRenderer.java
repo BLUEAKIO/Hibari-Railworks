@@ -1,22 +1,16 @@
 package dev.hibari.client.render;
 
-import dev.hibari.HibariRailworksMod;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import mtr.MTRClient;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock.EnumSide;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -26,17 +20,15 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		implements BlockEntityRenderer<T> {
 	public static final ResourceLocation LEFT_MODEL = model("hoshino_psd_door_leaf_left_full");
 	public static final ResourceLocation RIGHT_MODEL = model("hoshino_psd_door_leaf_right_full");
-	public static final ResourceLocation GUANGZHOU_LEFT_MODEL = new ResourceLocation(HibariRailworksMod.MOD_ID,
+	public static final ResourceLocation GUANGZHOU_LEFT_MODEL = new ResourceLocation("hibarirail",
 			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_left_full");
-	public static final ResourceLocation GUANGZHOU_RIGHT_MODEL = new ResourceLocation(HibariRailworksMod.MOD_ID,
+	public static final ResourceLocation GUANGZHOU_RIGHT_MODEL = new ResourceLocation("hibarirail",
 			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_right_full");
 	private final boolean guangzhou;
 	private final ResourceLocation leftModel;
 	private final ResourceLocation rightModel;
-	private BakedModel cachedModel;
-	private BakedModel frameModel;
-	private BakedModel paneModel;
-	private final RandomSource modelRandom = RandomSource.create();
+	private DoorLeafMesh leftParts;
+	private DoorLeafMesh rightParts;
 
 	public HoshinoPsdDoorRenderer() {
 		this(false);
@@ -49,7 +41,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 	}
 
 	private static ResourceLocation model(String name) {
-		return new ResourceLocation(HibariRailworksMod.MOD_ID,
+		return new ResourceLocation("hibarirail",
 				"block/railway/hoshino-railway-platform-door/" + name);
 	}
 
@@ -65,6 +57,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 			return;
 		}
 
+		final Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING);
 		final EnumSide side = state.getValue(BlockPSDAPGDoorBase.SIDE);
 		final Minecraft minecraft = Minecraft.getInstance();
 		final BakedModel model = minecraft.getModelManager()
@@ -72,14 +65,14 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		if (model == null) {
 			return;
 		}
-		if (model != cachedModel) {
-			cachedModel = model;
-			frameModel = HoshinoPsdLayeredModel.leafPart(model, false);
-			paneModel = HoshinoPsdLayeredModel.leafPart(model, true);
+		DoorLeafMesh parts = side == EnumSide.LEFT ? leftParts : rightParts;
+		if (parts == null || parts.source() != model) {
+			parts = new DoorLeafMesh(model, false, false);
+			if (side == EnumSide.LEFT) leftParts = parts;
+			else rightParts = parts;
 		}
 		final float open = Math.min(entity.getOpen(MTRClient.getLastFrameDuration()), 1);
-		final BlockPos pos = entity.getBlockPos();
-		final float yaw = -state.getValue(BlockPSDAPGDoorBase.FACING).toYRot();
+		final float yaw = -facing.toYRot();
 		final float slide = open * (side == EnumSide.RIGHT ? -1 : 1);
 
 		poseStack.pushPose();
@@ -89,17 +82,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		poseStack.translate(-0.5, 0, -0.5);
 		poseStack.translate(slide, 0, 0);
 
-		// Render both parts with the block entity's camera-relative pose. Queuing
-		// the frame in RenderTrains can lose the leaf's transform entirely.
-		final VertexConsumer frames = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
-		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, frameModel, state,
-				pos, poseStack, frames, false, modelRandom, 42L, overlay);
-		if (guangzhou) GuangzhouDoorWaistRenderer.render(entity, poseStack, buffers, light, overlay);
-		// Use the fixed block-atlas translucent buffer. Vanilla flushes it after all
-		// block entities, so a front pane cannot depth-occlude a later block entity.
-		final VertexConsumer panes = buffers.getBuffer(Sheets.translucentCullBlockSheet());
-		minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(level, paneModel, state,
-				pos, poseStack, panes, false, modelRandom, 42L, overlay);
+		parts.render(entity, level, poseStack, buffers, light, overlay, guangzhou, facing);
 		poseStack.popPose();
 		GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
 	}

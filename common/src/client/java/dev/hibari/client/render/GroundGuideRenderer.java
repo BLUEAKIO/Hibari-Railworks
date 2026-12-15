@@ -1,6 +1,5 @@
 package dev.hibari.client.render;
 
-
 import dev.hibari.door.HibariRailworksFacilities;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -23,8 +22,9 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-/** Draws the platform guide from the lower KR door entities. */
+/** Draws the platform guide from the lower Hibari door entities. */
 final class GroundGuideRenderer {
 	private static final ResourceLocation MAIN_PSD_TEXTURE = new ResourceLocation("hibarirail",
 			"textures/block/railway/platform-door/kr_main_platform_arrow.png");
@@ -34,7 +34,7 @@ final class GroundGuideRenderer {
 			"textures/block/railway/platform-door/kr_lanzhou_platform_arrow.png");
 	private static final ResourceLocation TOKYU_TEXTURE = new ResourceLocation("hibarirail",
 			"textures/block/railway/tokyu-railway-platform-door/tokyu_platform_arrow.png");
-	private static final String GZ_PATH = "textures/block/railway/guangzhou-railway-platform-door/guangzhou_platform_arrow_";
+	private static final String GZ_PATH = "textures/psd/guangzhou_2017/ground/guangzhou_platform_arrow_";
 	private static final ResourceLocation GZ_END_LEFT_TEXTURE = gz("end_left");
 	private static final ResourceLocation GZ_END_LEFT_ARROW_TEXTURE = gz("end_left_arrow");
 	private static final ResourceLocation GZ_GLASS_LEFT_TEXTURE = gz("glass_left");
@@ -44,14 +44,23 @@ final class GroundGuideRenderer {
 	private static final ResourceLocation GZ_END_RIGHT_TEXTURE = gz("end_right");
 	private static final ResourceLocation GZ_END_RIGHT_ARROW_TEXTURE = gz("end_right_arrow");
 	private static final ResourceLocation GZ_MIDDLE_TEXTURE = gz("middle");
+	// The two door dividers continue 30 px beyond the 128 px cell, toward the platform.
 	private static final float GZ_DOOR_EXTRA_DEPTH = 30F / 128F;
 	private static final int GZ_MAX_RUN = 256;
-	// Keep the guide just above the floor; the YMTR arrow model is hidden for KR doors.
+	// Keep the guide just above the floor; the YMTR arrow model is hidden for Hibari doors.
 	private static final float SURFACE_OFFSET = 0.0125F;
 	private static final Map<VoxelShape, Float> SURFACE_HEIGHTS = new IdentityHashMap<>();
 	private static final int MAX_SURFACE_SHAPES = 128;
 
 	private GroundGuideRenderer() {
+	}
+
+	static void reload(Set<ResourceLocation> textures) {
+		SURFACE_HEIGHTS.clear();
+		textures.addAll(List.of(MAIN_PSD_TEXTURE, MAIN_APG_TEXTURE, LANZHOU_TEXTURE,
+				TOKYU_TEXTURE, GZ_END_LEFT_TEXTURE, GZ_END_LEFT_ARROW_TEXTURE, GZ_GLASS_LEFT_TEXTURE,
+				GZ_DOOR_LEFT_TEXTURE, GZ_DOOR_RIGHT_TEXTURE, GZ_GLASS_RIGHT_TEXTURE, GZ_END_RIGHT_TEXTURE,
+				GZ_END_RIGHT_ARROW_TEXTURE, GZ_MIDDLE_TEXTURE));
 	}
 
 	private static ResourceLocation gz(String name) {
@@ -101,10 +110,10 @@ final class GroundGuideRenderer {
 		final Direction outward = leftLeaf
 				? facing.getClockWise().getOpposite()
 				: facing.getClockWise();
-		// The door itself always uses a down-arrow cell.
-		drawDoorCell(level, doorPos, doorPos, facing,
-				leftLeaf ? GZ_DOOR_LEFT_TEXTURE : GZ_DOOR_RIGHT_TEXTURE,
-				poseStack, buffers, light, overlay);
+		final ResourceLocation doorTexture = leftLeaf ? GZ_DOOR_LEFT_TEXTURE : GZ_DOOR_RIGHT_TEXTURE;
+		final VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(doorTexture));
+		draw(level, doorPos, doorPos, facing, 0, 1, -0.5F, 0.5F + GZ_DOOR_EXTRA_DEPTH,
+				poseStack, vertices, light, overlay);
 		drawGuangzhouGlassRun(level, doorPos, facing, outward, leftLeaf,
 				poseStack, buffers, light, overlay);
 	}
@@ -112,7 +121,7 @@ final class GroundGuideRenderer {
 	/*
 	 * Guangzhou cell rules:
 	 * - door leaf: down-arrow cell
-	 * - glass touching a door: arrow plus divider on the door side
+	 * - glass touching a door: arrow pointing toward the door
 	 * - glass middle: bar only
 	 * - outer end away from a door: end cell (bar only placeholder)
 	 * - one glass cell between two doors: middle cell
@@ -187,17 +196,6 @@ final class GroundGuideRenderer {
 			int light, int overlay) {
 		final VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
 		draw(level, origin, target, facing, 0, 1, -0.5F, 0.5F,
-				poseStack, vertices, light, overlay);
-	}
-
-	private static void drawDoorCell(Level level, BlockPos origin, BlockPos target, Direction facing,
-			ResourceLocation texture, PoseStack poseStack, MultiBufferSource buffers,
-			int light, int overlay) {
-		// Door textures are 128 x 158. Keep the 128 px body on the cell and
-		// let the extra 30 px divider tail extend toward the platform instead
-		// of squeezing all 158 px into one block.
-		final VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
-		draw(level, origin, target, facing, 0, 1, -0.5F, 0.5F + GZ_DOOR_EXTRA_DEPTH,
 				poseStack, vertices, light, overlay);
 	}
 

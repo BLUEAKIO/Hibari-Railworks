@@ -59,14 +59,6 @@ if (project.hasProperty('krRuntimeChecks')) {
 	}
 }
 
-sourceSets.main.resources {
-	// Shared assets and data are authored once for both loaders.
-	// Forge treats every file under assets as a resource identifier; notices are packaged below.
-	exclude 'assets/hibarirail/font/OFL.txt',
-			'assets/hibarirail/font/README.md',
-			'assets/hibarirail/font/SOURCE_HAN_SANS_LICENSE.txt'
-}
-
 // Keep shared source geometry; Fabric alone replaces shape parents with Extshape templates.
 ext.hibariUseExtshapeModels = false
 apply from: '../gradle/hibari-shared-resources.gradle'
@@ -107,15 +99,4 @@ tasks.named('processResources', ProcessResources) {
 
 tasks.named('jar', Jar) {
 	manifest.attributes('MixinConfigs': 'hibarirail.forge.mixins.json')
-	from('../resources/assets/hibarirail/font') {
-		include 'OFL.txt', 'README.md', 'SOURCE_HAN_SANS_LICENSE.txt'
-		into 'META-INF/licenses/hibari-railworks/fonts'
-	}
-}
-
-tasks.named('sourcesJar', Jar) {
-	from('../resources/assets/hibarirail/font') {
-		include 'OFL.txt', 'README.md', 'SOURCE_HAN_SANS_LICENSE.txt'
-		into 'META-INF/licenses/hibari-railworks/fonts'
-	}
 }

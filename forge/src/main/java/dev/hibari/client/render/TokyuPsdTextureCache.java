@@ -1,8 +1,5 @@
 package dev.hibari.client.render;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import java.awt.Color;
@@ -16,17 +13,17 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Composes the Tokyu sign layouts from YMTR route data and KR station codes. */
+/** Composes the Tokyu sign layouts from YMTR route data and Hibari station codes. */
 final class TokyuPsdTextureCache {
 	private static final int PANEL_WIDTH = 384;
 	private static final int HEIGHT = 384;
 	private static final int MAX_ENTRIES = 40;
 	private static final Color DARK = new Color(0x3B3C3C);
-	private static final Map<SignSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(40, 0.75F, true);
+	private static final AsyncPsdTextureCache<SignSpec> TEXTURES =
+			new AsyncPsdTextureCache<>("tokyu_psd_", MAX_ENTRIES, 64, TokyuPsdTextureCache::compose);
 	private static BufferedImage arrowImage;
 	private static BufferedImage directionArrowImage;
 	private static BufferedImage routeDividerImage;
@@ -34,38 +31,24 @@ final class TokyuPsdTextureCache {
 	private static Font medium;
 	private static Font sans;
 	private static Font heavy;
-	private static int nextId;
 
 	private TokyuPsdTextureCache() {
 	}
 
 	static void invalidate() {
-		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
-		TEXTURES.clear();
-		arrowImage = null;
-		directionArrowImage = null;
-		routeDividerImage = null;
-		routeBeltImage = null;
-		medium = null;
-		sans = null;
-		heavy = null;
+		TEXTURES.invalidate(() -> {
+			arrowImage = null;
+			directionArrowImage = null;
+			routeDividerImage = null;
+			routeBeltImage = null;
+			medium = null;
+			sans = null;
+			heavy = null;
+		});
 	}
 
 	static ResourceLocation get(SignSpec spec) {
-		final ResourceLocation cached = TEXTURES.get(spec);
-		if (cached != null) return cached;
-		final BufferedImage image = compose(spec);
-		final NativeImage nativeImage = NativeImageTransfer.copy(image);
-		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/tokyu_psd_" + nextId++);
-		final DynamicTexture texture = new DynamicTexture(nativeImage);
-		texture.setFilter(true, false);
-		Minecraft.getInstance().getTextureManager().register(id, texture);
-		TEXTURES.put(spec, id);
-		if (TEXTURES.size() > MAX_ENTRIES) {
-			final SignSpec oldest = TEXTURES.keySet().iterator().next();
-			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
-		}
-		return id;
+		return TEXTURES.get(spec);
 	}
 
 	private static BufferedImage compose(SignSpec spec) {
@@ -308,7 +291,7 @@ final class TokyuPsdTextureCache {
 	private static BufferedImage loadImage(String file) {
 		final ResourceLocation path = new ResourceLocation("hibarirail",
 				"textures/block/railway/tokyu-railway-platform-door/" + file);
-		try (InputStream stream = Minecraft.getInstance().getResourceManager().getResource(path).orElseThrow().open()) {
+		try (InputStream stream = TEXTURES.resources().getResource(path).orElseThrow().open()) {
 			return ImageIO.read(stream);
 		} catch (Exception exception) {
 			throw new IllegalStateException("Missing Tokyu sign asset " + file, exception);
@@ -379,7 +362,7 @@ final class TokyuPsdTextureCache {
 	}
 
 	private static Font load(String path, String fallback) {
-		try (InputStream stream = Minecraft.getInstance().getResourceManager().getResource(
+		try (InputStream stream = TEXTURES.resources().getResource(
 				new ResourceLocation("hibarirail", path)).orElseThrow().open()) {
 			return Font.createFont(Font.TRUETYPE_FONT, stream);
 		} catch (Exception exception) {

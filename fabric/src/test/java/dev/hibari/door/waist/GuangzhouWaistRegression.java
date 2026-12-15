@@ -73,7 +73,10 @@ public final class GuangzhouWaistRegression {
 			check(data.confirm(row, anchors, true).version() == layout.version(), "Unchanged layout changed version");
 			var loaded = GuangzhouWaistLayouts.load(data.save(new net.minecraft.nbt.CompoundTag()));
 			check(loaded.layout(row).equals(layout), "Saved row changed after reload");
+			check(loaded.layout(row).index(anchors.get(5).mutable()) == 6, "Saved index was not rebuilt");
+			check(loaded.layout(row).index(first.relative(across)) == 0, "A gap acquired a door index");
 			var shortened = loaded.confirm(row, anchors.subList(1, 6), true);
+			check(shortened.index(first) == 0 && layout.index(first) == 1, "Removed door retained its index or changed the old layout");
 			check(shortened.version() > layout.version() && shortened.index(anchors.get(1)) == 1, "Removal failed to reindex");
 			check(loaded.layout(GuangzhouWaistLayouts.Row.of(2, first, facing)) == null, "Rows mixed platforms");
 			check(loaded.layout(GuangzhouWaistLayouts.Row.of(1, first.relative(facing, 3), facing)) == null, "Rows mixed parallel lines");

@@ -12,13 +12,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 
-/** Forge client registration for KR door geometry and its local ground guides. */
+/** Forge client registration for Hibari door geometry and its local ground guides. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ForgeDoorClient {
 	private ForgeDoorClient() { }
@@ -36,6 +38,9 @@ public final class ForgeDoorClient {
 	@SubscribeEvent
 	public static void setup(FMLClientSetupEvent event) {
 		event.enqueueWork(() -> {
+			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent tick) -> {
+				if (tick.phase == TickEvent.Phase.END) PsdClientResources.tick();
+			});
 			cutout(HibariRailworksFacilities.PSD_DOOR_BLOCK,
 					HibariRailworksFacilities.PSD_GLASS_BLOCK, HibariRailworksFacilities.PSD_GLASS_END_BLOCK,
 					HibariRailworksFacilities.PSD_GLASS_END_TOP_BLOCK,
@@ -98,14 +103,7 @@ public final class ForgeDoorClient {
 			protected Void prepare(ResourceManager manager, ProfilerFiller profiler) { return null; }
 			@Override
 			protected void apply(Void unused, ResourceManager manager, ProfilerFiller profiler) {
-				PsdLampTexture.invalidate();
-				LanzhouPsdSignTextureCache.invalidate();
-				LanzhouPsdRouteTextureCache.invalidate();
-				TokyuPsdTextureCache.invalidate();
-				GuangzhouPsdTextureCache.invalidate();
-				GuangzhouDoorWaistRenderer.invalidate();
-				GuangzhouGlassWaistRenderer.invalidate();
-				PsdRouteVisibility.invalidate();
+				PsdClientResources.reload(manager);
 			}
 		});
 	}

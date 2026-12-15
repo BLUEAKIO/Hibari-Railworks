@@ -27,6 +27,7 @@ import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /** Standalone static textures, drawn inside the already transformed animated leaf pose. */
 public final class GuangzhouDoorWaistRenderer {
@@ -93,6 +94,12 @@ public final class GuangzhouDoorWaistRenderer {
 		clearPairCache();
 		GEOMETRY.clear();
 		// TextureManager owns the shared SimpleTextures and reloads them, including resource-pack overrides.
+	}
+
+	static void collectTextures(Set<ResourceLocation> textures) {
+		textures.addAll(TEXTURES.values());
+		textures.addAll(geometryFor(false).fixedTextures().values());
+		textures.addAll(geometryFor(true).fixedTextures().values());
 	}
 
 	private static void clearPairCache() {

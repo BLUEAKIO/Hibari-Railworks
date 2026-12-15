@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -19,16 +20,15 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.ArrayDeque;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Composes the four Guangzhou sign layouts from current YMTR and KR data. */
+/** Composes the four Guangzhou sign layouts from current YMTR and Hibari data. */
 final class GuangzhouPsdTextureCache {
 	// Keep each panel at Figma's native 640 × 640 resolution.
 	private static final int PANEL_WIDTH = 640;
@@ -44,11 +44,16 @@ final class GuangzhouPsdTextureCache {
 	private static final Map<SignSpec, ResourceLocation[]> TEXTURES = new LinkedHashMap<>(32, 0.75F, true);
 	private static final Map<NumberSpec, ResourceLocation> NUMBERS = new LinkedHashMap<>(128, 0.75F, true);
 	private static final ResourceLocation[] LAMPS = new ResourceLocation[2];
-	private static final Set<SignSpec> PENDING = new HashSet<>();
-	private static final Set<SignSpec> FAILED = new HashSet<>();
-	private static final ArrayDeque<ReadyTexture> READY = new ArrayDeque<>();
+	// The palette and ellipse are independent of resource packs. Publish both states together.
+	private static volatile BufferedImage[] lampImages;
+	private static final Map<SignSpec, Job> PENDING = new LinkedHashMap<>();
+	private static final Map<SignSpec, Long> FAILED = new LinkedHashMap<>();
+	private static final TextureIds TILES = new TextureIds("guangzhou_psd_");
+	private static final TextureIds DOOR_NUMBERS = new TextureIds("guangzhou_door_number_");
+	private static final int EXPIRE_TICKS = 30;
+	private static long tick;
 	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
-		final Thread thread = new Thread(task, "KR Guangzhou PSD textures");
+		final Thread thread = new Thread(task, "Hibari Guangzhou PSD textures");
 		thread.setDaemon(true);
 		return thread;
 	});
@@ -56,26 +61,68 @@ final class GuangzhouPsdTextureCache {
 	private static volatile Font arimo;
 	private static volatile Font inder;
 	private static long generation;
-	private static long lastUploadTick = Long.MIN_VALUE;
-	private static int nextId;
+	private static volatile long fontGeneration = -1;
 	private static long cachedPixels;
-	private static final class ReadyTexture {
-		private final SignSpec spec;
-		private final NativeImage[] images;
-		private final long generation;
-		private int nextIndex;
 
-		private ReadyTexture(SignSpec spec, NativeImage[] images, long generation) {
-			this.spec = spec;
-			this.images = images;
-			this.generation = generation;
+	// RenderType caches layers by texture ID. Keep the number of keys bounded even across reloads.
+	private static final class TextureIds {
+		private final ArrayDeque<ResourceLocation> free = new ArrayDeque<>();
+		private final String prefix;
+		private int next;
+
+		TextureIds(String prefix) { this.prefix = prefix; }
+
+		ResourceLocation acquire() {
+			return free.isEmpty() ? new ResourceLocation("hibarirail", "dynamic/" + prefix + next++) : free.removeFirst();
 		}
 
-		private void closeRemaining() {
-			if (images == null) return;
-			for (int index = nextIndex; index < images.length; index++) {
-				if (images[index] != null) images[index].close();
-			}
+		void release(ResourceLocation id) {
+			Minecraft.getInstance().getTextureManager().release(id);
+			free.addLast(id);
+		}
+	}
+
+	private static final class Job {
+		private final CompletableFuture<NativeImage[]> result;
+		private long lastSeen = tick;
+		private int nextIndex;
+		private volatile boolean cancelled;
+
+		Job(SignSpec spec, ResourceManager resources, long requestedGeneration) {
+			result = CompletableFuture.supplyAsync(() -> {
+				if (cancelled) return null;
+				NativeImage[] images = null;
+				try {
+					if (lampImages == null) lampImages = new BufferedImage[]{drawLamp(false), drawLamp(true)};
+					if (fontGeneration != requestedGeneration) {
+						regular = load(resources, "font/noto_sans_sc_regular.ttf");
+						arimo = load(resources, "font/arimo_regular.ttf");
+						inder = load(resources, "font/inder_regular.ttf");
+						fontGeneration = requestedGeneration;
+					}
+					if (cancelled) return null;
+					BufferedImage composed = compose(spec);
+					images = new NativeImage[Math.max(1, Math.min(6, spec.panels()))];
+					for (int i = 0; i < images.length && !cancelled; i++) {
+						images[i] = NativeImageTransfer.copyRegion(composed, i * PANEL_WIDTH * SCALE, PANEL_WIDTH * SCALE);
+					}
+					return images;
+				} catch (Exception failure) {
+					closeImages(images);
+					LogUtils.getLogger().error("Could not compose Guangzhou PSD texture", failure);
+					return null;
+				}
+			}, WORKER);
+		}
+
+		void discard() {
+			cancelled = true;
+			// Already registered tiles have been detached from the array on the client thread.
+			result.thenAccept(Job::closeImages);
+		}
+
+		private static void closeImages(NativeImage[] images) {
+			if (images != null) for (NativeImage image : images) if (image != null) image.close();
 		}
 	}
 
@@ -83,127 +130,115 @@ final class GuangzhouPsdTextureCache {
 	}
 
 	static void invalidate() {
-		synchronized (READY) {
-			generation++;
-			while (!READY.isEmpty()) READY.removeFirst().closeRemaining();
-		}
+		generation++;
+		PENDING.values().forEach(Job::discard);
 		PENDING.clear();
 		FAILED.clear();
-		lastUploadTick = Long.MIN_VALUE;
 		TEXTURES.values().forEach(GuangzhouPsdTextureCache::releaseTiles);
 		TEXTURES.clear();
 		cachedPixels = 0;
-		NUMBERS.values().forEach(Minecraft.getInstance().getTextureManager()::release);
+		NUMBERS.values().forEach(DOOR_NUMBERS::release);
 		NUMBERS.clear();
 		for (int index = 0; index < LAMPS.length; index++) {
 			if (LAMPS[index] != null) Minecraft.getInstance().getTextureManager().release(LAMPS[index]);
 			LAMPS[index] = null;
 		}
-		regular = null;
-		arimo = null;
-		inder = null;
+		// Serialize cleanup with composition so a reload cannot change a font mid-image.
+		WORKER.execute(() -> {
+			regular = null;
+			arimo = null;
+			inder = null;
+		});
 	}
 
 	static ResourceLocation get(SignSpec spec, int panelIndex) {
-		uploadOneReady();
-		final ResourceLocation[] cached = TEXTURES.get(spec);
+		ResourceLocation[] cached = TEXTURES.get(spec);
 		if (cached != null && panelIndex >= 0 && panelIndex < cached.length && cached[panelIndex] != null) {
 			return cached[panelIndex];
 		}
-		if (FAILED.contains(spec) || PENDING.contains(spec) || PENDING.size() >= MAX_PENDING) return TRANSPARENT;
-		// Match YMTR's route map cache: build pixels off-thread and return a clear
-		// placeholder until the render thread can register the completed texture.
-		regular();
-		arimo(1);
-		latin(1);
-		PENDING.add(spec);
-		final long requestedGeneration = generation;
-		WORKER.execute(() -> {
-			NativeImage[] images = null;
-			try {
-				final BufferedImage composed = compose(spec);
-				final int panels = Math.max(1, Math.min(6, spec.panels()));
-				images = new NativeImage[panels];
-				for (int index = 0; index < panels; index++) {
-					images[index] = NativeImageTransfer.copyRegion(composed, index * PANEL_WIDTH * SCALE,
-							PANEL_WIDTH * SCALE);
-				}
-			} catch (Exception exception) {
-				LogUtils.getLogger().error("Could not compose Guangzhou PSD texture", exception);
-				if (images != null) {
-					for (NativeImage image : images) if (image != null) image.close();
-				}
-				images = null;
-			}
-			synchronized (READY) {
-				final ReadyTexture ready = new ReadyTexture(spec, images, requestedGeneration);
-				if (generation == requestedGeneration) READY.addLast(ready);
-				else ready.closeRemaining();
-			}
-		});
+		Job pending = PENDING.get(spec);
+		if (pending != null) {
+			pending.lastSeen = tick;
+			return TRANSPARENT;
+		}
+		if (PENDING.size() >= MAX_PENDING || FAILED.containsKey(spec)) return TRANSPARENT;
+		PENDING.put(spec, new Job(spec, Minecraft.getInstance().getResourceManager(), generation));
 		return TRANSPARENT;
 	}
 
-	private static void uploadOneReady() {
-		final Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.level == null) return;
-		final long tick = minecraft.level.getGameTime();
-		if (tick == lastUploadTick) return;
-		final ReadyTexture ready;
-		synchronized (READY) {
-			ready = READY.pollFirst();
+	// Drain at most one tile per tick, even when the player has moved away from the last sign.
+	static void tick() {
+		tick++;
+		if (!FAILED.isEmpty()) FAILED.values().removeIf(deadline -> tick >= deadline);
+		if (PENDING.isEmpty()) return;
+		boolean uploaded = false;
+		var it = PENDING.entrySet().iterator();
+		while (it.hasNext()) {
+			var entry = it.next();
+			Job job = entry.getValue();
+			SignSpec spec = entry.getKey();
+			if (Minecraft.getInstance().level == null || tick - job.lastSeen >= EXPIRE_TICKS) {
+				it.remove();
+				job.discard();
+				dropPartial(spec);
+			} else if (!uploaded && job.result.isDone()) {
+				uploaded = true;
+				if (upload(spec, job)) it.remove();
+			}
 		}
-		if (ready == null) return;
-		lastUploadTick = tick;
-		if (ready.generation != generation) {
-			ready.closeRemaining();
-			return;
+		if (uploaded) evict();
+	}
+
+	private static void dropPartial(SignSpec spec) {
+		ResourceLocation[] partial = TEXTURES.remove(spec);
+		if (partial != null) releaseTiles(partial);
+	}
+
+	private static boolean upload(SignSpec spec, Job job) {
+		NativeImage[] images;
+		try {
+			images = job.result.join();
+		} catch (RuntimeException failure) {
+			LogUtils.getLogger().error("Guangzhou PSD worker failed", failure);
+			images = null;
 		}
-		if (ready.images == null) {
-			PENDING.remove(ready.spec);
-			FAILED.add(ready.spec);
-			return;
+		if (images == null) {
+			FAILED.put(spec, tick + 100);
+			return true;
 		}
-		final int index = ready.nextIndex;
-		final NativeImage image = ready.images[index];
-		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/guangzhou_psd_" + nextId++);
+		int index = job.nextIndex;
+		ResourceLocation id = TILES.acquire();
+		NativeImage image = images[index];
+		images[index] = null;
 		DynamicTexture texture = null;
 		try {
 			texture = new DynamicTexture(image);
-			ready.images[index] = null; // DynamicTexture now owns the NativeImage.
 			texture.setFilter(true, false);
-			minecraft.getTextureManager().register(id, texture);
-		} catch (RuntimeException exception) {
+			Minecraft.getInstance().getTextureManager().register(id, texture);
+		} catch (RuntimeException failure) {
 			if (texture == null) image.close();
 			else texture.close();
-			ready.images[index] = null;
-			ready.nextIndex++;
-			ready.closeRemaining();
-			PENDING.remove(ready.spec);
-			FAILED.add(ready.spec);
-			final ResourceLocation[] partial = TEXTURES.remove(ready.spec);
-			if (partial != null) {
-				releaseTiles(partial);
-				for (ResourceLocation tile : partial) {
-					if (tile != null) cachedPixels -= (long) PANEL_WIDTH * HEIGHT * SCALE * SCALE;
-				}
-			}
-			LogUtils.getLogger().error("Could not register Guangzhou PSD texture", exception);
-			return;
+			TILES.release(id);
+			job.discard();
+			dropPartial(spec);
+			FAILED.put(spec, tick + 100);
+			LogUtils.getLogger().error("Could not register Guangzhou PSD texture", failure);
+			return true;
 		}
-		final ResourceLocation[] tiles = TEXTURES.computeIfAbsent(ready.spec,
-				ignored -> new ResourceLocation[ready.images.length]);
+		int count = images.length;
+		ResourceLocation[] tiles = TEXTURES.computeIfAbsent(spec, ignored -> new ResourceLocation[count]);
 		tiles[index] = id;
 		cachedPixels += (long) image.getWidth() * image.getHeight();
-		ready.nextIndex++;
-		if (ready.nextIndex == ready.images.length) PENDING.remove(ready.spec);
-		else synchronized (READY) { READY.addFirst(ready); }
+		return ++job.nextIndex == images.length;
+	}
+
+	private static void evict() {
 		while (TEXTURES.size() > MAX_ENTRIES || cachedPixels > MAX_CACHED_PIXELS) {
 			final Iterator<Map.Entry<SignSpec, ResourceLocation[]>> iterator = TEXTURES.entrySet().iterator();
 			Map.Entry<SignSpec, ResourceLocation[]> oldest = null;
 			while (iterator.hasNext()) {
 				final Map.Entry<SignSpec, ResourceLocation[]> candidate = iterator.next();
-				if (!PENDING.contains(candidate.getKey())) {
+				if (!PENDING.containsKey(candidate.getKey())) {
 					oldest = candidate;
 					break;
 				}
@@ -211,23 +246,19 @@ final class GuangzhouPsdTextureCache {
 			if (oldest == null) break;
 			final ResourceLocation[] removed = oldest.getValue();
 			iterator.remove();
-			for (ResourceLocation tile : removed) {
-				if (tile == null) continue;
-				minecraft.getTextureManager().release(tile);
-				cachedPixels -= (long) PANEL_WIDTH * HEIGHT * SCALE * SCALE;
-			}
+			releaseTiles(removed);
 		}
 	}
 
 	private static void releaseTiles(ResourceLocation[] tiles) {
 		for (ResourceLocation tile : tiles) {
-			if (tile != null) Minecraft.getInstance().getTextureManager().release(tile);
+			if (tile == null) continue;
+			TILES.release(tile);
+			cachedPixels -= (long) PANEL_WIDTH * HEIGHT * SCALE * SCALE;
 		}
 	}
 
-	static ResourceLocation getLamp(boolean on) {
-		final int index = on ? 1 : 0;
-		if (LAMPS[index] != null) return LAMPS[index];
+	private static BufferedImage drawLamp(boolean on) {
 		final BufferedImage image = new BufferedImage(72 * SCALE, 37 * SCALE, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D graphics = image.createGraphics();
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -235,7 +266,15 @@ final class GuangzhouPsdTextureCache {
 		graphics.setColor(new Color(on ? PsdLampTexture.LIT_RGB : PsdLampTexture.UNLIT_RGB));
 		graphics.fill(new Ellipse2D.Double(0, 0, 72, 37));
 		graphics.dispose();
-		final DynamicTexture texture = new DynamicTexture(NativeImageTransfer.copy(image));
+		return image;
+	}
+
+	static ResourceLocation getLamp(boolean on) {
+		final int index = on ? 1 : 0;
+		if (LAMPS[index] != null) return LAMPS[index];
+		final BufferedImage[] images = lampImages;
+		if (images == null) return TRANSPARENT;
+		final DynamicTexture texture = new DynamicTexture(NativeImageTransfer.copy(images[index]));
 		texture.setFilter(true, false);
 		final ResourceLocation id = new ResourceLocation("hibarirail",
 				"dynamic/guangzhou_psd_lamp_" + (on ? "on" : "off"));
@@ -245,6 +284,8 @@ final class GuangzhouPsdTextureCache {
 	}
 
 	static ResourceLocation getDoorNumber(String number, int lineColor) {
+		// Numbers share sign fonts. Wait for the worker instead of parsing TTFs on the render thread.
+		if (fontGeneration != generation) return TRANSPARENT;
 		final NumberSpec spec = new NumberSpec(number, lineColor);
 		final ResourceLocation cached = NUMBERS.get(spec);
 		if (cached != null) return cached;
@@ -257,14 +298,14 @@ final class GuangzhouPsdTextureCache {
 		drawDoorNumber(g, number, new Color(lineColor & 0xFFFFFF));
 		g.dispose();
 		final NativeImage nativeImage = NativeImageTransfer.copy(image);
-		final ResourceLocation id = new ResourceLocation("hibarirail", "dynamic/guangzhou_door_number_" + nextId++);
+		final ResourceLocation id = DOOR_NUMBERS.acquire();
 		final DynamicTexture texture = new DynamicTexture(nativeImage);
 		texture.setFilter(true, false);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
 		NUMBERS.put(spec, id);
 		if (NUMBERS.size() > 128) {
 			final NumberSpec oldest = NUMBERS.keySet().iterator().next();
-			Minecraft.getInstance().getTextureManager().release(NUMBERS.remove(oldest));
+			DOOR_NUMBERS.release(NUMBERS.remove(oldest));
 		}
 		return id;
 	}
@@ -1059,22 +1100,24 @@ final class GuangzhouPsdTextureCache {
 	}
 
 	private static Font regular() {
-		if (regular == null) regular = load("font/noto_sans_sc_regular.ttf");
+		if (regular == null) regular = load(null, "font/noto_sans_sc_regular.ttf");
 		return regular;
 	}
 
 	private static Font arimo(float size) {
-		if (arimo == null) arimo = load("font/arimo_regular.ttf");
+		if (arimo == null) arimo = load(null, "font/arimo_regular.ttf");
 		return arimo.deriveFont(size);
 	}
 
 	private static Font latin(float size) {
-		if (inder == null) inder = load("font/inder_regular.ttf");
+		if (inder == null) inder = load(null, "font/inder_regular.ttf");
 		return inder.deriveFont(size);
 	}
 
-	private static Font load(String path) {
-		try (InputStream stream = Minecraft.getInstance().getResourceManager().getResource(
+	private static Font load(ResourceManager resources, String path) {
+		// The offline sign preview runs without a Minecraft resource manager.
+		if (resources == null) return new Font(Font.SANS_SERIF, Font.PLAIN, 20);
+		try (InputStream stream = resources.getResource(
 				new ResourceLocation("hibarirail", path)).orElseThrow().open()) {
 			return Font.createFont(Font.TRUETYPE_FONT, stream);
 		} catch (Exception exception) {

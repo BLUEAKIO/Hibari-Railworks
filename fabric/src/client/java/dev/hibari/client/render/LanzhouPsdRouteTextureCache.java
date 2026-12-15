@@ -1,9 +1,5 @@
 package dev.hibari.client.render;
 
-import dev.hibari.HibariRailworksMod;
-import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import javax.imageio.ImageIO;
@@ -20,9 +16,7 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /** Generates the complete Lanzhou glass route map from YMTR station and route data. */
 final class LanzhouPsdRouteTextureCache {
@@ -34,36 +28,23 @@ final class LanzhouPsdRouteTextureCache {
 	private static final Color PAST_BLUE = new Color(0x758EB8);
 	private static final Color AHEAD_BROWN = new Color(0x503C32);
 	private static final Color CURRENT_BLUE = new Color(0x586F92);
-	private static final Map<RouteSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(8, 0.75F, true);
+	private static final AsyncPsdTextureCache<RouteSpec> TEXTURES =
+			new AsyncPsdTextureCache<>("lanzhou_psd_route_", MAX_ENTRIES, 60, LanzhouPsdRouteTextureCache::compose);
 	private static BufferedImage base;
 	private static Font font;
-	private static int nextTextureId;
 
 	private LanzhouPsdRouteTextureCache() {
 	}
 
 	static void invalidate() {
-		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
-		TEXTURES.clear();
-		base = null;
-		font = null;
+		TEXTURES.invalidate(() -> {
+			base = null;
+			font = null;
+		});
 	}
 
 	static ResourceLocation get(RouteSpec spec) {
-		final ResourceLocation cached = TEXTURES.get(spec);
-		if (cached != null) return cached;
-		final BufferedImage image = compose(spec);
-		final NativeImage nativeImage = NativeImageTransfer.copy(image);
-		final ResourceLocation id = new ResourceLocation(HibariRailworksMod.MOD_ID, "dynamic/lanzhou_psd_route_" + nextTextureId++);
-		final DynamicTexture texture = new DynamicTexture(nativeImage);
-		texture.setFilter(true, false);
-		Minecraft.getInstance().getTextureManager().register(id, texture);
-		TEXTURES.put(spec, id);
-		if (TEXTURES.size() > MAX_ENTRIES) {
-			final RouteSpec oldest = TEXTURES.keySet().iterator().next();
-			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
-		}
-		return id;
+		return TEXTURES.get(spec);
 	}
 
 	static BufferedImage compose(RouteSpec spec) {
@@ -226,8 +207,8 @@ final class LanzhouPsdRouteTextureCache {
 
 	private static BufferedImage base() {
 		if (base == null) {
-			try (InputStream input = Minecraft.getInstance().getResourceManager().getResource(
-					new ResourceLocation(HibariRailworksMod.MOD_ID, "textures/block/railway/lanzhou-railway-platform-door/empty.png"))
+			try (InputStream input = TEXTURES.resources().getResource(
+					new ResourceLocation("hibarirail", "textures/block/railway/lanzhou-railway-platform-door/empty.png"))
 					.orElseThrow().open()) {
 				base = ImageIO.read(input);
 			} catch (Exception exception) {
@@ -239,8 +220,8 @@ final class LanzhouPsdRouteTextureCache {
 
 	private static Font font() {
 		if (font == null) {
-			try (InputStream input = Minecraft.getInstance().getResourceManager().getResource(
-					new ResourceLocation(HibariRailworksMod.MOD_ID, "font/noto_sans_sc_regular.ttf"))
+			try (InputStream input = TEXTURES.resources().getResource(
+					new ResourceLocation("hibarirail", "font/noto_sans_sc_regular.ttf"))
 					.orElseThrow().open()) {
 				font = Font.createFont(Font.TRUETYPE_FONT, input);
 			} catch (Exception exception) {

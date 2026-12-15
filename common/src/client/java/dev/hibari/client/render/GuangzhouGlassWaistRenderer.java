@@ -35,6 +35,7 @@ import java.lang.ref.WeakReference;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** Independent fixed-glass decal, clipped to this panel; it never depends on route display data. */
 public final class GuangzhouGlassWaistRenderer {
@@ -54,6 +55,17 @@ public final class GuangzhouGlassWaistRenderer {
 	public static void invalidate() {
 		RUNS.clear(); PANELS.clear(); ENDS.clear(); cachedWorld.clear();
 		layout = null; texture = null; loaded = false;
+	}
+
+	static void collectTextures(Set<ResourceLocation> textures) {
+		GlassWaistLayout current = layout();
+		if (current == null) return;
+		textures.add(texture);
+		for (GlassEndWaistShape shape : GlassEndWaistShape.values()) endGeometry(shape, current);
+		// Warm the common straight runs (including plain bands); uncommon lengths stay lazy.
+		for (int length = 1; length <= 6; length++) {
+			for (int i = 0; i < length; i++) panelGeometry(length, i, current);
+		}
 	}
 
 	private static GlassWaistLayout layout() {
@@ -117,15 +129,7 @@ public final class GuangzhouGlassWaistRenderer {
 			GlassEndWaistShape shape = GlassEndWaistShape.select(
 					state.getValue(BlockPSDAPGGlassEndBase.TOUCHING_LEFT) == EnumPSDAPGGlassEndSide.AIR,
 					state.getValue(BlockPSDAPGGlassEndBase.TOUCHING_RIGHT) == EnumPSDAPGGlassEndSide.AIR);
-			return ENDS.computeIfAbsent(shape, key -> {
-				ResourceLocation resource = new ResourceLocation("hibarirail", key.resource());
-				try (var reader = Minecraft.getInstance().getResourceManager().getResourceOrThrow(resource).openAsReader()) {
-					return layout.plainBand(DoorWaistGeometry.parse(reader));
-				} catch (IOException | RuntimeException failure) {
-					LOGGER.error("Could not load end glass waist {}; hiding this shape until resource reload", resource, failure);
-					return DoorWaistGeometry.EMPTY;
-				}
-			});
+			return endGeometry(shape, layout);
 		}
 		// "Colour strip only" describes the cover, not the waist on the glass below it.
 		if (!(state.getBlock() instanceof GuangzhouPsdGlassBlock)
@@ -134,8 +138,24 @@ public final class GuangzhouGlassWaistRenderer {
 		if (run.panels() < 1) return DoorWaistGeometry.EMPTY;
 		GlassWaistLayout layout = layout();
 		if (layout == null) return DoorWaistGeometry.EMPTY;
+		return panelGeometry(run.panels(), run.index(), layout);
+	}
+
+	private static DoorWaistGeometry endGeometry(GlassEndWaistShape shape, GlassWaistLayout layout) {
+		return ENDS.computeIfAbsent(shape, key -> {
+			ResourceLocation resource = new ResourceLocation("hibarirail", key.resource());
+			try (var reader = Minecraft.getInstance().getResourceManager().getResourceOrThrow(resource).openAsReader()) {
+				return layout.plainBand(DoorWaistGeometry.parse(reader));
+			} catch (IOException | RuntimeException failure) {
+				LOGGER.error("Could not load end glass waist {}; hiding this shape until resource reload", resource, failure);
+				return DoorWaistGeometry.EMPTY;
+			}
+		});
+	}
+
+	private static DoorWaistGeometry panelGeometry(int length, int index, GlassWaistLayout layout) {
 		if (PANELS.size() >= 4096) PANELS.clear();
-		return PANELS.computeIfAbsent(new PanelKey(run.panels(), run.index()),
+		return PANELS.computeIfAbsent(new PanelKey(length, index),
 				key -> layout.panel(key.panels(), key.index()));
 	}
 

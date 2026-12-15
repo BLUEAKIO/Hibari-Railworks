@@ -1,12 +1,9 @@
 package dev.hibari.client.render;
 
-import dev.hibari.door.LanzhouPsdTopBlock;
-import dev.hibari.door.PsdDoorBlock;
-import dev.hibari.door.PsdGlassBlock;
-
 import dev.hibari.door.LanzhouPsdDoorBlock;
 import dev.hibari.door.LanzhouPsdGlassBlock;
 import dev.hibari.door.LanzhouPsdTopBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
 import mtr.client.ClientData;
@@ -14,74 +11,100 @@ import mtr.client.IDrawing;
 import mtr.data.IGui;
 import mtr.data.Route;
 import mtr.data.Station;
-import mtr.render.RenderRouteBase;
+import mtr.mappings.BlockEntityRendererMapper;
+import mtr.mappings.UtilitiesClient;
+import mtr.render.MoreRenderLayers;
 import mtr.render.RenderTrains;
-import mtr.render.StoredMatrixTransformations;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /** Figma Lanzhou signs on doors and a live route diagram on glass. */
-public final class LanzhouPsdTopRenderer extends RenderRouteBase<LanzhouPsdTopBlockEntity> {
-	private static final Map<Long, List<LanzhouPsdRouteTextureCache.Stop>> ROUTE_STOPS = new HashMap<>();
-	private static long routeStopsRefreshTime;
-	private boolean renderingDoor;
-	private boolean renderingGlass;
+public final class LanzhouPsdTopRenderer extends BlockEntityRendererMapper<LanzhouPsdTopBlockEntity> {
+	private record DoorKey(long platformId, boolean nextMode) { }
+	private record DiagramKey(long platformId, boolean flip, int blocks) { }
+	private static final PsdDisplayCache<DoorKey, LanzhouPsdSignTextureCache.SignSpec> SIGNS =
+			new PsdDisplayCache<>(256, key -> signForPlatform(key.platformId(), key.nextMode()));
+	private static final PsdDisplayCache<Long, List<LanzhouPsdRouteTextureCache.Stop>> ROUTE_STOPS =
+			new PsdDisplayCache<>(128, Long.MAX_VALUE, LanzhouPsdTopRenderer::buildStopsForPlatform);
+	private static final PsdDisplayCache<DiagramKey, LanzhouPsdRouteTextureCache.RouteSpec> DIAGRAMS =
+			new PsdDisplayCache<>(256, Long.MAX_VALUE, key -> new LanzhouPsdRouteTextureCache.RouteSpec(
+					key.blocks() == 1 ? List.of() : ROUTE_STOPS.get(key.platformId()), key.flip(), key.blocks()));
 
 	public LanzhouPsdTopRenderer(BlockEntityRenderDispatcher dispatcher) {
-		// The south-facing model starts at z=10/16, two pixels in front of
-		// RenderRouteBase's central origin.
-		super(dispatcher, 2 - SMALL_OFFSET_16, 7.5F, 1.5F, 0.125F, true, BlockPSDTop.ARROW_DIRECTION);
+		super(dispatcher);
 	}
 
 	@Override
-	protected RenderType getRenderType(BlockGetter level, BlockPos pos, BlockState state) {
+	public void render(LanzhouPsdTopBlockEntity entity, float tickDelta, PoseStack matrices,
+			MultiBufferSource buffers, int light, int overlay) {
+		final Level level = entity.getLevel();
+		final BlockPos pos = entity.getBlockPos();
+		if (level == null || RenderTrains.shouldNotRender(pos, RenderTrains.maxTrainRenderDistance, null)) return;
+		final BlockState state = entity.getBlockState();
+		if (state.getValue(BlockPSDTop.PERSISTENT) != BlockPSDTop.EnumPersistent.NONE) return;
 		final Block below = level.getBlockState(pos.below()).getBlock();
-		renderingDoor = below instanceof LanzhouPsdDoorBlock;
-		renderingGlass = below instanceof LanzhouPsdGlassBlock;
-		// The generic YMTR map would be drawn over the Lanzhou artwork.
-		return RenderType.NONE;
+		final boolean door = below instanceof LanzhouPsdDoorBlock;
+		if (door ? state.getValue(IBlock.SIDE_EXTENDED) != IBlock.EnumSide.LEFT : !(below instanceof LanzhouPsdGlassBlock)) return;
+		final long platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
+		if (!PsdRouteVisibility.hasRoute(platformId)) return;
+
+		final Direction facing = state.getValue(BlockPSDTop.FACING);
+		final int arrow = state.getValue(BlockPSDTop.ARROW_DIRECTION);
+		final ResourceLocation texture;
+		final float u0, u1;
+		if (door) {
+			texture = LanzhouPsdSignTextureCache.get(SIGNS.get(new DoorKey(platformId, (arrow & 1) != 0)));
+			u0 = 0;
+			u1 = 1;
+		} else {
+			final int left = span(level, pos, state, facing.getCounterClockWise(), IBlock.EnumSide.LEFT);
+			final int count = left + 1 + span(level, pos, state, facing.getClockWise(), IBlock.EnumSide.RIGHT);
+			texture = LanzhouPsdRouteTextureCache.get(DIAGRAMS.get(new DiagramKey(platformId, arrow == 2, count)));
+			u0 = (float) left / count;
+			u1 = (float) (left + 1) / count;
+		}
+
+		// YMTR's train queue can replay a released ID after reload. Keep its exterior layer and
+		// RenderRouteBase transform, but submit to this frame's camera-relative block entity buffer.
+		matrices.pushPose();
+		matrices.translate(0.5, 1, 0.5);
+		UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());
+		UtilitiesClient.rotateZDegrees(matrices, 180);
+		matrices.translate(-0.5, 0, (2 - IGui.SMALL_OFFSET_16) / 16F);
+		IDrawing.drawTexture(matrices, buffers.getBuffer(MoreRenderLayers.getExterior(texture)),
+				0, 0, 0, door ? 2 : 1, 1, 0, u0, 0, u1, 1, facing.getOpposite(), IGui.ARGB_WHITE, light);
+		matrices.popPose();
+	}
+
+	// Respect YMTR's LEFT/RIGHT boundaries, including the adjacent door's opposite edge.
+	private static int span(Level level, BlockPos pos, BlockState top, Direction step, IBlock.EnumSide end) {
+		final IBlock.EnumSide start = end == IBlock.EnumSide.LEFT ? IBlock.EnumSide.RIGHT : IBlock.EnumSide.LEFT;
+		final BlockPos.MutableBlockPos cursor = pos.mutable();
+		int length = 0;
+		BlockState current = top;
+		while (current.getValue(IBlock.SIDE_EXTENDED) != end) {
+			current = level.getBlockState(cursor.move(step));
+			if (current.getBlock() != top.getBlock() || current.getValue(IBlock.SIDE_EXTENDED) == start) break;
+			length++;
+		}
+		return length;
 	}
 
 	@Override
-	protected void renderAdditional(StoredMatrixTransformations transformations, long platformId, BlockState state,
-			int leftBlocks, int rightBlocks, Direction facing, int color, int light) {
-		if (IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT) != BlockPSDTop.EnumPersistent.NONE) return;
-		if (renderingDoor) {
-			// One composed 768 x 384 face covers both halves without a seam.
-			if (IBlock.getStatePropertySafe(state, IBlock.SIDE_EXTENDED) != IBlock.EnumSide.LEFT) return;
-			final boolean nextMode = (IBlock.getStatePropertySafe(state, BlockPSDTop.ARROW_DIRECTION) & 1) != 0;
-			final ResourceLocation texture = LanzhouPsdSignTextureCache.get(signForPlatform(platformId, nextMode));
-			RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matrices, vertices) -> {
-				transformations.transform(matrices);
-				IDrawing.drawTexture(matrices, vertices, 0, 0, 0, 2, 1, 0, facing, IGui.ARGB_WHITE, light);
-				matrices.popPose();
-			});
-		} else if (renderingGlass) {
-			// One route map spans the entire connected glass run, with every stop.
-			final int totalBlocks = leftBlocks + rightBlocks + 1;
-			final boolean flip = IBlock.getStatePropertySafe(state, BlockPSDTop.ARROW_DIRECTION) == 2;
-			final ResourceLocation diagram = LanzhouPsdRouteTextureCache.get(routeSpecForPlatform(platformId, flip, totalBlocks));
-			RenderTrains.scheduleRender(diagram, false, RenderTrains.QueuedRenderLayer.EXTERIOR, (matrices, vertices) -> {
-				transformations.transform(matrices);
-				IDrawing.drawTexture(matrices, vertices, 0, 0, 0, 1, 1, 0,
-						(float) leftBlocks / totalBlocks, 0, (float) (leftBlocks + 1) / totalBlocks, 1,
-						facing, IGui.ARGB_WHITE, light);
-				matrices.popPose();
-			});
-		}
+	public boolean shouldRenderOffScreen(LanzhouPsdTopBlockEntity entity) {
+		return true;
 	}
 
 	private static LanzhouPsdSignTextureCache.SignSpec signForPlatform(long platformId, boolean nextMode) {
@@ -100,18 +123,6 @@ public final class LanzhouPsdTopRenderer extends RenderRouteBase<LanzhouPsdTopBl
 		}
 		return new LanzhouPsdSignTextureCache.SignSpec(nextMode, current, destination, next,
 				route == null ? "" : lineNumber(route));
-	}
-
-	private static LanzhouPsdRouteTextureCache.RouteSpec routeSpecForPlatform(long platformId, boolean flip, int totalBlocks) {
-		if (totalBlocks == 1) {
-			return new LanzhouPsdRouteTextureCache.RouteSpec(List.of(), flip, 1);
-		}
-		if (ClientData.DATA_CACHE.needsRefresh(routeStopsRefreshTime)) {
-			ROUTE_STOPS.clear();
-			routeStopsRefreshTime = System.currentTimeMillis();
-		}
-		return new LanzhouPsdRouteTextureCache.RouteSpec(
-				ROUTE_STOPS.computeIfAbsent(platformId, LanzhouPsdTopRenderer::buildStopsForPlatform), flip, totalBlocks);
 	}
 
 	private static List<LanzhouPsdRouteTextureCache.Stop> buildStopsForPlatform(long platformId) {

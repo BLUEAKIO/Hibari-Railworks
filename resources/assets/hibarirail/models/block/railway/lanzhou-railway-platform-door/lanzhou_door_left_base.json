@@ -1,5 +1,6 @@
 {
   "parent": "block/block",
+  "ambientocclusion": false,
   "textures": {
     "door": "hibarirail:block/railway/lanzhou-railway-platform-door/door"
     }

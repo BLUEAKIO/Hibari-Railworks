@@ -7,18 +7,13 @@ import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadView;
 import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Supplier;
 
 /** Keeps opaque Hoshino frames out of the translucent pass while retaining the glass alpha. */
@@ -104,24 +99,6 @@ final class HoshinoPsdLayeredModel extends ForwardingBakedModel {
 		return isVoxelAlignedPaneFace(minY, maxY);
 	}
 
-	private static boolean isPane(BakedQuad quad) {
-		final int[] data = quad.getVertices();
-		final int stride = data.length / 4;
-		float minY = Float.POSITIVE_INFINITY;
-		float maxY = Float.NEGATIVE_INFINITY;
-		for (int vertex = 0; vertex < 4; vertex++) {
-			final int offset = vertex * stride;
-			if (isHalfVoxel(Float.intBitsToFloat(data[offset])) ||
-					isHalfVoxel(Float.intBitsToFloat(data[offset + 2]))) {
-				return true;
-			}
-			final float y = Float.intBitsToFloat(data[offset + 1]);
-			minY = Math.min(minY, y);
-			maxY = Math.max(maxY, y);
-		}
-		return isVoxelAlignedPaneFace(minY, maxY);
-	}
-
 	/** The revised Guangzhou panes use whole-voxel x/z coordinates and span y=1..31. */
 	private static boolean isVoxelAlignedPaneFace(float minY, float maxY) {
 		return Math.abs(minY - 1F / 16) < 0.001F && Math.abs(maxY - 31F / 16) < 0.001F;
@@ -130,30 +107,5 @@ final class HoshinoPsdLayeredModel extends ForwardingBakedModel {
 	private static boolean isHalfVoxel(float coordinate) {
 		final float scaled = coordinate * 16;
 		return Math.abs(scaled - Math.round(scaled)) > 0.25F;
-	}
-
-	/** Used by the animated leaf, whose frame and pane must be tessellated in separate passes. */
-	static BakedModel leafPart(BakedModel source, boolean pane) {
-		return new LeafPartModel(source, pane);
-	}
-
-	private static final class LeafPartModel extends ForwardingBakedModel {
-		private final boolean pane;
-
-		private LeafPartModel(BakedModel source, boolean pane) {
-			wrapped = source;
-			this.pane = pane;
-		}
-
-		@Override
-		public @NotNull List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random) {
-			final List<BakedQuad> result = new ArrayList<>();
-			for (final BakedQuad quad : wrapped.getQuads(state, side, random)) {
-				if (isPane(quad) == pane) {
-					result.add(quad);
-				}
-			}
-			return result;
-		}
 	}
 }

@@ -1,9 +1,5 @@
 package dev.hibari.client.render;
 
-import dev.hibari.HibariRailworksMod;
-import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import javax.imageio.ImageIO;
@@ -15,9 +11,7 @@ import java.awt.font.GlyphVector;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
-import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Map;
 
 /** Live text composed over the local, text-free Lanzhou Figma cover artwork. */
 final class LanzhouPsdSignTextureCache {
@@ -27,40 +21,27 @@ final class LanzhouPsdSignTextureCache {
 	private static final int MAX_ENTRIES = 48;
 	private static final Color LINE_BLUE = new Color(0x758EB8);
 	private static final Color MARKER_RED = new Color(0xC92100);
-	private static final Map<SignSpec, ResourceLocation> TEXTURES = new LinkedHashMap<>(48, 0.75F, true);
+	private static final AsyncPsdTextureCache<SignSpec> TEXTURES =
+			new AsyncPsdTextureCache<>("lanzhou_psd_sign_", MAX_ENTRIES, 72, LanzhouPsdSignTextureCache::compose);
 	private static BufferedImage base;
 	private static BufferedImage arrow;
 	private static Font scRegular;
 	private static Font scMedium;
-	private static int nextTextureId;
 
 	private LanzhouPsdSignTextureCache() {
 	}
 
 	static void invalidate() {
-		TEXTURES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
-		TEXTURES.clear();
-		base = null;
-		arrow = null;
-		scRegular = null;
-		scMedium = null;
+		TEXTURES.invalidate(() -> {
+			base = null;
+			arrow = null;
+			scRegular = null;
+			scMedium = null;
+		});
 	}
 
 	static ResourceLocation get(SignSpec spec) {
-		final ResourceLocation cached = TEXTURES.get(spec);
-		if (cached != null) return cached;
-		final BufferedImage image = compose(spec);
-		final NativeImage nativeImage = NativeImageTransfer.copy(image);
-		final ResourceLocation id = resource("dynamic/lanzhou_psd_sign_" + nextTextureId++);
-		final DynamicTexture texture = new DynamicTexture(nativeImage);
-		texture.setFilter(true, false);
-		Minecraft.getInstance().getTextureManager().register(id, texture);
-		TEXTURES.put(spec, id);
-		if (TEXTURES.size() > MAX_ENTRIES) {
-			final SignSpec oldest = TEXTURES.keySet().iterator().next();
-			Minecraft.getInstance().getTextureManager().release(TEXTURES.remove(oldest));
-		}
-		return id;
+		return TEXTURES.get(spec);
 	}
 
 	private static BufferedImage compose(SignSpec spec) {
@@ -159,7 +140,7 @@ final class LanzhouPsdSignTextureCache {
 	}
 
 	private static BufferedImage loadImage(String path) {
-		try (InputStream input = Minecraft.getInstance().getResourceManager().getResource(resource(path)).orElseThrow().open()) {
+		try (InputStream input = TEXTURES.resources().getResource(resource(path)).orElseThrow().open()) {
 			final BufferedImage image = ImageIO.read(input);
 			if (image == null) throw new IllegalStateException("Not a PNG: " + path);
 			return image;
@@ -179,7 +160,7 @@ final class LanzhouPsdSignTextureCache {
 	}
 
 	private static Font loadFont(String path) {
-		try (InputStream input = Minecraft.getInstance().getResourceManager().getResource(resource(path)).orElseThrow().open()) {
+		try (InputStream input = TEXTURES.resources().getResource(resource(path)).orElseThrow().open()) {
 			return Font.createFont(Font.TRUETYPE_FONT, input);
 		} catch (Exception exception) {
 			return new Font(Font.SANS_SERIF, Font.PLAIN, 32);
@@ -187,7 +168,7 @@ final class LanzhouPsdSignTextureCache {
 	}
 
 	private static ResourceLocation resource(String path) {
-		return new ResourceLocation(HibariRailworksMod.MOD_ID, path);
+		return new ResourceLocation("hibarirail", path);
 	}
 
 	private enum Align {LEFT, CENTER}
