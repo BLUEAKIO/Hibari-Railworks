@@ -98,6 +98,7 @@ public final class ForgeDoorClient {
 			protected Void prepare(ResourceManager manager, ProfilerFiller profiler) { return null; }
 			@Override
 			protected void apply(Void unused, ResourceManager manager, ProfilerFiller profiler) {
+				PsdLampTexture.invalidate();
 				LanzhouPsdSignTextureCache.invalidate();
 				LanzhouPsdRouteTextureCache.invalidate();
 				TokyuPsdTextureCache.invalidate();

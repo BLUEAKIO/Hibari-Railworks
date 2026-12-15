@@ -139,7 +139,8 @@ final class TokyuPsdTextureCache {
 			if (!s.leftward()) arrow(content, 568, 340, true, 40);
 		}
 		content.dispose();
-		g.setColor(s.lampOn() ? new Color(0xFF8000) : new Color(0x702500));
+		// Blinking is an independent full-bright face, never part of the sign cache.
+		g.setColor(new Color(PsdLampTexture.UNLIT_RGB));
 		g.fillRect(width / 2 - 25, 371, 50, 13);
 	}
 
@@ -397,7 +398,7 @@ final class TokyuPsdTextureCache {
 			int lineColor, String lineCode, String stationCode,
 			String previousCode, String nextCode, String platform,
 			TextPair routeName, TextPair destination, TextPair previous, TextPair current, TextPair next,
-			List<Stop> stops, boolean leftward, boolean lampOn) {
+			List<Stop> stops, boolean leftward) {
 		SignSpec {
 			stops = List.copyOf(stops);
 		}

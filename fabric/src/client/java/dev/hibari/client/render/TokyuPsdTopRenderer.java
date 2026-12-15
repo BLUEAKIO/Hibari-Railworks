@@ -104,7 +104,7 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 				splitName(route == null ? "" : route.name.split("\\|\\|", 2)[0]),
 				splitName(route == null ? "" : ClientData.DATA_CACHE.getFormattedRouteDestination(route, routeIndex, "")),
 				stationAt(route, routeIndex - 1), stationAt(route, routeIndex), stationAt(route, routeIndex + 1),
-				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward, lampOn);
+				glass && kind == Kind.ROUTE ? stops(route, routeIndex) : List.of(), leftward);
 		final ResourceLocation texture = TokyuPsdTextureCache.get(spec);
 
 		matrices.pushPose();
@@ -119,11 +119,11 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 				0, 0, SIGN_Z, width, 1, SIGN_Z, u0, 0, u1, 1,
 				Direction.NORTH, 0xFFFFFFFF, light);
 		if (door && lampOn) {
-			// Match Hoshino's emissive pass, restricted to the existing 50 x 13 px lamp.
+			// Use the shared independent yellow face in the existing 50 x 13 px lamp.
 			final float lampZ = SIGN_Z - 0.001F;
-			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(texture)),
+			IDrawing.drawTexture(matrices, buffers.getBuffer(RenderType.entityCutout(PsdLampTexture.lit())),
 					359F / 384, 371F / 384, lampZ, 409F / 384, 1, lampZ,
-					359F / 768, 371F / 384, 409F / 768, 1,
+					0, 0, 1, 1,
 					Direction.NORTH, 0xFFFFFFFF, IGui.MAX_LIGHT_GLOWING);
 		}
 		if (end && top.getValue(BlockPSDTop.AIR_LEFT) != top.getValue(BlockPSDTop.AIR_RIGHT)) {

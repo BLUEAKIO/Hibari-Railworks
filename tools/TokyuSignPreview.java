@@ -1,8 +1,9 @@
-package dev.hibari.client;
+package dev.hibari.client.render;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.lang.reflect.Field;
@@ -10,7 +11,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.stream.IntStream;
 
-/** Local preview of the three Figma-sized sign layouts without starting Minecraft. */
+/** Local preview of the Tokyu sign layouts without starting Minecraft. */
 public final class TokyuSignPreview {
 	public static void main(String[] args) throws Exception {
 		final Class<TokyuPsdTextureCache> cache = TokyuPsdTextureCache.class;
@@ -41,7 +42,7 @@ public final class TokyuSignPreview {
 								? 3 : kind == TokyuPsdTextureCache.Kind.END ? 1 : 2,
 						kind == TokyuPsdTextureCache.Kind.ROUTE ? 3 : 0, 0,
 						new Color(0x1B92CD).getRGB(), "ME", "07", "06", "08", "2",
-						route, current, adjacent, current, adjacent, stops, leftward, true);
+						route, current, adjacent, current, adjacent, stops, leftward);
 				final BufferedImage image = (BufferedImage) compose.invoke(null, spec);
 				if ((image.getRGB(0, 308) & 0xFFFFFF) != 0xFFFFFF ||
 						(image.getRGB(0, 320) & 0xFFFFFF) != 0x1B92CD) {
@@ -49,6 +50,18 @@ public final class TokyuSignPreview {
 				}
 				ImageIO.write(image, "png", new File(args[0], kind.name().toLowerCase()
 						+ (leftward ? "-left" : "-right") + ".png"));
+				if (kind == TokyuPsdTextureCache.Kind.DOOR) {
+					// Offline composite of the separate lit face; this is not a game screenshot.
+					final BufferedImage lit = new BufferedImage(image.getWidth(), image.getHeight(),
+							BufferedImage.TYPE_INT_ARGB);
+					final Graphics2D graphics = lit.createGraphics();
+					graphics.drawImage(image, 0, 0, null);
+					graphics.setColor(new Color(PsdLampTexture.LIT_RGB));
+					graphics.fillRect(image.getWidth() / 2 - 25, 371, 50, 13);
+					graphics.dispose();
+					ImageIO.write(lit, "png", new File(args[0], "door-lit"
+							+ (leftward ? "-left" : "-right") + ".png"));
+				}
 			}
 		}
 		for (final boolean leftward : new boolean[]{true, false}) {
@@ -58,7 +71,7 @@ public final class TokyuSignPreview {
 						start ? "" : "06", start ? "08" : "", "2", route, current,
 						start ? TokyuPsdTextureCache.TextPair.EMPTY : adjacent, current,
 						start ? adjacent : TokyuPsdTextureCache.TextPair.EMPTY,
-						List.of(), leftward, false);
+						List.of(), leftward);
 				ImageIO.write((BufferedImage) compose.invoke(null, spec), "png",
 						new File(args[0], "door-" + (start ? "start" : "terminal")
 								+ (leftward ? "-left" : "-right") + ".png"));
@@ -67,14 +80,14 @@ public final class TokyuSignPreview {
 		final var reference = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "10", "09", "11", "2",
 				route, current, adjacent, current, adjacent,
-				List.of(stops.get(1), stops.get(2), stops.get(3), stops.get(4)), false, true);
+				List.of(stops.get(1), stops.get(2), stops.get(3), stops.get(4)), false);
 		final BufferedImage referenceImage = (BufferedImage) compose.invoke(null, reference);
 		ImageIO.write(referenceImage, "png",
 				new File(args[0], "route-reference.png"));
 		final var reverse = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "10", "09", "11", "2",
 				route, current, adjacent, current, adjacent,
-				List.of(stops.get(1), stops.get(2), stops.get(3), stops.get(4)), true, true);
+				List.of(stops.get(1), stops.get(2), stops.get(3), stops.get(4)), true);
 		final BufferedImage reverseImage = (BufferedImage) compose.invoke(null, reverse);
 		ImageIO.write(reverseImage, "png", new File(args[0], "route-reference-left.png"));
 		if (!isRed(referenceImage, 390, 180) || !isRed(reverseImage, 727, 180)
@@ -86,7 +99,7 @@ public final class TokyuSignPreview {
 				route, current, adjacent, current, adjacent,
 				List.of(new TokyuPsdTextureCache.Stop(stops.get(1).name(), "09", true),
 						new TokyuPsdTextureCache.Stop(stops.get(2).name(), "10", false),
-						stops.get(3), stops.get(4)), false, true);
+						stops.get(3), stops.get(4)), false);
 		final BufferedImage shortImage = (BufferedImage) compose.invoke(null, shortCurrent);
 		ImageIO.write(shortImage, "png", new File(args[0], "route-short-current.png"));
 		if (isRed(shortImage, 54, 180) || !isRed(shortImage, 54, 230)) {
@@ -101,7 +114,7 @@ public final class TokyuSignPreview {
 			final var spec = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 					segment == 0 ? 8 : 1, 9, segment * 8, new Color(0x1B92CD).getRGB(),
 					"ME", "07", "06", "08", "2", route, current, adjacent, current, adjacent,
-					longRoute, true, true);
+					longRoute, true);
 			routeSegments[segment] = (BufferedImage) compose.invoke(null, spec);
 			ImageIO.write(routeSegments[segment], "png",
 					new File(args[0], "route-segment-" + segment + ".png"));
@@ -117,7 +130,7 @@ public final class TokyuSignPreview {
 		}
 		final var compact = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "07", "06", "08", "2",
-				route, current, adjacent, current, adjacent, longRoute, true, true);
+				route, current, adjacent, current, adjacent, longRoute, true);
 		final BufferedImage compactImage = (BufferedImage) compose.invoke(null, compact);
 		ImageIO.write(compactImage, "png", new File(args[0], "route-compact.png"));
 		for (int index = 0; index < longRoute.size(); index++) {

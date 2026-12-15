@@ -232,7 +232,7 @@ final class GuangzhouPsdTextureCache {
 		final Graphics2D graphics = image.createGraphics();
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		graphics.scale(SCALE, SCALE);
-		graphics.setColor(on ? new Color(0xFF8000) : new Color(0x702500));
+		graphics.setColor(new Color(on ? PsdLampTexture.LIT_RGB : PsdLampTexture.UNLIT_RGB));
 		graphics.fill(new Ellipse2D.Double(0, 0, 72, 37));
 		graphics.dispose();
 		final DynamicTexture texture = new DynamicTexture(NativeImageTransfer.copy(image));

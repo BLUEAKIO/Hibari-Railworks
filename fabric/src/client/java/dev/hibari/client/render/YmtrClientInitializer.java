@@ -47,6 +47,7 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 
 			@Override
 			public void onResourceManagerReload(ResourceManager manager) {
+				PsdLampTexture.invalidate();
 				LanzhouPsdSignTextureCache.invalidate();
 				LanzhouPsdRouteTextureCache.invalidate();
 				TokyuPsdTextureCache.invalidate();
