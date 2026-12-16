@@ -1,6 +1,6 @@
 package dev.hibari.forge.blocks;
 
-import dev.hibari.forge.shape.ExtshapeForgeShapeBlocks;
+import dev.hibari.blocks.ExtendedShapeBlocks;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -120,19 +120,19 @@ public final class ForgeBuildingBlocks {
 	}
 
 	private static Block createVerticalSlabBlock() {
-		return new ExtshapeForgeShapeBlocks.VerticalSlab(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		return new ExtendedShapeBlocks.VerticalSlab(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
 	}
 
 	private static Block createQuarterPieceBlock() {
-		return new ExtshapeForgeShapeBlocks.QuarterPiece(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		return new ExtendedShapeBlocks.QuarterPiece(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
 	}
 
 	private static Block createVerticalQuarterPieceBlock() {
-		return new ExtshapeForgeShapeBlocks.VerticalQuarterPiece(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		return new ExtendedShapeBlocks.VerticalQuarterPiece(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
 	}
 
 	private static Block createVerticalStairsBlock() {
-		return new ExtshapeForgeShapeBlocks.VerticalStairs(shapeProperties());
+		return new ExtendedShapeBlocks.VerticalStairs(shapeProperties());
 	}
 
 	private static Block createFenceBlock() {

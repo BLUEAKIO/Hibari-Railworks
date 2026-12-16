@@ -63,8 +63,6 @@ if (project.hasProperty('krRuntimeChecks')) {
 	}
 }
 
-// Keep shared source geometry; Fabric alone replaces shape parents with Extshape templates.
-ext.hibariUseExtshapeModels = false
 apply from: '../gradle/hibari-shared-resources.gradle'
 
 repositories {

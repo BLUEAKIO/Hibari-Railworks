@@ -36,8 +36,8 @@ import java.util.function.Supplier;
 /** Forge transport for shared display data and server-authoritative door numbering. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
-	// Version 4 adds line/station code writes and route station batches.
-	private static final String VERSION = "4";
+	// Version 5 synchronizes both sides of each door group.
+	private static final String VERSION = "5";
 	private static final StationCodeService CODES = new StationCodeService();
 	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -49,12 +49,8 @@ public final class ForgeDisplayNetwork {
 		}
 
 		@Override
-		public void sync(ServerPlayer player, List<BlockPos> anchors, List<String> labels) {
-			for (int start = 0; start < anchors.size(); start += DoorNumberService.MAX_SYNC_ENTRIES) {
-				int end = Math.min(start + DoorNumberService.MAX_SYNC_ENTRIES, anchors.size());
-				send(player, new DoorNumberResponse(player.serverLevel().dimension().location(),
-						List.copyOf(anchors.subList(start, end)), List.copyOf(labels.subList(start, end))));
-			}
+		public void sync(ServerPlayer player, List<DoorNumberService.Entry> entries) {
+			send(player, new DoorNumberResponse(player.serverLevel().dimension().location(), entries));
 		}
 
 		@Override
@@ -251,26 +247,25 @@ public final class ForgeDisplayNetwork {
 		}
 	}
 
-	private record DoorNumberResponse(ResourceLocation dimension, List<BlockPos> anchors, List<String> labels) {
+	private static List<DoorNumberService.Entry> readEntries(FriendlyByteBuf buffer, int count) {
+		List<DoorNumberService.Entry> entries = new ArrayList<>(count);
+		for (int i = 0; i < count; i++) entries.add(DoorNumberService.Entry.read(buffer));
+		return List.copyOf(entries);
+	}
+
+	private record DoorNumberResponse(ResourceLocation dimension, List<DoorNumberService.Entry> entries) {
 		private static void encode(DoorNumberResponse packet, FriendlyByteBuf buffer) {
 			buffer.writeResourceLocation(packet.dimension);
-			buffer.writeVarInt(packet.anchors.size());
-			for (int i = 0; i < packet.anchors.size(); i++) {
-				buffer.writeBlockPos(packet.anchors.get(i));
-				buffer.writeUtf(packet.labels.get(i), 24);
-			}
+			buffer.writeVarInt(packet.entries.size());
+			for (var entry : packet.entries) entry.write(buffer);
 		}
 		private static DoorNumberResponse decode(FriendlyByteBuf buffer) {
 			ResourceLocation dimension = buffer.readResourceLocation();
-			int count = readCount(buffer);
-			List<BlockPos> anchors = new ArrayList<>(count);
-			List<String> labels = new ArrayList<>(count);
-			for (int i = 0; i < count; i++) { anchors.add(buffer.readBlockPos()); labels.add(buffer.readUtf(24)); }
-			return new DoorNumberResponse(dimension, List.copyOf(anchors), List.copyOf(labels));
+			return new DoorNumberResponse(dimension, readEntries(buffer, readCount(buffer)));
 		}
 		private static void handle(DoorNumberResponse packet, Supplier<NetworkEvent.Context> supplier) {
 			NetworkEvent.Context context = supplier.get();
-			context.enqueueWork(() -> ForgeClientPackets.doorNumbers(packet.dimension, packet.anchors, packet.labels));
+			context.enqueueWork(() -> ForgeClientPackets.doorNumbers(packet.dimension, packet.entries));
 			context.setPacketHandled(true);
 		}
 	}
@@ -280,17 +275,13 @@ public final class ForgeDisplayNetwork {
 			buffer.writeResourceLocation(packet.dimension);
 			buffer.writeVarInt(packet.entries.size());
 			buffer.writeBoolean(packet.guangzhou);
-			for (var entry : packet.entries) {
-				buffer.writeBlockPos(entry.anchor()); buffer.writeUtf(entry.inside(), 24); buffer.writeUtf(entry.outside(), 24);
-			}
+			for (var entry : packet.entries) entry.write(buffer);
 		}
 		private static DoorNumberPreview decode(FriendlyByteBuf buffer) {
 			ResourceLocation dimension = buffer.readResourceLocation();
 			int count = readCount(buffer);
 			boolean guangzhou = buffer.readBoolean();
-			List<DoorNumberService.Entry> entries = new ArrayList<>(count);
-			for (int i = 0; i < count; i++) entries.add(new DoorNumberService.Entry(buffer.readBlockPos(), buffer.readUtf(24), buffer.readUtf(24)));
-			return new DoorNumberPreview(dimension, List.copyOf(entries), guangzhou);
+			return new DoorNumberPreview(dimension, readEntries(buffer, count), guangzhou);
 		}
 		private static void handle(DoorNumberPreview packet, Supplier<NetworkEvent.Context> supplier) {
 			NetworkEvent.Context context = supplier.get();

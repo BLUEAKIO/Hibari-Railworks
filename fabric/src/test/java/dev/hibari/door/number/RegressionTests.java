@@ -4,6 +4,8 @@ import dev.hibari.door.number.DoorNumbering;
 import dev.hibari.door.number.DoorNumbers;
 import dev.hibari.station.StationCodes;
 
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.SharedConstants;
@@ -88,7 +90,23 @@ public final class RegressionTests {
 				.getString(Long.toString(anchor.asLong()))), "door group label is readable from the saved file");
 		check("1车4门".equals(onDisk.getCompound("data").getCompound("outside_numbers")
 				.getString(Long.toString(anchor.asLong()))), "outside code is readable from the saved file");
-		System.out.println("KR storage regressions passed");
+		// A blank outside code clears only that side; the following entry must stay aligned.
+		BlockPos next = anchor.east(4);
+		doorNumbers.setBatchCodes(List.of(anchor, next), List.of("A01", "A02"), List.of("", "2车1门"));
+		DoorNumbers reloaded = DoorNumbers.load(doorNumbers.save(new CompoundTag()));
+		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+		try {
+			for (var pos : List.of(anchor, next)) {
+				new DoorNumberService.Entry(pos, reloaded.get(pos), reloaded.getOutside(pos)).write(buffer);
+			}
+			check(DoorNumberService.Entry.read(buffer).equals(new DoorNumberService.Entry(anchor, "A01", "")),
+					"clearing outside preserves the inside code");
+			check(DoorNumberService.Entry.read(buffer).equals(new DoorNumberService.Entry(next, "A02", "2车1门"))
+					&& !buffer.isReadable(), "door pair codes survive batched network serialization");
+		} finally {
+			buffer.release();
+		}
+		System.out.println("Hibari storage and door-number sync regressions passed");
 	}
 
 	private static void check(boolean valid, String message) {

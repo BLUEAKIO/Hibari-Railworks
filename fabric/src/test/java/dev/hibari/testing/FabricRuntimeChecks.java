@@ -178,6 +178,8 @@ public final class FabricRuntimeChecks implements ClientModInitializer {
 					Files.createDirectories(output);
 					Screenshot.grab(output.toFile(), "numbering-saved.png", client.getMainRenderTarget(), ignored -> {});
 					check("A01".equals(dev.hibari.client.network.DoorNumberClient.numberAt(client.level, FIRST)), "saved_number_syncs_to_client");
+					check("2车3门".equals(dev.hibari.client.network.DoorNumberCache.outsideAt(client.level, FIRST)), "first_outside_syncs_to_client");
+					check("2车4门".equals(dev.hibari.client.network.DoorNumberCache.outsideAt(client.level, LAST)), "second_outside_syncs_to_client");
 					client.setScreen(null); click(FIRST); advance(10);
 				}
 				case 10 -> { if (ticks >= 15) { click(LAST); advance(11); } }

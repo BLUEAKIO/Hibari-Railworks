@@ -143,11 +143,11 @@ public final class HibariRailworksBlocks {
 	}
 
 	private static Block createVerticalQuarterPieceBlock() {
-		return new ExtshapeCompatBlocks.VerticalQuarterPiece(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(HibariRailworksBlocks::neverAllowSpawning));
+		return new ExtendedShapeBlocks.VerticalQuarterPiece(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(HibariRailworksBlocks::neverAllowSpawning));
 	}
 
 	private static Block createVerticalStairsBlock() {
-		return new ExtshapeCompatBlocks.VerticalStairs(shapeProperties());
+		return new ExtendedShapeBlocks.VerticalStairs(shapeProperties());
 	}
 
 	private static Block createFenceBlock() {

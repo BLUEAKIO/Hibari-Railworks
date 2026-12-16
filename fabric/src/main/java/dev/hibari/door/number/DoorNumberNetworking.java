@@ -21,37 +21,26 @@ public final class DoorNumberNetworking {
 	public static final ResourceLocation PREVIEW = id("door_number_preview");
 	public static final ResourceLocation APPLY = id("door_number_apply");
 	public static final ResourceLocation RESULT = id("door_number_result");
-	public static final ResourceLocation QUERY = id("door_number_query");
-	public static final ResourceLocation SYNC = id("door_number_sync");
-	private static final int MAX_SYNC_ENTRIES = DoorNumberService.MAX_SYNC_ENTRIES;
+	public static final ResourceLocation QUERY = id("door_number_query_v2");
+	public static final ResourceLocation SYNC = id("door_number_sync_v2");
 	private static final DoorNumberService SERVICE = new DoorNumberService(HibariRailworksMod.MOD_ID, new DoorNumberService.Transport() {
 		@Override
 		public void preview(ServerPlayer player, List<DoorNumberService.Entry> entries, boolean guangzhou) {
 			final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
 			packet.writeVarInt(entries.size());
 			packet.writeBoolean(guangzhou);
-			for (var entry : entries) {
-				packet.writeBlockPos(entry.anchor());
-				packet.writeUtf(entry.inside(), 24);
-				packet.writeUtf(entry.outside(), 24);
-			}
+			for (var entry : entries) entry.write(packet);
 			ServerPlayNetworking.send(player, PREVIEW, packet);
 		}
 
 		@Override
-		public void sync(ServerPlayer player, List<BlockPos> anchors, List<String> labels) {
+		public void sync(ServerPlayer player, List<DoorNumberService.Entry> entries) {
 			if (!ServerPlayNetworking.canSend(player, SYNC)) return;
-			for (int start = 0; start < anchors.size(); start += MAX_SYNC_ENTRIES) {
-				final int end = Math.min(start + MAX_SYNC_ENTRIES, anchors.size());
-				final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
-				packet.writeResourceLocation(player.level().dimension().location());
-				packet.writeVarInt(end - start);
-				for (int i = start; i < end; i++) {
-					packet.writeBlockPos(anchors.get(i));
-					packet.writeUtf(labels.get(i), 24);
-				}
-				ServerPlayNetworking.send(player, SYNC, packet);
-			}
+			final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
+			packet.writeResourceLocation(player.level().dimension().location());
+			packet.writeVarInt(entries.size());
+			for (var entry : entries) entry.write(packet);
+			ServerPlayNetworking.send(player, SYNC, packet);
 		}
 
 		@Override

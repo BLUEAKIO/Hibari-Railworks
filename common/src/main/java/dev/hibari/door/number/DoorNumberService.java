@@ -5,6 +5,7 @@ import dev.hibari.door.GuangzhouPsdDoorBlock;
 import mtr.data.RailwayData;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -57,10 +58,10 @@ public final class DoorNumberService {
 		if (player.isRemoved()) return;
 		ServerLevel level = player.serverLevel();
 		DoorNumbers numbers = DoorNumbers.get(level);
-		List<String> labels = anchors.stream().map(pos -> level.hasChunkAt(pos)
+		transport.sync(player, anchors.stream().map(pos -> level.hasChunkAt(pos)
 				&& pos.distSqr(player.blockPosition()) <= 192 * 192
-				&& DoorNumbering.anchor(level, pos) != null ? numbers.get(pos) : "").toList();
-		sync(player, anchors, labels);
+				&& pos.equals(DoorNumbering.anchor(level, pos))
+				? Entry.saved(numbers, pos) : new Entry(pos, "", "")).toList());
 	}
 
 	public void select(ServerPlayer player, BlockPos clicked) {
@@ -94,7 +95,7 @@ public final class DoorNumberService {
 		SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), current.first, groups));
 		final DoorNumbers saved = DoorNumbers.get(level);
 		transport.preview(player, groups.stream()
-				.map(pos -> new Entry(pos, saved.get(pos), saved.getOutside(pos))).toList(),
+				.map(pos -> Entry.saved(saved, pos)).toList(),
 				level.getBlockState(groups.get(0)).getBlock() instanceof GuangzhouPsdDoorBlock);
 	}
 
@@ -145,14 +146,11 @@ public final class DoorNumberService {
 			return;
 		}
 		SELECTIONS.remove(player.getUUID());
-		for (final ServerPlayer watcher : level.players()) sync(watcher, current, inside);
+		final List<Entry> updated = current.stream().map(pos -> Entry.saved(numbers, pos)).toList();
+		for (final ServerPlayer watcher : level.players()) transport.sync(watcher, updated);
 		result(player, true, current.size());
 	}
 
-
-	private void sync(ServerPlayer player, List<BlockPos> anchors, List<String> labels) {
-		transport.sync(player, anchors, labels);
-	}
 
 	private void result(ServerPlayer player, boolean success, int count) { transport.result(player, success, count); }
 
@@ -160,12 +158,26 @@ public final class DoorNumberService {
 		player.displayClientMessage(Component.translatable("message." + namespace + "." + key), true);
 	}
 
-	public record Entry(BlockPos anchor, String inside, String outside) { }
+	public record Entry(BlockPos anchor, String inside, String outside) {
+		private static Entry saved(DoorNumbers numbers, BlockPos pos) {
+			return new Entry(pos, numbers.get(pos), numbers.getOutside(pos));
+		}
+
+		public void write(FriendlyByteBuf buffer) {
+			buffer.writeBlockPos(anchor);
+			buffer.writeUtf(inside, 24);
+			buffer.writeUtf(outside, 24);
+		}
+
+		public static Entry read(FriendlyByteBuf buffer) {
+			return new Entry(buffer.readBlockPos(), buffer.readUtf(24), buffer.readUtf(24));
+		}
+	}
 	private record Selection(ResourceKey<Level> dimension, BlockPos first, List<BlockPos> preview) { }
 
 	public interface Transport {
 		void preview(ServerPlayer player, List<Entry> entries, boolean guangzhou);
-		void sync(ServerPlayer player, List<BlockPos> anchors, List<String> labels);
+		void sync(ServerPlayer player, List<Entry> entries);
 		void result(ServerPlayer player, boolean success, int count);
 	}
 }

@@ -6,6 +6,65 @@ from pathlib import Path
 from zipfile import ZipFile
 from check_guangzhou_waist import check_guangzhou_waist
 
+
+def check_shape_models(jar):
+    root = "assets/hibarirail/"
+    names = set(jar.namelist())
+    for shape in ("VerticalSlab", "QuarterPiece", "VerticalQuarterPiece", "VerticalStairs"):
+        assert f"dev/hibari/blocks/ExtendedShapeBlocks${shape}.class" in names, shape
+    for notice in ("Extshape-NOTICE.md", "Extshape-LGPL-3.0.txt"):
+        assert "META-INF/licenses/hibari-railworks/" + notice in names, notice
+    for name in names:
+        if name.startswith("dev/hibari/") and name.endswith(".class"):
+            assert b"pers/solid/extshape/" not in jar.read(name), f"External shape dependency: {name}"
+        assert not name.startswith(("assets/extshape/", "pers/solid/extshape/")), name
+
+    def read_model(path):
+        name = root + "models/" + path + ".json"
+        data = jar.read(name)
+        assert data == (Path("resources") / name).read_bytes(), f"Rewritten shape model: {name}"
+        return json.loads(data)
+
+    # Clockwise from the unrotated model. The two corner blocks have different origins.
+    facings = ["facing=" + d for d in ("north", "east", "south", "west")]
+    corners = ["corner=" + d for d in ("south_east", "south_west", "north_west", "north_east")]
+    states = {
+        "vertical_slab": facings,
+        "quarter_piece": [f"{key},half={half}" for half in ("bottom", "top") for key in facings],
+        "vertical_quarter_piece": corners,
+        "vertical_stairs": corners[1:] + corners[:1],
+    }
+    models = set()
+    for shape, keys in states.items():
+        block = "rail_concrete_" + shape
+        model = "hibarirail:block/building/" + block
+        assert read_model("item/" + block)["parent"] == model, block
+        variants = json.loads(jar.read(root + "blockstates/" + block + ".json"))["variants"]
+        assert set(variants) == set(keys), block
+        for i, key in enumerate(keys):
+            target = model + ("_top" if key.endswith("half=top") else "")
+            assert variants[key]["model"] == target, (block, key)
+            assert variants[key].get("y", 0) == (i % 4) * 90, (block, key)
+            models.add(target.removeprefix("hibarirail:"))
+
+    texture = "block/building/rail_concrete"
+    assert root + "textures/" + texture + ".png" in jar.namelist(), texture
+    for path in sorted(models):
+        model = read_model(path)
+        textures = model["textures"]
+        if model.get("parent") == "hibarirail:block/vertical_stairs":
+            model = read_model("block/vertical_stairs")
+            textures = model["textures"] | textures
+        assert model.get("parent") in ("block/block", "minecraft:block/block"), path
+        assert model.get("elements") and all(e.get("faces") for e in model["elements"]), path
+        refs = {f["texture"] for e in model["elements"] for f in e["faces"].values()}
+        for ref in refs | {textures["particle"]}:
+            value = textures[ref[1:]] if ref.startswith("#") else ref
+            assert value == "hibarirail:" + texture, (path, ref, value)
+    print(f"Checked {len(models)} local shape models, {len(states)} items and "
+          f"{sum(map(len, states.values()))} legacy variants in {jar.filename}")
+
+
 jars = [p for p in Path("fabric/build/libs").glob("Hibari-Railworks-Fabric-1.20.1-*.jar")
         if not p.name.endswith(("-sources.jar", "-dev.jar"))]
 if len(jars) != 1:
@@ -21,7 +80,7 @@ with ZipFile(jars[0]) as jar:
     assert metadata["license"] == "LGPL-3.0-or-later", "Incorrect public license"
     assert "architectury" not in metadata["depends"], "Hibari must not declare its own Architectury prerequisite"
     assert "mtr" in metadata["depends"], "YMTR must remain a runtime dependency"
-    assert "extshape" in metadata["depends"], "Extshape must remain a runtime dependency"
+    assert "extshape" not in metadata["depends"], "Shape behavior is shared by both loaders"
     names = set(jar.namelist())
     for entrypoints in metadata["entrypoints"].values():
         for entrypoint in entrypoints:
@@ -39,26 +98,7 @@ with ZipFile(jars[0]) as jar:
         plugin = mixin_config.get("plugin")
         if plugin:
             assert plugin.replace(".", "/") + ".class" in names, plugin
-    root = "assets/hibarirail/"
-    states = [n for n in names if n.startswith(root + "blockstates/")
-              and n.endswith(("_vertical_quarter_piece.json", "_vertical_stairs.json"))]
-    assert states, "No KR corner blocks in the jar"
-    for name in states:
-        variants = json.loads(jar.read(name))["variants"]
-        assert variants and all("corner=" in key and "facing=" not in key
-                                for key in variants), name
-
-    models = [n for n in names if n.startswith(root + "models/block/")
-              and n.endswith(("_vertical_slab.json", "_quarter_piece.json",
-                              "_quarter_piece_top.json", "_vertical_quarter_piece.json",
-                              "_vertical_stairs.json"))]
-    assert models, "No KR shape models in the jar"
-    for name in models:
-        model = json.loads(jar.read(name))
-        assert model["parent"].startswith("extshape:block/"), name
-        assert model["textures"]["side"].startswith("hibarirail:"), name
-
-print(f"Checked {len(states)} legacy corner states and {len(models)} external model parents in {jars[0]}")
+    check_shape_models(jar)
 
 forge_jars = [p for p in Path("forge/build/libs").glob("Hibari-Railworks-Forge-1.20.1-*.jar")
               if not p.name.endswith(("-sources.jar", "-dev.jar"))]
@@ -67,6 +107,7 @@ if len(forge_jars) != 1:
 
 with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     check_guangzhou_waist(forge)
+    check_shape_models(forge)
     forge_names = set(forge.namelist())
     assert not any(n.endswith('/testing/ForgeRuntimeChecks.class') for n in forge_names), "Test mod leaked into Forge release"
     for screen in ["DoorNumberPreviewScreen", "DoorOutsideAutoScreen"]:
@@ -80,7 +121,6 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     assert set(dependencies) == {"mtr", "forge", "minecraft"}, dependencies
     assert all(entry["mandatory"] for entry in dependencies.values())
     assert "dev/hibari/forge/HibariRailworksForge.class" in forge.namelist()
-    assert "dev/hibari/forge/shape/ExtshapeForgeShapeBlocks.class" in forge.namelist()
     assert not any(n.startswith(("net/fabricmc/", "mtr/", "com/kivotosrailway/", "pers/solid/extshape/"))
                    or n.endswith(".jar") for n in forge.namelist()), "Bundled dependency or private classes"
     assert "fabric.mod.json" not in forge.namelist()
@@ -97,8 +137,6 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
         assert "dev/hibari/client/mixin/" + mixin + ".class" in forge_names
     assert not any(n.startswith("mezz/jei/") for n in forge_names), "JEI must remain optional and external"
     assert not any(n.startswith("snownee/jade/") for n in forge_names), "Jade must remain optional and external"
-    for name in ("Extshape-NOTICE.md", "Extshape-LGPL-3.0.txt"):
-        assert "META-INF/licenses/hibari-railworks/" + name in forge.namelist(), name
     for name in ("OFL.txt", "README.md", "SOURCE_HAN_SANS_LICENSE.txt"):
         assert "META-INF/licenses/hibari-railworks/fonts/" + name in forge.namelist(), name
         assert "assets/hibarirail/font/" + name not in forge.namelist(), name
@@ -107,27 +145,9 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     assert any(p.get("id") == "minecraft:default" for p in font["providers"])
     shared = {n for n in fabric.namelist() if n.startswith(("assets/", "data/")) and not n.endswith("/")}
     font_notices = {"assets/hibarirail/font/" + n for n in ("OFL.txt", "README.md", "SOURCE_HAN_SANS_LICENSE.txt")}
-    def has_geometry(name, visited=None):
-        visited = set() if visited is None else visited
-        assert name not in visited, f"Cyclic model inheritance: {name}"
-        visited.add(name)
-        model = json.loads(forge.read(name))
-        if model.get("elements"):
-            return True
-        parent = model.get("parent", "")
-        assert not parent.startswith("extshape:"), name
-        if parent.startswith("hibarirail:"):
-            return has_geometry("assets/hibarirail/models/" + parent.split(":", 1)[1] + ".json", visited)
-        return False
-
     for name in shared - font_notices:
-        assert name in forge.namelist(), f"Missing shared Forge resource: {name}"
-        if name in models:
-            model = json.loads(forge.read(name))
-            assert has_geometry(name), f"Missing Forge shape geometry: {name}"
-            assert not model.get("parent", "").startswith("extshape:"), name
-        else:
-            assert fabric.read(name) == forge.read(name), f"Unexpected loader resource difference: {name}"
+        assert name in forge_names, f"Missing shared Forge resource: {name}"
+        assert fabric.read(name) == forge.read(name), f"Unexpected loader resource difference: {name}"
     assert fabric.read("hibari-public-ids.txt") == forge.read("hibari-public-ids.txt")
 
 print(f"Checked Forge metadata, licenses, font compatibility and {len(shared)} shared resources in {forge_jars[0]}")

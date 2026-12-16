@@ -1,4 +1,4 @@
-package dev.hibari.forge.shape;
+package dev.hibari.blocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,16 +26,16 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Forge adaptation of the four Extshape 3.1.0 shapes used by KR.
+ * Shared adaptation of the four Extshape 3.1.0 shapes used by Hibari Railworks.
  * Original code: SolidBlock, Extshape 1.20.1 branch at
  * https://github.com/SolidBlock-cn/extshape/tree/2a7704b7f878da1dd7f9f0c159e5749007aa7ea8
  * License: LGPL v3; see LICENSES/third-party/Extshape-LGPL-3.0.txt and Extshape-NOTICE.md.
- * Adapted to Mojang mappings and KR's existing saved-state conventions.
+ * Adapted to Mojang mappings and Hibari's existing saved-state conventions.
  */
-public final class ExtshapeForgeShapeBlocks {
+public final class ExtendedShapeBlocks {
 	private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
-	private ExtshapeForgeShapeBlocks() {
+	private ExtendedShapeBlocks() {
 	}
 
 	private static FluidState fluid(BlockState state) {
@@ -47,7 +47,7 @@ public final class ExtshapeForgeShapeBlocks {
 		return state;
 	}
 
-	/** Extshape's placement side, before KR's historical facing reversal. */
+	/** Extshape's placement side, before the historical facing reversal. */
 	private static Direction physicalSide(BlockPlaceContext context) {
 		BlockPos pos = context.getClickedPos();
 		Direction.Axis axis = context.getHorizontalDirection().getAxis();
@@ -86,7 +86,7 @@ public final class ExtshapeForgeShapeBlocks {
 		};
 	}
 
-	public static final class VerticalSlab extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
+	public static class VerticalSlab extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
 		public VerticalSlab(Properties properties) {
 			super(properties);
 			registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
@@ -125,7 +125,7 @@ public final class ExtshapeForgeShapeBlocks {
 		}
 	}
 
-	public static final class QuarterPiece extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
+	public static class QuarterPiece extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
 		public static final EnumProperty<Half> HALF = BlockStateProperties.HALF;
 
 		public QuarterPiece(Properties properties) {
@@ -247,7 +247,7 @@ public final class ExtshapeForgeShapeBlocks {
 		}
 	}
 
-	/** Extshape's saved string values, kept byte-for-byte for old KR block states. */
+	/** Extshape's saved string values, kept byte-for-byte for existing block states. */
 	public enum CornerDirection implements StringRepresentable {
 		SOUTH_WEST("south_west"), NORTH_WEST("north_west"), NORTH_EAST("north_east"), SOUTH_EAST("south_east");
 

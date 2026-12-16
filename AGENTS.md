@@ -8,15 +8,15 @@
 
 - 目标为 Minecraft 1.20.1、Java 17，以 Fabric 为主要开发端。顶层按 `common`（共用 Java）、`fabric`（Fabric 实现与测试）、`forge`（Forge 实现与配置）、`resources`（共有资源）分工；不建立根目录 `src`。根目录 settings.gradle 纳入 fabric、forge；build 同时构建两端。runFabricClient 与 runForgeClient 分别使用 run/、forge/run/。修改依赖同步核对两端 build.gradle、gradle.properties 和模组元数据；具体命令及已知差异见 DEVELOPMENT.md。
 - YMTR API 基准为 1.20.1-3.6.7.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 6cebeed9](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/6cebeed91b42ee9f486b5d42005ad01ecdc80c07)，再核对对应平台的 `run/mods/MTR-fabric-1.20.1-3.6.7.1.jar` 或 `forge/local-deps/MTR-forge-1.20.1-3.6.7.1.jar`。两份 JAR 供开发和 CI 使用，不内嵌进发行包。
-- Fabric 端以 Fabric API、Extshape 和 YMTR 为运行时前置；Forge 端以对应 YMTR 为运行时前置。Hibari 不单独声明 Architectury API 前置，但当前 YMTR 仍需它，开发环境继续加载。Fabric 的扩展形状行为与模型父级由 Extshape 提供；Forge 仅移植四类形状及水平角方向，保留 SolidBlock 的来源声明及 LGPL v3 许可，不打包完整 Extshape 或模型模板。YJCM／ANTE 为可选兼容模组。
+- Fabric 端以 Fabric API 和 YMTR 为运行时前置；Forge 端以对应 YMTR 为运行时前置。Hibari 不单独声明 Architectury API 前置，但当前 YMTR 仍需它，开发环境继续加载。两端直接使用 resources 中的扩展形状模型，不改写为 Extshape 父模型。两端共用四类形状及水平角方向的移植实现，保留 SolidBlock 的来源声明及 LGPL v3 许可，不打包完整 Extshape 或其模型模板。YJCM／ANTE 为可选兼容模组。
 
 ## 注册与存档
 
 - 模组 ID 与资源命名空间为 `hibarirail`，Java 包名为 `dev.hibari`。Fabric 只在 `HibariRailworksCreativeTabs.java`、Forge 只在 `ForgeCreativeTabs.java` 注册相同的创造模式页；维护 `en_us`、`zh_cn`、`zh_hk`、`zh_tw` 四种语言。
 - 保留现有门款、方块 ID、创造模式顺序与世界 NBT 键。不注册 Hoshino 门款、KR 站台方块、线路色或标志建筑方块；Tokyu 顶盖复用的 Hoshino 资源仍须保留。广州门扇、玻璃和盖板使用广州独立模型与贴图。
 - 批量编号工具保留在铁道设施标签页首位；门组编号按左下角门锚点保存在维度世界数据，不写入门方块 NBT。
-- 内侧连续编号与外侧车号／门号分别保存；外侧支持自动填充及逐组修改。外侧编号当前只保存和预览，尚未绘制在门上。
-- KR 控制台和独立屏蔽门显示配置已移除。线路代码、同色车站编号经 YMTR 原生线路和车站编辑页中的 KR 入口编辑，由 Hibari 保存；不修改 YMTR 的线路或车站序列化。
+- 内侧连续编号与外侧车号／门号分别保存；外侧支持自动填充及逐组修改。外侧编号随门组查询和保存同步；全高门在轨道侧盖板居中显示，半高门随左扇移动，留空时不绘制。
+- KR 控制台和独立屏蔽门显示配置已移除。线路代码、同色车站编号经 YMTR 原生线路和车站编辑页中的 Hibari 入口编辑，由 Hibari 保存；不修改 YMTR 的线路或车站序列化。
 - 线路供电方式在两端原生线路编辑页选择，按维度内的线路 ID 保存，默认接触网；同色线路互相独立。服务端校验 YMTR 编辑权限、线路存在性及供电 ID。保留既有世界数据文件名与 NBT 键；供电配置只控制显示，不改变列车牵引。
 - 旧独立世界配置文件保持原样，当前版本不读取，也不在启动或保存时自动删除。重做迁移前先备份存档。
 
@@ -26,7 +26,7 @@
 
 - 默认全高、兰州、Tokyu 门保持三格结构，默认半高门保持两格结构。普通默认全高门与普通玻璃沿用 YMTR `mtr:psd_top`；其他内部盖板维持原 ID、外观和放置高度。
 - 门每 4 游戏刻检查成对门及附近红石供能；任一扇受电同步开双扇，锁定门不被红石打开。红石优先于列车关门命令。不向 YMTR 原生门注入该逻辑。
-- KR 门直接沿用 YMTR 门实体的开度接口。默认门盖板使用 YMTR 原生显示；兰州、Tokyu 盖板读取 YMTR 客户端站台、线路及车站数据。保留各款渲染器、贴图缓存和资源重载后的缓存释放。
+- Hibari 门直接沿用 YMTR 门实体的开度接口。默认门盖板使用 YMTR 原生显示；兰州、Tokyu 盖板读取 YMTR 客户端站台、线路及车站数据。保留各款渲染器、贴图缓存和资源重载后的缓存释放。
 - 门下地面导向由对应门的客户端渲染器绘制，仅在平坦地面表面显示；YMTR 站台在 Hibari 门扇、玻璃及其邻格附近的原生箭头由客户端局部隐藏。原版、Indigo 和可选 Sodium 0.5.x 渲染路径都须保持该行为，不全局覆盖 YMTR 资源。
 - 广州门扇与普通、端部及仅色带玻璃使用独立的广州模型与贴图；门牌及玻璃线路图由客户端动态绘制，底部线路色条保留。独立腰线与门上固定提示贴纸在 Fabric、Forge 均接入；没有站台或线路时腰线仍显示默认静态内容。门扇按实际站台汇总全部关联线路（含隐藏线路），任一第三轨即第三轨优先；两种警示图按整对活动门的服务端索引交替，固定玻璃不计数。同站台、同高度、同朝向和同一直线排分别排序；未加载区块不视为终点，不按客户端可见门或可编辑门号重新编号。默认 StyleResolver 读取已同步选择，ModeContents／ModeResolver 保留显式覆盖；固定贴纸不参与切换。普通与仅色带玻璃共用自适应腰线：一至两格纯色，三格及以上完整图文居中、两端延长底色；“仅色带”只约束盖板，不限制下方玻璃腰线。端部按实际 touching 状态与工程启用的面绘制纯色色带，不补面。九张地贴按门扇、靠门玻璃、中段与末端逐格选择；128 × 158 门扇地贴向站台侧延伸。无站台或无可用线路时动态内容留空。
 - 当前广州门是 2017 样式，注册 ID 使用 guangzhou_psd_*_2017；此前无年份后缀的 ID 不自动迁移，旧世界应先备份。动态贴图保持透明底。

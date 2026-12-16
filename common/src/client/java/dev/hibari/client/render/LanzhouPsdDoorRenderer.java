@@ -66,6 +66,7 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 
 		parts.render(entity, level, poseStack, buffers, light, overlay, false, facing);
 		poseStack.popPose();
+		OutsideDoorNumberRenderer.render(entity, poseStack, buffers, light);
 		GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
 	}
 

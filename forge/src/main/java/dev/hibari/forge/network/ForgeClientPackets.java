@@ -1,11 +1,10 @@
 package dev.hibari.forge.network;
 
-import dev.hibari.client.network.DoorNumberClient;
+import dev.hibari.client.network.DoorNumberCache;
 import dev.hibari.client.network.StationCodeClient;
 import dev.hibari.client.screen.DoorNumberPreviewScreen;
 import dev.hibari.door.number.DoorNumberService;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -17,10 +16,8 @@ final class ForgeClientPackets {
 
 	static void stationSnapshot(CompoundTag snapshot) { if (snapshot != null) StationCodeClient.apply(snapshot); }
 
-	static void doorNumbers(ResourceLocation dimension, List<BlockPos> anchors, List<String> labels) {
-		var level = Minecraft.getInstance().level;
-		if (level == null || !level.dimension().location().equals(dimension)) return;
-		for (int i = 0; i < anchors.size(); i++) DoorNumberClient.receive(anchors.get(i), labels.get(i));
+	static void doorNumbers(ResourceLocation dimension, List<DoorNumberService.Entry> entries) {
+		DoorNumberCache.receive(dimension, entries);
 	}
 
 	static void preview(ResourceLocation dimension, List<DoorNumberService.Entry> entries, boolean guangzhou) {
