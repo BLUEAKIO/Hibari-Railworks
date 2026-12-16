@@ -88,7 +88,11 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     assert {n for n in forge_names if n.endswith("mixins.json")} == {forge_mixins_name}, "Fabric mixins leaked into Forge"
     assert f"MixinConfigs: {forge_mixins_name}" in forge.read("META-INF/MANIFEST.MF").decode("utf-8")
     forge_mixins = json.loads(forge.read(forge_mixins_name))
-    assert forge_mixins["client"] == ["JadeModNameMixin", "JeiModNameMixin"]
+    assert set(forge_mixins["client"]) == {
+        "JadeModNameMixin", "JeiModNameMixin", "EditNameColorScreenBaseAccessor",
+        "EditRouteScreenMixin", "EditStationScreenMixin",
+    }
+    assert json.loads(forge.read(forge_mixins["refmap"]))["mappings"], "Empty Forge editor refmap"
     for mixin in forge_mixins["client"]:
         assert "dev/hibari/client/mixin/" + mixin + ".class" in forge_names
     assert not any(n.startswith("mezz/jei/") for n in forge_names), "JEI must remain optional and external"

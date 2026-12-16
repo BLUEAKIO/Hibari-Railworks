@@ -3,7 +3,8 @@ package dev.hibari.forge.network;
 import dev.hibari.door.number.DoorNumberService;
 import dev.hibari.door.number.DoorNumberToolItem;
 import dev.hibari.door.number.DoorNumbering;
-import dev.hibari.station.StationCodes;
+import dev.hibari.station.StationCodeEdit;
+import dev.hibari.station.StationCodeService;
 import dev.hibari.station.LinePowerSupply;
 import dev.hibari.station.LinePowerSupplyService;
 import io.netty.handler.codec.DecoderException;
@@ -13,6 +14,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -27,14 +29,16 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
 /** Forge transport for shared display data and server-authoritative door numbering. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
-	// Version 3 adds route power-supply editing and station snapshot requests.
-	private static final String VERSION = "3";
+	// Version 4 adds line/station code writes and route station batches.
+	private static final String VERSION = "4";
+	private static final StationCodeService CODES = new StationCodeService();
 	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
 			new ResourceLocation("hibarirail", "display"), () -> VERSION, VERSION::equals, VERSION::equals);
@@ -76,6 +80,10 @@ public final class ForgeDisplayNetwork {
 				StationRequest::decode, StationRequest::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 		CHANNEL.registerMessage(7, PowerSupplyUpdate.class, PowerSupplyUpdate::encode,
 				PowerSupplyUpdate::decode, PowerSupplyUpdate::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+		CHANNEL.registerMessage(8, StationCodeEdit.class, StationCodeEdit::write,
+				StationCodeEdit::read, ForgeDisplayNetwork::updateCode, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+		CHANNEL.registerMessage(9, StationCodeEdit.Batch.class, StationCodeEdit.Batch::write,
+				StationCodeEdit.Batch::read, ForgeDisplayNetwork::updateBatch, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGH)
@@ -95,12 +103,14 @@ public final class ForgeDisplayNetwork {
 	public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
 		SERVICE.forget(event.getEntity().getUUID());
 		POWER_SUPPLIES.forget(event.getEntity().getUUID());
+		CODES.forget(event.getEntity().getUUID());
 	}
 
 	@SubscribeEvent
 	public static void stopped(ServerStoppedEvent event) {
 		SERVICE.clear();
 		POWER_SUPPLIES.clear();
+		CODES.clear();
 	}
 
 	@SubscribeEvent
@@ -115,8 +125,44 @@ public final class ForgeDisplayNetwork {
 		if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
 	}
 
+	@SubscribeEvent
+	public static void endTick(TickEvent.ServerTickEvent event) {
+		if (event.phase == TickEvent.Phase.END) CODES.flush(event.getServer(), ForgeDisplayNetwork::sendSnapshot);
+	}
+
 	private static void sendSnapshot(ServerPlayer player) {
-		send(player, new StationSnapshot(StationCodes.get(player.serverLevel()).displaySnapshot()));
+		sendSnapshot(player, CODES.snapshot(player.serverLevel()));
+	}
+
+	private static void sendSnapshot(ServerPlayer player, CompoundTag snapshot) {
+		send(player, new StationSnapshot(snapshot));
+	}
+
+	public static void updateStationCode(boolean station, long id, int color, String value) {
+		CHANNEL.sendToServer(new StationCodeEdit(station, id, color, value));
+	}
+
+	public static void updateStationBatch(long routeId, int color, Map<Long, String> changes) {
+		if (changes.isEmpty() || changes.size() > StationCodeEdit.MAX_BATCH_ENTRIES) return;
+		CHANNEL.sendToServer(new StationCodeEdit.Batch(routeId, color, Map.copyOf(changes)));
+	}
+
+	private static void updateCode(StationCodeEdit edit, Supplier<NetworkEvent.Context> supplier) {
+		final NetworkEvent.Context context = supplier.get();
+		final ServerPlayer player = context.getSender();
+		if (player != null && CODES.allowUpdate(player.getUUID())) {
+			context.enqueueWork(() -> CODES.update(player, edit.station(), edit.id(), edit.color(), edit.value()));
+		}
+		context.setPacketHandled(true);
+	}
+
+	private static void updateBatch(StationCodeEdit.Batch edit, Supplier<NetworkEvent.Context> supplier) {
+		final NetworkEvent.Context context = supplier.get();
+		final ServerPlayer player = context.getSender();
+		if (player != null && CODES.allowBatch(player.getUUID())) {
+			context.enqueueWork(() -> CODES.updateBatch(player, edit.routeId(), edit.color(), edit.changes()));
+		}
+		context.setPacketHandled(true);
 	}
 
 	private static void send(ServerPlayer player, Object packet) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet); }
@@ -176,8 +222,7 @@ public final class ForgeDisplayNetwork {
 			if (player != null && POWER_SUPPLIES.allowUpdate(player.getUUID())) {
 				context.enqueueWork(() -> {
 					if (POWER_SUPPLIES.update(player, packet.routeId, packet.supplyId)) {
-						final CompoundTag snapshot = StationCodes.get(player.serverLevel()).displaySnapshot();
-						player.serverLevel().players().forEach(viewer -> send(viewer, new StationSnapshot(snapshot)));
+						CODES.markDirty(player.serverLevel());
 					} else if (!player.isRemoved()) sendSnapshot(player);
 				});
 			}

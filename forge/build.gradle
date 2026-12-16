@@ -39,6 +39,10 @@ minecraft {
 	}
 }
 
+tasks.matching { it.name == 'runClient' }.configureEach {
+	dependsOn 'createSrgToMcp'
+}
+
 // Integration checks compile against the same Minecraft/YMTR API, but never enter release jars.
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 if (project.hasProperty('krRuntimeChecks')) {
@@ -81,7 +85,13 @@ dependencies {
 	runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
 }
 
-tasks.named('compileJava') {
+tasks.named('compileJava', JavaCompile) {
+	dependsOn 'createMcpToSrg'
+	def mappings = layout.buildDirectory.file('createMcpToSrg/output.tsrg')
+	inputs.file(mappings)
+	options.annotationProcessorPath = classpath.filter { it.name ==~ /(mixin|guava|gson|asm|asm-.*)-[0-9].*\.jar/ }
+	options.compilerArgs += ['-AmappingTypes=tsrg', "-AreobfTsrgFile=${mappings.get().asFile.absolutePath}",
+			"-AoutRefMapFile=${destinationDirectory.get().asFile.absolutePath}/hibarirail.forge.refmap.json"]
 	doFirst {
 		if (!ymtrForgeJar.isFile()) {
 			throw new GradleException("Missing YMTR Forge ${project.ymtr_version} JAR at ${ymtrForgeJar}; put it in forge/local-deps before building Forge")

@@ -41,7 +41,6 @@ public abstract class EditRouteScreenMixin extends Screen {
 
 	@Inject(method = "init", at = @At("TAIL"))
 	private void kivotosrailway$initCode(CallbackInfo ci) {
-		StationCodeClient.request();
 		final Route route = (Route) ((EditNameColorScreenBaseAccessor) this).kivotosrailway$getData();
 		final String currentValue;
 		if (kivotosrailway$lineCode == null) {
@@ -51,14 +50,14 @@ public abstract class EditRouteScreenMixin extends Screen {
 		} else {
 			currentValue = kivotosrailway$lineCode.getValue();
 		}
-		kivotosrailway$lineCode = new EditBox(font, width / 2, 76, Math.max(80, width / 2 - 20), 18,
+		final int supplyX = Math.max(190, width / 2);
+		kivotosrailway$lineCode = new EditBox(font, supplyX, 76, Math.max(80, width - supplyX - 20), 18,
 				Component.translatable("gui.hibarirail.line_code"));
 		kivotosrailway$lineCode.setMaxLength(24);
 		kivotosrailway$lineCode.setValue(currentValue);
-		kivotosrailway$lineCode.setEditable(StationCodeClient.isReady());
+		kivotosrailway$lineCode.setEditable(StationCodeClient.isReady() && ClientData.hasPermission());
 		kivotosrailway$revision = StationCodeClient.revision();
 		addRenderableWidget(kivotosrailway$lineCode);
-		final int supplyX = Math.max(190, width / 2);
 		kivotosrailway$powerSupply = new LinePowerSupplyControl(route.id, supplyX, 104,
 				Math.max(80, width - supplyX - 20));
 		addRenderableWidget(kivotosrailway$powerSupply.button());
@@ -97,7 +96,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 			if (unchanged) kivotosrailway$lineCode.setValue(kivotosrailway$initialCode);
 			kivotosrailway$revision = StationCodeClient.revision();
 		}
-		if (kivotosrailway$lineCode != null) kivotosrailway$lineCode.setEditable(StationCodeClient.isReady());
+		if (kivotosrailway$lineCode != null) kivotosrailway$lineCode.setEditable(StationCodeClient.isReady() && ClientData.hasPermission());
 		if (kivotosrailway$stationRows != null) {
 			if (StationCodeClient.isReady() && kivotosrailway$stationRevision != StationCodeClient.revision()) {
 				final Route route = (Route) ((EditNameColorScreenBaseAccessor) this).kivotosrailway$getData();
@@ -116,7 +115,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 
 	@Inject(method = "render", at = @At("TAIL"))
 	private void kivotosrailway$renderCode(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-		graphics.drawString(font, Component.translatable("gui.hibarirail.line_code"), width / 2, 60, 0xFFFFFFFF);
+		graphics.drawString(font, Component.translatable("gui.hibarirail.line_code"), kivotosrailway$lineCode.getX(), 60, 0xFFFFFFFF);
 		if (kivotosrailway$stationRows == null) return;
 		final int left = kivotosrailway$stationPanelLeft();
 		final String header = Component.translatable("gui.hibarirail.route_station_numbers").getString();
@@ -155,7 +154,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 
 	@Unique
 	private int kivotosrailway$stationPanelLeft() {
-		return width / 2 + 16;
+		return Math.max(190, width / 2 + 16);
 	}
 
 	@Unique
@@ -179,11 +178,12 @@ public abstract class EditRouteScreenMixin extends Screen {
 	@Inject(method = "saveData", at = @At("TAIL"), remap = false)
 	private void kivotosrailway$saveCode(CallbackInfo ci) {
 		final Route route = (Route) ((EditNameColorScreenBaseAccessor) this).kivotosrailway$getData();
-		if (StationCodeClient.isReady() && kivotosrailway$lineCode != null &&
+		if (!StationCodeClient.isReady() || !ClientData.hasPermission()) return;
+		if (kivotosrailway$lineCode != null &&
 				(route.color != kivotosrailway$initialColor || !kivotosrailway$lineCode.getValue().trim().equals(kivotosrailway$initialCode))) {
 			StationCodeClient.update(false, route.id, route.color, kivotosrailway$lineCode.getValue());
 		}
-		if (StationCodeClient.isReady() && ClientData.hasPermission() && kivotosrailway$stationRows != null) {
+		if (kivotosrailway$stationRows != null) {
 			final Map<Long, String> changes = new LinkedHashMap<>();
 			for (final RouteStationNumberRow row : kivotosrailway$stationRows) {
 				final String value = row.field.getValue().trim();

@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 public final class LinePowerSupplyControl {
 	private final long routeId;
 	private final CycleButton<LinePowerSupply> button;
-	private int revision;
+	private int revision, submittedReceipt;
 	private boolean awaitingSnapshot;
 	private long submittedAt;
 
@@ -23,12 +23,13 @@ public final class LinePowerSupplyControl {
 				.create(x, y, width, 20, Component.translatable("gui.hibarirail.power_supply"),
 						(widget, supply) -> {
 							awaitingSnapshot = true;
+						submittedReceipt = StationCodeClient.codes().receipt();
 							submittedAt = System.nanoTime();
 							widget.active = false;
 							StationCodeClient.updatePowerSupply(routeId, supply);
 						});
 		button.setTooltip(Tooltip.create(Component.translatable("gui.hibarirail.power_supply_hint")));
-		revision = StationCodeClient.revision();
+		revision = StationCodeClient.codes().powerRevision();
 		refresh();
 		StationCodeClient.request();
 	}
@@ -36,9 +37,10 @@ public final class LinePowerSupplyControl {
 	public CycleButton<LinePowerSupply> button() { return button; }
 
 	public void refresh() {
-		if (revision != StationCodeClient.revision()) {
+		if (revision != StationCodeClient.codes().powerRevision()
+				|| awaitingSnapshot && submittedReceipt != StationCodeClient.codes().receipt()) {
 			button.setValue(StationCodeClient.powerSupply(routeId));
-			revision = StationCodeClient.revision();
+			revision = StationCodeClient.codes().powerRevision();
 			awaitingSnapshot = false;
 		}
 		if (awaitingSnapshot && System.nanoTime() - submittedAt >= 3_000_000_000L) {

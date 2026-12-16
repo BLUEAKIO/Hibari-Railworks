@@ -1,4 +1,4 @@
-"""Check Hibari release linkage/Mixin targets against both YMTR APIs, without launching Minecraft."""
+"""Check Hibari release linkage/Mixin targets against all supported YMTR snapshots, without launching Minecraft."""
 from pathlib import Path
 from zipfile import ZipFile
 import json
@@ -7,7 +7,7 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = '1.20.1-3.6.7.1'
-CANDIDATE = '1.20.1-3.6.7.2'
+VERSIONS = (BASELINE, '1.20.1-3.6.7.2', '1.20.1-3.6.7.4')
 
 
 class Reader:
@@ -114,10 +114,12 @@ def resolve(classes, owner, field, name, descriptor, seen=None):
 
 
 def check(platform):
-    paths = ([ROOT / f'run/mods/MTR-fabric-{BASELINE}.jar',
-              ROOT / f'fabric/local-deps/MTR-fabric-{CANDIDATE}.jar'] if platform == 'fabric' else
-             [ROOT / f'forge/local-deps/MTR-forge-{v}.jar' for v in (BASELINE, CANDIDATE)])
-    apis = [read_ymtr(path, platform, version) for path, version in zip(paths, (BASELINE, CANDIDATE))]
+    apis = {}
+    for version in VERSIONS:
+        # Only Fabric's baseline is installed in the default game directory.
+        directory = 'run/mods' if platform == 'fabric' and version == BASELINE else f'{platform}/local-deps'
+        path = ROOT / directory / f'MTR-{platform}-{version}.jar'
+        apis[version] = read_ymtr(path, platform, version)
     jars = [p for p in (ROOT / platform / 'build/libs').glob(f'Hibari-Railworks-{platform.title()}-*.jar')
             if not p.name.endswith(('-sources.jar', '-dev.jar'))]
     assert len(jars) == 1, jars
@@ -130,49 +132,77 @@ def check(platform):
                 referenced_classes.update(c for c in info.classes if c.startswith('mtr/'))
         if platform == 'fabric':
             assert json.loads(jar.read('fabric.mod.json'))['depends']['mtr'] == '>=' + BASELINE
-            # Private/annotation-only Mixin targets are not ordinary JVM references.
-            targets.update({
-                (True, 'mtr/screen/EditNameColorScreenBase', 'data', 'Lmtr/data/NameColorDataBase;'),
-                (True, 'mtr/screen/EditStationScreen', 'exitParentList', 'Lmtr/screen/DashboardList;'),
-                (True, 'mtr/screen/EditStationScreen', 'exitDestinationList', 'Lmtr/screen/DashboardList;'),
-                (False, 'mtr/screen/EditStationScreen', 'saveData', '()V'),
-                (False, 'mtr/screen/EditStationScreen', 'changeEditingExit', '(Ljava/lang/String;I)V'),
-                (False, 'mtr/screen/EditRouteScreen', 'saveData', '()V'),
-                (False, 'mtr/screen/DashboardList', 'init', '(Ljava/util/function/Consumer;)V'),
-            })
-            mappings = json.loads(jar.read('hibarirail.client.refmap.json'))['mappings']
-            for group in mappings.values():
-                for value in group.values():
-                    if isinstance(value, str) and value.startswith('Lmtr/') and ';' in value and '(' in value:
-                        owner, member = value[1:].split(';', 1)
-                        name, descriptor = member.split('(', 1)
-                        targets.add((False, owner, name, '(' + descriptor))
+            configs = json.loads(jar.read('fabric.mod.json'))['mixins']
+            config_name = 'hibarirail.client.mixins.json'
+            assert any(isinstance(entry, dict) and entry.get('config') == config_name for entry in configs), config_name
         else:
-            assert f'versionRange="[{BASELINE},)"' in jar.read('META-INF/mods.toml').decode('utf8')
-            # Forge's native route-editor event adapter reads this non-Minecraft field reflectively.
-            targets.add((True, 'mtr/screen/EditNameColorScreenBase', 'data', 'Lmtr/data/NameColorDataBase;'))
+            dependencies = jar.read('META-INF/mods.toml').decode('utf8').split('[[dependencies.hibarirail]]')[1:]
+            mtr = [entry for entry in dependencies if 'modId="mtr"' in entry]
+            assert len(mtr) == 1 and 'mandatory=true' in mtr[0] and f'versionRange="[{BASELINE},)"' in mtr[0], mtr
+            config_name = 'hibarirail.forge.mixins.json'
+            assert f'MixinConfigs: {config_name}' in jar.read('META-INF/MANIFEST.MF').decode('utf8'), config_name
+        config = json.loads(jar.read(config_name))
+        editor_mixins = {'EditNameColorScreenBaseAccessor', 'EditStationScreenMixin', 'EditRouteScreenMixin'}
+        assert editor_mixins.issubset(config['client']), f'{platform}: missing YMTR editor hooks'
+        package = config['package'].replace('.', '/')
+        for mixin in editor_mixins:
+            assert f'{package}/{mixin}.class' in jar.namelist(), f'{platform}: missing {mixin}'
+        assert 'dev/hibari/client/screen/StationNumberScreen.class' in jar.namelist(), platform
+        for locale in ('en_us', 'zh_cn', 'zh_hk', 'zh_tw'):
+            translations = json.loads(jar.read(f'assets/hibarirail/lang/{locale}.json'))
+            for key in ('station_numbers', 'station_number', 'line_code', 'route_station_numbers',
+                        'no_lines', 'no_route_stations'):
+                full_key = f'gui.hibarirail.{key}'
+                value = translations.get(full_key, '').strip()
+                assert value and value != full_key, f'{platform} {locale}: missing {full_key}'
+        # Private/annotation-only Mixin targets are not ordinary JVM references.
+        targets.update({
+            (True, 'mtr/screen/EditNameColorScreenBase', 'data', 'Lmtr/data/NameColorDataBase;'),
+            (True, 'mtr/screen/EditStationScreen', 'exitParentList', 'Lmtr/screen/DashboardList;'),
+            (True, 'mtr/screen/EditStationScreen', 'exitDestinationList', 'Lmtr/screen/DashboardList;'),
+            (False, 'mtr/screen/EditStationScreen', 'saveData', '()V'),
+            (False, 'mtr/screen/EditStationScreen', 'changeEditingExit', '(Ljava/lang/String;I)V'),
+            (False, 'mtr/screen/EditRouteScreen', 'saveData', '()V'),
+            (False, 'mtr/screen/DashboardList', 'init', '(Ljava/util/function/Consumer;)V'),
+        })
+        mappings = json.loads(jar.read(config['refmap']))['mappings']
+        for editor, methods in [('EditStationScreen', ('init',)), ('EditRouteScreen', ('init', 'render'))]:
+            group = mappings[f'{package}/{editor}Mixin']
+            for method in methods:
+                assert group[method].startswith(f'Lmtr/screen/{editor};'), (editor, method, group)
+        for group in mappings.values():
+            for value in group.values():
+                if isinstance(value, str) and value.startswith('Lmtr/') and ';' in value and '(' in value:
+                    owner, member = value[1:].split(';', 1)
+                    name, descriptor = member.split('(', 1)
+                    targets.add((False, owner, name, '(' + descriptor))
         assert not any(n.startswith('mtr/') for n in jar.namelist()), 'YMTR embedded in Hibari release'
-    for owner in referenced_classes:
-        assert all(owner in api for api in apis), f'Missing YMTR class {owner}'
+    for version, api in apis.items():
+        missing = referenced_classes - api.keys()
+        assert not missing, f'{platform} {version}: missing YMTR classes: {sorted(missing)}'
     checked, inherited = 0, 0
     for ref in sorted(references | targets):
         field, owner, name, descriptor = ref
-        found = [resolve(api, owner, field, name, descriptor) for api in apis]
-        if not any(found) and ref not in targets:
+        found = {v: resolve(api, owner, field, name, descriptor) for v, api in apis.items()}
+        if not any(found.values()) and ref not in targets:
             # Minecraft-inherited calls are checked by each platform compilation.
-            assert all(owner in api for api in apis), owner
-            assert apis[0][owner].parent == apis[1][owner].parent, owner
+            assert len({api[owner].parent for api in apis.values()}) == 1, f'Parent changed: {owner}'
             inherited += 1
             continue
-        assert all(found), f'{platform}: incompatible {owner}.{name}{descriptor}: {found}'
-        old_flags, new_flags = found[0][1], found[1][1]
-        assert (old_flags & 0x8) == (new_flags & 0x8), f'Static changed: {owner}.{name}'
-        assert (old_flags & 0x7) == (new_flags & 0x7), f'Visibility changed: {owner}.{name}'
+        assert all(found.values()), f'{platform}: incompatible {owner}.{name}{descriptor}: {found}'
+        old_flags = found[BASELINE][1]
+        for version, (_, flags) in found.items():
+            assert (old_flags & 0x8) == (flags & 0x8), f'{version}: static changed: {owner}.{name}'
+            assert (old_flags & 0x7) == (flags & 0x7), f'{version}: visibility changed: {owner}.{name}'
         checked += 1
     print(f'{platform}: {len(referenced_classes)} YMTR classes, {checked} member references/Mixin targets match '
-          f'3.6.7.1 and 3.6.7.2; {inherited} Minecraft-inherited references deferred to compilation; minimum unchanged')
+          f'{", ".join(VERSIONS)}; {inherited} Minecraft-inherited references deferred to compilation; '
+          f'minimum {BASELINE}')
 
 
 if __name__ == '__main__':
+    properties = (ROOT / 'gradle.properties').read_text(encoding='utf8')
+    defaults = re.findall(r'^ymtr_version[ \t]*=[ \t]*(\S+)', properties, re.M)
+    assert defaults == [BASELINE], f'Expected default YMTR {BASELINE}, got {defaults}'
     for platform in ('fabric', 'forge'):
         check(platform)

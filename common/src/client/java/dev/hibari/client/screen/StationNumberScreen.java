@@ -51,7 +51,7 @@ public final class StationNumberScreen extends Screen {
 			row.field = new EditBox(font, fieldX, 0, 100, 20, Component.translatable("gui.hibarirail.station_number"));
 			row.field.setMaxLength(24);
 			row.field.setValue(currentValue);
-			row.field.setEditable(StationCodeClient.isReady());
+			row.field.setEditable(StationCodeClient.isReady() && ClientData.hasPermission());
 			addRenderableWidget(row.field);
 		}
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
@@ -67,6 +67,7 @@ public final class StationNumberScreen extends Screen {
 			final EditBox field = rows.get(i).field;
 			field.setY(54 + (i - scroll) * ROW_HEIGHT);
 			field.visible = i >= scroll && i < scroll + visible;
+			if (!field.visible) field.setFocused(false);
 		}
 	}
 
@@ -88,7 +89,7 @@ public final class StationNumberScreen extends Screen {
 			}
 			revision = StationCodeClient.revision();
 		}
-		for (final Row row : rows) row.field.setEditable(StationCodeClient.isReady());
+		for (final Row row : rows) row.field.setEditable(StationCodeClient.isReady() && ClientData.hasPermission());
 		renderBackground(graphics);
 		graphics.drawCenteredString(font, title, width / 2, 20, 0xFFFFFF);
 		graphics.drawString(font, Component.translatable("gui.hibarirail.station_number"),
@@ -111,7 +112,7 @@ public final class StationNumberScreen extends Screen {
 	public void onClose() {
 		for (final Row row : rows) {
 			final String value = row.field.getValue().trim();
-			if (StationCodeClient.isReady() && !value.equals(StationCodeClient.stationNumber(station.id, row.color))) {
+			if (StationCodeClient.isReady() && ClientData.hasPermission() && !value.equals(row.initialValue)) {
 				StationCodeClient.update(true, station.id, row.color, value);
 			}
 		}

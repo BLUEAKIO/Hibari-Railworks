@@ -5,7 +5,7 @@ Minecraft 1.20.1，Java 17，Fabric 为主要开发端。根目录统一管理�
 | 目录 | 内容 |
 | --- | --- |
 | common/src/main/java | 门体、红石、编号和车站数据等共有逻辑 |
-| common/src/client/java | 两端共用的客户端供电选择控件与门灯材质 |
+| common/src/client/java | 两端共用的线路与车站编辑、供电选择、编号快照及门灯材质 |
 | fabric/src | Fabric 注册、网络、客户端、Mixin 与测试 |
 | forge/src | Forge 注册、网络、客户端和平台专属资源 |
 | resources | 共用模型、贴图、语言、数据和公开 ID 清单 |
@@ -33,12 +33,12 @@ YMTR API 基准为 1.20.1-3.6.7.1，对照上游提交 6cebeed91b42ee9f486b5d420
 
 ## YMTR 新旧版本兼容
 
-默认编译基准与运行最低版本均保留 `1.20.1-3.6.7.1`，同时支持 `1.20.1-3.6.7.2`。新版开发 JAR 分别保存在 `fabric/local-deps/MTR-fabric-1.20.1-3.6.7.2.jar`、`forge/local-deps/MTR-forge-1.20.1-3.6.7.2.jar`，与基准 JAR 一并供兼容检查使用，不内嵌进 Hibari 发行包。
+默认编译基准与运行最低版本均保留 `1.20.1-3.6.7.1`，同时支持 `1.20.1-3.6.7.2` 和 `1.20.1-3.6.7.4`。两版新增的开发 JAR 按平台保存在 `fabric/local-deps/` 和 `forge/local-deps/`，与基准 JAR 一并供兼容检查使用，不内嵌进 Hibari 发行包。
 
-分别用新旧依赖构建并检查两端正式包：
+分别用新版和基准依赖构建并检查两端正式包。要复核 3.6.7.2 编译，可替换第一条命令的版本号：
 
 ```powershell
-.\gradlew.bat build --offline "-Pymtr_version=1.20.1-3.6.7.2"
+.\gradlew.bat build --offline "-Pymtr_version=1.20.1-3.6.7.4"
 python scripts/check_extshape_compat.py
 python scripts/check_ymtr_compat.py
 .\gradlew.bat build --offline
@@ -46,7 +46,7 @@ python scripts/check_extshape_compat.py
 python scripts/check_ymtr_compat.py
 ```
 
-`check_ymtr_compat.py` 读取 Hibari 发行包实际引用的 YMTR 类型、成员、Fabric 编辑页字段和 Mixin refmap 目标，分别对照两版平台 JAR；同时检查真实版本、Java 17、最低前置与未内嵌 YMTR。推送和 Release 工作流在默认基准构建后执行此项检查。接口检查不代替游戏内验收。
+`check_ymtr_compat.py` 读取 Hibari 发行包实际引用的 YMTR 类型、成员、双端编辑页字段和 Mixin refmap 目标，分别对照三版平台 JAR，并检查四种语言的编辑文案；同时检查真实版本、Java 17、最低前置与未内嵌 YMTR。推送和 Release 工作流在默认基准构建后执行此项检查。接口检查不代替游戏内验收。
 
 Fabric 先从 `fabric/local-deps/` 查找所选编译依赖，再回退到 `run/mods/`；`-Pymtr_version` 不自动替换运行目录里的 Fabric 模组。实机测试新版时先备份配置，使用独立目录或只保留一版 YMTR，避免重复加载。Forge 从 `forge/local-deps/` 选择编译及开发运行依赖，不应在 `forge/run/mods/` 再放另一版。启动游戏前仍须取得本次许可。
 
@@ -62,11 +62,13 @@ Forge 已对齐 KR 的共有实现：隧道混凝土 12 种形状、默认全高
 
 旧 hibarirail:kr_main_* 注册保留，旧物品可转为新 mtr_* ID；NBT 键与世界数据文件名保持兼容。Forge 加载旧 Fabric 配方簿时只清理当前不存在的 extshape: 配方，并先备份受影响的玩家数据。字体兼容资源包仅修正 YMTR 的 legacy_unicode 提供器，字体和第三方许可随包保留。
 
-Forge 与 Fabric 尚未达到所有交互和渲染行为完全一致：YMTR 编辑页面扩展、原生站台箭头屏蔽、部分门扇材质替换和玻璃分层仍沿用 KR Forge 当前的移植进度。构建与包检查通过不代表已完成实机验收；首次切换加载器前备份世界并用副本测试。NeoForge 尚未接入。
+Fabric、Forge 共用 YMTR 原生线路和车站编辑入口，支持线路代码、同色站号、批量编号及改色，空车站显示本地化提示。服务端验证编辑权限和线路关联，沿用 `kivotosrailway_station_codes.dat`。Forge 使用 `hibarirail.forge.refmap.json`，同时保留 Jade 和 JEI 的模组名显示。
+
+Forge 与 Fabric 尚未达到所有交互和渲染行为完全一致：原生站台箭头屏蔽、部分门扇材质替换和玻璃分层仍沿用 KR Forge 当前的移植进度。构建与包检查通过不代表已完成实机验收；首次切换加载器前备份世界并用副本测试。NeoForge 尚未接入。
 
 编号工具的选门、预览、内外侧编辑与批量保存已接入 Forge，服务端规则与 Fabric 共用 common 的 DoorNumberService；权限检查、门组校验和世界 NBT 格式一致。旧物品转换覆盖玩家刻、打开容器、容器转移、鼠标持有栈和掉落实体，保留数量、物品 NBT 和 Forge 能力数据。
 
-门号查询在排入服务器任务前按玩家限流：单包最多 128 个锚点，允许突发 1024 个、每秒补充 512 个；保存允许突发两次、每秒补充一次。客户端分批查询并重试，断线及世界切换清理状态。Forge 消息固定收发方向，当前协议版本 3 新增线路供电编辑与快照请求，拒绝不兼容旧端，联机双方须使用匹配版本。Release 标签严格校验版本字符，通过环境变量传给 Gradle，推送与发布工作流运行异常标签回归检查。
+门号查询在排入服务器任务前按玩家限流：单包最多 128 个锚点，允许突发 1024 个、每秒补充 512 个；保存允许突发两次、每秒补充一次。客户端分批查询并重试，断线及世界切换清理状态。Forge 消息固定收发方向，协议版本 4 新增单项和批量编号编辑消息（8、9），拒绝不兼容旧端，联机双方须使用匹配版本。Release 标签严格校验版本字符，通过环境变量传给 Gradle，推送与发布工作流运行异常标签回归检查。
 
 开发交互回归：分别运行 `gradlew.bat runFabricClient -PkrRuntimeChecks --offline`、`gradlew.bat runForgeClient -PkrRuntimeChecks --offline`，依次启动以免 YMTR 端口冲突。仅此开关加载对应平台 src/test 测试模组；自动创建独立 qa-fixes-* 世界，验证旧别名物品、容器转移、快捷栏、背包、副手、鼠标持有栈、掉落、中键选取、编号预览、内外侧保存、磁盘重读、权限撤销和非法包数量。报告分别在 fabric/build/runtime-checks/report.json、forge/build/runtime-checks/report.json；运行任务要求生成本次的成功报告，测试代码不进入发行 JAR。其他尚未对齐的 Forge 画面和编辑入口仍需另行验收。
 

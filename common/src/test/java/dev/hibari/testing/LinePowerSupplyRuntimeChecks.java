@@ -2,6 +2,18 @@ package dev.hibari.testing;
 
 import com.google.gson.GsonBuilder;
 import dev.hibari.client.network.StationCodeClient;
+import dev.hibari.client.screen.StationNumberScreen;
+import mtr.data.Platform;
+import mtr.data.Rail;
+import mtr.data.RailAngle;
+import mtr.data.RailType;
+import mtr.data.Station;
+import mtr.screen.EditStationScreen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Tuple;
 import dev.hibari.station.LinePowerSupply;
 import dev.hibari.station.StationCodes;
 import mtr.client.ClientData;
@@ -41,10 +53,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** Explicit opt-in QA: real route screen, production packets, and a full test-world disconnect/reopen. */
 public final class LinePowerSupplyRuntimeChecks {
 	private static final long A = 1001001L, B = 1001002L, MISSING = 1001099L;
+	private static final long STATION = 1002001L, EMPTY = 1002002L, PLATFORM = 1003001L;
+	private static final BlockPos START = new BlockPos(-24, 79, 0), END = new BlockPos(24, 79, 0);
 	private static final int ORIGINAL_COLOR = 0x2288CC, NEW_COLOR = 0xCC8822;
 	private static final List<String> CAPTURES = List.of("default-overhead.png", "third-rail.png",
 			"same-color-overhead.png", "back-to-overhead.png", "read-only.png",
-			"recolored-third-rail.png", "after-reopen.png");
+			"recolored-third-rail.png", "after-reopen.png",
+			"station-entry.png", "station-empty.png", "station-number.png");
 	private final Path output;
 	private final String ymtrVersion;
 	private final Map<String, Object> checks = Collections.synchronizedMap(new LinkedHashMap<>());
@@ -106,18 +121,23 @@ public final class LinePowerSupplyRuntimeChecks {
 				case 4 -> {
 					if (!settled(A, LinePowerSupply.THIRD_RAIL)) return;
 					server(() -> { verifyValues(LinePowerSupply.THIRD_RAIL, "real_packet_saved_third_rail"); });
-					capture("third-rail.png"); open(B); advance();
+					field(screen, "line_code").setValue("KR7");
+					field(screen, "station_number").setValue("07");
+					screen.onClose(); open(B); advance();
 				}
 				case 5 -> {
 					if (!ready(15) || !selector().active) return;
 					check(selector().getValue() == LinePowerSupply.OVERHEAD
 							&& StationCodeClient.powerSupply(A) == LinePowerSupply.THIRD_RAIL, "same_color_routes_are_independent");
+					if (!field(screen, "line_code").getValue().equals("KR7") || !field(screen, "station_number").getValue().equals("07")) return;
+					check(StationCodeClient.lineCode(ORIGINAL_COLOR).equals("KR7")
+							&& StationCodeClient.stationNumber(STATION, ORIGINAL_COLOR).equals("07"), "same_color_route_receives_code_and_batch");
 					capture("same-color-overhead.png"); open(A); advance();
 				}
 				case 6 -> {
 					if (ticks < 12 || !selector().active) return;
 					check(selector().getValue() == LinePowerSupply.THIRD_RAIL, "selection_survives_editor_reopen");
-					click(); advance();
+					capture("third-rail.png"); click(); advance();
 				}
 				case 7 -> {
 					if (!settled(A, LinePowerSupply.OVERHEAD)) return;
@@ -132,6 +152,8 @@ public final class LinePowerSupplyRuntimeChecks {
 					final var field = EditNameColorScreenBase.class.getDeclaredField("colorSelector");
 					field.setAccessible(true);
 					((WidgetColorSelector) field.get(screen)).setColor(NEW_COLOR);
+					field(screen, "line_code").setValue("KR8");
+					field(screen, "station_number").setValue("08");
 					colorA = NEW_COLOR;
 					screen.onClose(); client.setScreen(null); advance();
 				}
@@ -140,6 +162,9 @@ public final class LinePowerSupplyRuntimeChecks {
 					server(() -> {
 						check(route(A).color == NEW_COLOR, "native_ymtr_recolor_packet_saved");
 						verifyValues(LinePowerSupply.THIRD_RAIL, "supply_survives_recolor");
+						final var codes = StationCodes.get(player().serverLevel());
+						check(codes.lineCode(ORIGINAL_COLOR).equals("KR7") && codes.stationNumber(STATION, ORIGINAL_COLOR).equals("07")
+								&& codes.lineCode(NEW_COLOR).equals("KR8") && codes.stationNumber(STATION, NEW_COLOR).equals("08"), "edits_use_saved_route_color");
 						player().setGameMode(GameType.ADVENTURE);
 					}); advance();
 				}
@@ -154,12 +179,22 @@ public final class LinePowerSupplyRuntimeChecks {
 					check(selector().getValue() == LinePowerSupply.THIRD_RAIL, "disabled_selector_does_not_change");
 					capture("read-only.png");
 					// Bypass the disabled widget to exercise the actual server permission check.
+					for (String key : List.of("line_code", "station_number")) {
+						EditBox box = field(screen, key);
+						box.setFocused(true);
+						check(!box.canConsumeInput(), "read_only_" + key);
+					}
+					StationCodeClient.update(false, A, NEW_COLOR, "denied");
+					StationCodeClient.update(true, STATION, NEW_COLOR, "denied");
+					StationCodeClient.updateStationBatch(A, NEW_COLOR, Map.of(STATION, "denied"));
 					StationCodeClient.updatePowerSupply(A, LinePowerSupply.OVERHEAD); advance();
 				}
 				case 12 -> {
 					if (ticks < 30) return;
 					server(() -> {
 						verifyValues(LinePowerSupply.THIRD_RAIL, "unauthorized_packet_rejected");
+						final var codes = StationCodes.get(player().serverLevel());
+						check(codes.lineCode(NEW_COLOR).equals("KR8") && codes.stationNumber(STATION, NEW_COLOR).equals("08"), "unauthorized_code_edits_rejected");
 						player().setGameMode(GameType.CREATIVE);
 					}); advance();
 				}
@@ -199,6 +234,9 @@ public final class LinePowerSupplyRuntimeChecks {
 							&& StationCodeClient.powerSupply(B) == LinePowerSupply.OVERHEAD, "supplies_sync_after_actual_world_reopen");
 					server(() -> {
 						check(route(A).color == NEW_COLOR && route(B).color == ORIGINAL_COLOR, "ymtr_routes_survive_actual_world_reopen");
+						final var linked = RailwayData.getInstance(player().serverLevel()).dataCache.platformIdToStation.get(PLATFORM);
+						check(linked != null && linked.id == STATION && route(A).platformIds.stream().anyMatch(stop -> stop.platformId == PLATFORM),
+								"server_station_link_survives_reopen");
 						verifyValues(LinePowerSupply.THIRD_RAIL, "server_supply_survives_actual_world_reopen");
 					}); open(A); advance();
 				}
@@ -208,6 +246,42 @@ public final class LinePowerSupplyRuntimeChecks {
 					capture("after-reopen.png"); advance();
 				}
 				case 19 -> {
+					if (ticks < 10) return;
+					check(field(screen, "line_code").getValue().equals("KR8") && field(screen, "station_number").getValue().equals("08"), "route_edits_survive_world_reopen");
+					openStation(EMPTY); advance();
+				}
+				case 20 -> {
+					if (ticks < 10) return;
+					capture("station-entry.png"); openNumbers(); advance();
+				}
+				case 21 -> {
+					if (ticks < 10) return;
+					final String key = "gui.hibarirail.no_lines";
+					check(client.screen.children().stream().noneMatch(EditBox.class::isInstance)
+							&& !Component.translatable(key).getString().equals(key), "empty_station_translated_no_rows");
+					capture("station-empty.png"); client.screen.onClose();
+					check(client.screen instanceof EditStationScreen, "back_to_native_station");
+					openStation(STATION); advance();
+				}
+				case 22 -> {
+					if (ticks < 10) return;
+					openNumbers(); advance();
+				}
+				case 23 -> {
+					if (ticks < 10) return;
+					var rows = client.screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).toList();
+					check(rows.size() == 2 && rows.get(0).getValue().equals("08") && rows.get(1).getValue().equals("07"), "station_numbers_by_route_color");
+					capture("station-number.png"); rows.get(0).setValue("09"); client.screen.onClose(); advance();
+				}
+				case 24 -> {
+					if (ticks < 15 || !StationCodeClient.stationNumber(STATION, NEW_COLOR).equals("09")) return;
+					server(() -> {
+						var codes = StationCodes.get(player().serverLevel());
+						check(codes.stationNumber(STATION, NEW_COLOR).equals("09") && codes.stationNumber(STATION, ORIGINAL_COLOR).equals("07"), "single_station_edit_persisted_by_color");
+					}); advance();
+				}
+				case 25 -> {
+					if (!ready(1)) return;
 					if (screenshotsWritten.get() < CAPTURES.size()) return;
 					for (String name : CAPTURES) {
 						final Path file = output.resolve("screenshots").resolve(name);
@@ -229,17 +303,78 @@ public final class LinePowerSupplyRuntimeChecks {
 		for (long id : List.of(A, B)) {
 			final Route route = new Route(id, TransportMode.TRAIN);
 			route.name = id == A ? "QA Line A" : "QA Line B"; route.color = ORIGINAL_COLOR;
+			route.platformIds.add(new Route.RoutePlatform(PLATFORM));
 			railway.routes.add(route);
 		}
+		railway.stations.add(station(STATION));
+		railway.stations.add(station(EMPTY));
+		// A stand-alone Platform is discarded when YMTR validates saved rails on reopen.
+		RailwayData.addRail(railway.getRailsMap(), railway.platforms, railway.sidings, TransportMode.TRAIN, START, END,
+				new Rail(START, RailAngle.E, END, RailAngle.W, RailType.PLATFORM, TransportMode.TRAIN), PLATFORM);
+		RailwayData.addRail(railway.getRailsMap(), railway.platforms, railway.sidings, TransportMode.TRAIN, END, START,
+				new Rail(END, RailAngle.W, START, RailAngle.E, RailType.PLATFORM, TransportMode.TRAIN), 0);
 		railway.dataCache.sync(); railway.setDirty();
+		check(railway.dataCache.platformIdToStation.containsKey(PLATFORM), "server_station_linked_to_platform");
 		StationCodes.get(level).setLineCode(ORIGINAL_COLOR, "A1");
 		check(StationCodes.get(level).powerSupply(A) == LinePowerSupply.OVERHEAD, "server_default_is_overhead");
 	}
 
-	private void open(long id) {
+	private static Station station(long id) {
+		final Station station = new Station(id);
+		station.color = 0x336699;
+		station.name = id == STATION ? "QA Central" : "QA Empty";
+		int x = id == STATION ? 0 : 200;
+		station.corner1 = new Tuple<>(x - 40, -40);
+		station.corner2 = new Tuple<>(x + 40, 40);
+		return station;
+	}
+
+	private static Platform platform() {
+		return new Platform(PLATFORM, TransportMode.TRAIN, START, END);
+	}
+
+	private static EditBox field(Screen screen, String key) {
+		var label = Component.translatable("gui.hibarirail." + key).getString();
+		var fields = screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
+				.filter(box -> box.visible && box.getMessage().getString().equals(label)).toList();
+		if (fields.size() != 1) throw new AssertionError("Expected one visible " + key + ", got " + fields.size());
+		return fields.get(0);
+	}
+
+	private void openStation(long id) {
+		Minecraft.getInstance().setScreen(new EditStationScreen(station(id), new DashboardScreen(TransportMode.TRAIN, false)));
+	}
+
+	private void openNumbers() {
+		final var client = Minecraft.getInstance();
+		var label = Component.translatable("gui.hibarirail.station_numbers").getString();
+		var buttons = client.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+				.filter(b -> b.visible && b.active && b.getMessage().getString().equals(label)).toList();
+		check(buttons.size() == 1, "one_station_numbers_entry");
+		Button button = buttons.get(0);
+		client.screen.mouseClicked(button.getX() + 5, button.getY() + 5, 0);
+		check(client.screen instanceof StationNumberScreen, "station_numbers_opens_from_native_screen");
+	}
+
+	private Route clientRoute(long id) {
 		final Route route = new Route(id, TransportMode.TRAIN);
 		route.name = id == A ? "QA Line A" : "QA Line B"; route.color = id == A ? colorA : ORIGINAL_COLOR;
-		screen = new EditRouteScreen(route, new DashboardScreen(TransportMode.TRAIN, false));
+		route.platformIds.add(new Route.RoutePlatform(PLATFORM));
+		return route;
+	}
+
+	private void open(long id) {
+		// The fixture does not open YMTR's dashboard first, so seed its client-side route data.
+		ClientData.STATIONS.removeIf(station -> station.id == STATION || station.id == EMPTY);
+		ClientData.PLATFORMS.removeIf(platform -> platform.id == PLATFORM);
+		ClientData.ROUTES.removeIf(route -> route.id == A || route.id == B);
+		ClientData.STATIONS.add(station(STATION));
+		ClientData.STATIONS.add(station(EMPTY));
+		ClientData.PLATFORMS.add(platform());
+		ClientData.ROUTES.add(clientRoute(A));
+		ClientData.ROUTES.add(clientRoute(B));
+		ClientData.DATA_CACHE.sync();
+		screen = new EditRouteScreen(clientRoute(id), new DashboardScreen(TransportMode.TRAIN, false));
 		Minecraft.getInstance().setScreen(screen);
 		check(selector().getX() >= 190 && selector().getX() + selector().getWidth() <= screen.width - 20, "selector_fits_right_column");
 	}

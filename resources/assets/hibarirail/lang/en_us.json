@@ -66,7 +66,7 @@
   "gui.hibarirail.station_number": "Station Number",
   "gui.hibarirail.route_station_numbers": "Route Station Numbers (same color shared)",
   "gui.hibarirail.no_route_stations": "No stations on this route",
-  "gui.hibarirail.no_lines": "No lines serve this station",
+  "gui.hibarirail.no_lines": "No routes serve this station",
   "block.hibarirail.guangzhou_psd_door_2017": "Guangzhou Metro 2017 Platform Screen Door",
   "item.hibarirail.guangzhou_psd_door_2017": "Guangzhou Metro 2017 Platform Screen Door",
   "block.hibarirail.guangzhou_psd_glass_2017": "Guangzhou Metro 2017 Platform Screen Door Glass",
