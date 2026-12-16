@@ -107,3 +107,5 @@ Tokyu 与广州 2017 门灯点亮时使用亮黄色 `#FFFF00` 和 `IGui.MAX_LIGH
 腰线游戏内验证入口为 `gradlew.bat runFabricClient -PkrRuntimeChecks -PkrWaistChecks --offline` 和对应的 `runForgeClient`，仍需先取得启动许可。测试仅创建独立 qa-guangzhou-waist-* 世界；测试代码与编辑工程不进入发行包。本次同步未启动客户端，门扇开合、正反面、玻璃长短段、端部接缝和资源重载仍待 Hibari 独立实机验收。Hoshino 专用列车预警不属于此次共有功能同步。
 
 根构建输出 fabric/build/libs/Hibari-Railworks-Fabric-1.20.1-<版本>.jar 与 forge/build/libs/Hibari-Railworks-Forge-1.20.1-<版本>.jar。推送及 PR 工作流构建并检查两端；发布工作流从 1.20.1-v<版本> 标签解析版本，只上传校验后的两份正式包，不上传 sources 或开发依赖。
+
+发布后如需补传，在 Actions → Build release jars → Run workflow 选择 `1.20.1` 分支，填写已发布的完整标签（如 `1.20.1-v1.1.0`）。工作流从该标签取源码，在构建目录中去掉旧的 BMCLAPI 版本清单配置，检查双端发行包后只补传缺少的 JAR，保留原标签和已有附件。

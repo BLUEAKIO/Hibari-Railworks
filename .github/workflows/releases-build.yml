@@ -1,8 +1,21 @@
-name: Automatically Publish Release
+name: Build release jars
+run-name: Build release ${{ github.event.release.tag_name || inputs.tag }}
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '已发布的 Release 标签，例如 1.20.1-v1.1.0'
+        required: true
+        type: string
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
 
 # Upload the verified distributable jars to the published release.
 permissions:
@@ -12,8 +25,21 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: checkout repository
+      - name: check published release before rebuilding
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git check-ref-format "refs/tags/$RELEASE_TAG"
+          published=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName,isDraft \
+            --jq 'select(.isDraft == false) | .tagName' -- "$RELEASE_TAG")
+          test "$published" = "$RELEASE_TAG"
+
+      - name: checkout release source
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'release' && github.sha || format('refs/tags/{0}', inputs.tag) }}
+          persist-credentials: false
 
       - name: validate gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
@@ -40,10 +66,12 @@ jobs:
 
       - name: resolve mod version from release tag
         id: version
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: python3 scripts/release_version.py
+
+      # Existing tags may still point Loom at the truncated BMCLAPI version manifest.
+      - name: restore Loom's default manifest for older tags
+        if: github.event_name == 'workflow_dispatch'
+        run: sed -i '/^loom_version_manifests=https:\/\/bmclapi2\.bangbang93\.com\//d' gradle.properties
 
       - name: build Fabric and Forge
         env:
@@ -56,12 +84,17 @@ jobs:
       - name: check YMTR compatibility across supported API snapshots
         run: python3 scripts/check_ymtr_compat.py
 
-      - name: Upload Release Artifacts
-        uses: softprops/action-gh-release@v2
-        with:
-          fail_on_unmatched_files: true
-          files: |
-            fabric/build/libs/Hibari-Railworks-Fabric-1.20.1-${{ steps.version.outputs.mod_version }}.jar
-            forge/build/libs/Hibari-Railworks-Forge-1.20.1-${{ steps.version.outputs.mod_version }}.jar
+      - name: upload missing jars to the existing release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
+        run: |
+          existing=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[]?.name')
+          for jar in "fabric/build/libs/Hibari-Railworks-Fabric-1.20.1-$MOD_VERSION.jar" \
+                     "forge/build/libs/Hibari-Railworks-Forge-1.20.1-$MOD_VERSION.jar"; do
+            if grep -Fxq "${jar##*/}" <<< "$existing"; then
+              echo "Already uploaded: $jar"
+            else
+              gh release upload "$RELEASE_TAG" "$jar"
+            fi
+          done
