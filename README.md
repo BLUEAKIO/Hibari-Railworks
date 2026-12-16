@@ -19,7 +19,7 @@
 
 ## 下载
 模组暂时仅提供 1.20.1 版本
-- [GitHub Releases](https://github.com/KivotosRailway/KR-Mod/releases/tag/1.20.1-v1.1.0)
+- [GitHub Releases](https://github.com/BLUEAKIO/Hibari-Railworks/releases)
 - 其他下载方式扔在扩充
 
 ### 许可：
