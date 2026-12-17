@@ -2,9 +2,10 @@
 
 云雀铁道制作所 MTR 拓展
 
-![](assets/readme/platform-screen-doors.png)
+<img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/03212703-bccd-4be5-a86a-00d4e0b28635" />
 
-![](assets/readme/guangzhou-2017-ground-guide.jpg)
+
+<img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/84fc8c60-f8eb-46b2-85a6-21d4b2415835" />
 
 ## 前置需求
 
