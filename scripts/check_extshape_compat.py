@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Verify both distributable jars, legacy states, model isolation and shared assets."""
+import argparse
 import json
 import tomllib
 from pathlib import Path
 from zipfile import ZipFile
+from release_version import artifact_version
 from check_guangzhou_waist import check_guangzhou_waist
 
 
@@ -65,8 +67,10 @@ def check_shape_models(jar):
           f"{sum(map(len, states.values()))} legacy variants in {jar.filename}")
 
 
-jars = [p for p in Path("fabric/build/libs").glob("Hibari-Railworks-Fabric-1.20.1-*.jar")
-        if not p.name.endswith(("-sources.jar", "-dev.jar"))]
+parser = argparse.ArgumentParser()
+parser.add_argument('--mod-version', help='Check an explicit version instead of the current build')
+mod_version = artifact_version(parser.parse_args().mod_version)
+jars = list(Path("fabric/build/libs").glob(f"HibariRail-MTRAddons-Fabric-1.20.1-{mod_version}-YMTR.jar"))
 if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")
 
@@ -100,8 +104,7 @@ with ZipFile(jars[0]) as jar:
             assert plugin.replace(".", "/") + ".class" in names, plugin
     check_shape_models(jar)
 
-forge_jars = [p for p in Path("forge/build/libs").glob("Hibari-Railworks-Forge-1.20.1-*.jar")
-              if not p.name.endswith(("-sources.jar", "-dev.jar"))]
+forge_jars = list(Path("forge/build/libs").glob(f"HibariRail-MTRAddons-Forge-1.20.1-{mod_version}-YMTR.jar"))
 if len(forge_jars) != 1:
     raise SystemExit(f"Expected one distributable Forge jar, found: {forge_jars}")
 

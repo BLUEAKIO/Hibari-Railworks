@@ -90,8 +90,19 @@ jobs:
           MOD_VERSION: ${{ steps.version.outputs.mod_version }}
         run: |
           existing=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[]?.name')
-          for jar in "fabric/build/libs/Hibari-Railworks-Fabric-1.20.1-$MOD_VERSION.jar" \
-                     "forge/build/libs/Hibari-Railworks-Forge-1.20.1-$MOD_VERSION.jar"; do
+          for loader in Fabric Forge; do
+            dir="${loader,,}/build/libs"
+            jar="$dir/HibariRail-MTRAddons-${loader}-1.20.1-${MOD_VERSION}-YMTR.jar"
+            # Manual rebuilds check out the tag, which may predate the new archive names.
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && ! -f "$jar" ]]; then
+              old="$dir/Hibari-Railworks-${loader}-1.20.1-${MOD_VERSION}.jar"
+              if grep -Fxq "${old##*/}" <<< "$existing"; then
+                echo "Already uploaded: $old"
+                continue
+              fi
+              mv -- "$old" "$jar"
+            fi
+            test -f "$jar"
             if grep -Fxq "${jar##*/}" <<< "$existing"; then
               echo "Already uploaded: $jar"
             else

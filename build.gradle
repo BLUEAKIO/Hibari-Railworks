@@ -2,6 +2,18 @@ plugins {
 	id 'base'
 }
 
+// Local archives use HEAD's committer time. CI, explicit release versions and source ZIPs use mod_version.
+ext.artifactVersion = mod_version
+if (file('.git').exists() && providers.environmentVariable('GITHUB_ACTIONS').orNull != 'true' &&
+		!gradle.startParameter.projectProperties.containsKey('mod_version')) {
+	def seconds = providers.exec {
+		workingDir rootDir
+		commandLine 'git', 'log', '-1', '--format=%ct', 'HEAD'
+	}.standardOutput.asText.get().trim().toLong()
+	ext.artifactVersion = java.time.format.DateTimeFormatter.ofPattern('yyyyMMdd-HHmmss', Locale.ROOT)
+			.withZone(java.time.ZoneOffset.ofHours(8)).format(java.time.Instant.ofEpochSecond(seconds))
+}
+
 apply from: 'gradle/hibari-modeling.gradle'
 
 // Keep the standard lifecycle tasks useful from the repository root.

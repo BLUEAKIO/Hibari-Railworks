@@ -3,7 +3,6 @@ plugins {
 }
 
 apply from: '../gradle/hibari-common.gradle'
-base.archivesName = "Hibari-Railworks-Fabric-${project.minecraft_version}"
 
 repositories {
 	mavenCentral()
@@ -126,7 +125,6 @@ processResources {
 
 tasks.named("remapJar") {
 	// This is the distributable Fabric mod jar uploaded by the release workflow.
-	archiveBaseName = "Hibari-Railworks-Fabric-${project.minecraft_version}"
 	doFirst {
 		// Loom can preserve non-class entries when rewriting an existing output archive.
 		// Start from a new archive so moved/deleted textures cannot survive a rebuild.

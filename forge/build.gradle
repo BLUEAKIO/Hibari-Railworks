@@ -5,7 +5,6 @@ plugins {
 
 apply from: '../gradle/hibari-common.gradle'
 sourceSets.main.java.srcDir(rootProject.file('common/src/client/java'))
-base.archivesName = "Hibari-Railworks-Forge-${project.minecraft_version}"
 
 minecraft {
 	mappings channel: 'official', version: project.minecraft_version

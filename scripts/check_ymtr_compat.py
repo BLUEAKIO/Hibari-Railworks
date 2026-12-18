@@ -1,6 +1,8 @@
 """Check Hibari release linkage/Mixin targets against all supported YMTR snapshots, without launching Minecraft."""
 from pathlib import Path
 from zipfile import ZipFile
+from release_version import artifact_version
+import argparse
 import json
 import re
 import struct
@@ -113,15 +115,14 @@ def resolve(classes, owner, field, name, descriptor, seen=None):
     return None
 
 
-def check(platform):
+def check(platform, mod_version):
     apis = {}
     for version in VERSIONS:
         # Only Fabric's baseline is installed in the default game directory.
         directory = 'run/mods' if platform == 'fabric' and version == BASELINE else f'{platform}/local-deps'
         path = ROOT / directory / f'MTR-{platform}-{version}.jar'
         apis[version] = read_ymtr(path, platform, version)
-    jars = [p for p in (ROOT / platform / 'build/libs').glob(f'Hibari-Railworks-{platform.title()}-*.jar')
-            if not p.name.endswith(('-sources.jar', '-dev.jar'))]
+    jars = list((ROOT / platform / 'build/libs').glob(f'HibariRail-MTRAddons-{platform.title()}-1.20.1-{mod_version}-YMTR.jar'))
     assert len(jars) == 1, jars
     references, referenced_classes, targets = set(), set(), set()
     with ZipFile(jars[0]) as jar:
@@ -204,5 +205,8 @@ if __name__ == '__main__':
     properties = (ROOT / 'gradle.properties').read_text(encoding='utf8')
     defaults = re.findall(r'^ymtr_version[ \t]*=[ \t]*(\S+)', properties, re.M)
     assert defaults == [BASELINE], f'Expected default YMTR {BASELINE}, got {defaults}'
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--mod-version', help='Check an explicit version instead of the current build')
+    mod_version = artifact_version(parser.parse_args().mod_version)
     for platform in ('fabric', 'forge'):
-        check(platform)
+        check(platform, mod_version)
