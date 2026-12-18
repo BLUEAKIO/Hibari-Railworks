@@ -69,8 +69,11 @@ def check_shape_models(jar):
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--mod-version', help='Check an explicit version instead of the current build')
-mod_version = artifact_version(parser.parse_args().mod_version)
-jars = list(Path("fabric/build/libs").glob(f"HibariRail-MTRAddons-Fabric-1.20.1-{mod_version}-YMTR.jar"))
+parser.add_argument('--legacy', action='store_true', help='Check 1.18.2 with MTR instead of 1.20.1 with YMTR')
+args = parser.parse_args()
+mod_version = artifact_version(args.mod_version)
+game, branch, output = ('1.18.2', 'MTR', 'build/1.18.2/libs') if args.legacy else ('1.20.1', 'YMTR', 'build/libs')
+jars = list((Path("fabric") / output).glob(f"HibariRail-MTRAddons-Fabric-{game}-{mod_version}-{branch}.jar"))
 if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")
 
@@ -104,7 +107,7 @@ with ZipFile(jars[0]) as jar:
             assert plugin.replace(".", "/") + ".class" in names, plugin
     check_shape_models(jar)
 
-forge_jars = list(Path("forge/build/libs").glob(f"HibariRail-MTRAddons-Forge-1.20.1-{mod_version}-YMTR.jar"))
+forge_jars = list((Path("forge") / output).glob(f"HibariRail-MTRAddons-Forge-{game}-{mod_version}-{branch}.jar"))
 if len(forge_jars) != 1:
     raise SystemExit(f"Expected one distributable Forge jar, found: {forge_jars}")
 
@@ -118,6 +121,7 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
 
     metadata = tomllib.loads(forge.read("META-INF/mods.toml").decode("utf-8"))
     assert metadata["mods"][0]["modId"] == "hibarirail"
+    assert metadata["mods"][0]["displayName"] == json.loads(fabric.read("fabric.mod.json"))["name"] == "Hibari Railworks 云雀铁道制作所"
     assert metadata["license"] == "LGPL-3.0-or-later"
     assert metadata["mods"][0]["version"] == json.loads(fabric.read("fabric.mod.json"))["version"]
     dependencies = {entry["modId"]: entry for entry in metadata["dependencies"]["hibarirail"]}
@@ -131,10 +135,15 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     assert {n for n in forge_names if n.endswith("mixins.json")} == {forge_mixins_name}, "Fabric mixins leaked into Forge"
     assert f"MixinConfigs: {forge_mixins_name}" in forge.read("META-INF/MANIFEST.MF").decode("utf-8")
     forge_mixins = json.loads(forge.read(forge_mixins_name))
-    assert set(forge_mixins["client"]) == {
+    expected_mixins = {
         "JadeModNameMixin", "JeiModNameMixin", "EditNameColorScreenBaseAccessor",
         "EditRouteScreenMixin", "EditStationScreenMixin",
     }
+    if args.legacy:
+        expected_mixins.add("DoorModelAccessor")
+        assert {"DoorGlassBakeMixin", "DoorModelAccessor"} <= set(client_mixins["client"])
+        assert "hibarirail.sodium.mixins.json" not in names
+    assert set(forge_mixins["client"]) == expected_mixins
     assert json.loads(forge.read(forge_mixins["refmap"]))["mappings"], "Empty Forge editor refmap"
     for mixin in forge_mixins["client"]:
         assert "dev/hibari/client/mixin/" + mixin + ".class" in forge_names
@@ -143,9 +152,26 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     for name in ("OFL.txt", "README.md", "SOURCE_HAN_SANS_LICENSE.txt"):
         assert "META-INF/licenses/hibari-railworks/fonts/" + name in forge.namelist(), name
         assert "assets/hibarirail/font/" + name not in forge.namelist(), name
-    font = json.loads(forge.read("hibari-ymtr-font-compat/assets/mtr/font/mtr.json"))
-    assert all(p["type"] != "legacy_unicode" for p in font["providers"])
-    assert any(p.get("id") == "minecraft:default" for p in font["providers"])
+    font_path = "hibari-ymtr-font-compat/assets/mtr/font/mtr.json"
+    for archive, path in [(fabric, "resourcepacks/" + font_path), (forge, font_path)]:
+        assert not any(n.startswith(("com/kivotosrailway/", "assets/kivotosrailway/", "data/kivotosrailway/", "mtr/", "docs/"))
+                       or "/testing/" in n for n in archive.namelist())
+        # Some shared rendering assets use older model names. Only public items can be registered.
+        for folder in ("blockstates", "models/item"):
+            prefix = f"assets/hibarirail/{folder}/"
+            assert not any(n.startswith(prefix + key) for n in archive.namelist()
+                           for key in ("hoshino_psd_", "kr_platform", "line_"))
+        assert "dev/hibari/client/render/OutsideDoorNumberRenderer.class" in archive.namelist()
+        assert (path in archive.namelist()) == (not args.legacy), path
+        if not args.legacy:
+            providers = json.loads(archive.read(path))["providers"]
+            assert all(p["type"] != "legacy_unicode" for p in providers)
+            assert any(p.get("id") == "minecraft:default" for p in providers)
+    assert json.loads(forge.read("pack.mcmeta"))["pack"]["pack_format"] == (8 if args.legacy else 15)
+    assert dependencies["minecraft"]["versionRange"] == ("[1.18.2,1.19)" if args.legacy else "[1.20.1,1.20.2)")
+    fabric_deps = json.loads(fabric.read("fabric.mod.json"))["depends"]
+    assert fabric_deps["minecraft"].lstrip("~") == game
+    assert ("fabric" if args.legacy else "fabric-api") in fabric_deps
     shared = {n for n in fabric.namelist() if n.startswith(("assets/", "data/")) and not n.endswith("/")}
     font_notices = {"assets/hibarirail/font/" + n for n in ("OFL.txt", "README.md", "SOURCE_HAN_SANS_LICENSE.txt")}
     for name in shared - font_notices:

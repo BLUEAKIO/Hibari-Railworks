@@ -7,7 +7,11 @@
 
 <img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/84fc8c60-f8eb-46b2-85a6-21d4b2415835" />
 
-## 前置需求
+## 测试分支
+
+支持 Minecraft 1.18.2（原版 MTR 3.2.2-hotfix-1）和 1.20.1（YMTR）。两个版本均可选择 Fabric 或 Forge。构建与启动步骤见 [开发说明](DEVELOPMENT.md)。
+
+## 前置需求（1.20.1）
 
 ### Fabric
 - Fabric Loader：≥ 0.19.3
