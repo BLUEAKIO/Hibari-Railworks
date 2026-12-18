@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -50,6 +51,18 @@ public final class TokyuSignPreview {
 				}
 				ImageIO.write(image, "png", new File(args[0], kind.name().toLowerCase()
 						+ (leftward ? "-left" : "-right") + ".png"));
+				if (kind == TokyuPsdTextureCache.Kind.DIRECTION) {
+					// This group fits on two panels. The third panel adds space, not scale.
+					final var pair = new TokyuPsdTextureCache.SignSpec(kind, 2, 0, 0, spec.lineColor(),
+							"ME", "07", "06", "08", "2", route, current, adjacent, current, adjacent, stops, leftward);
+					final BufferedImage two = (BufferedImage) compose.invoke(null, pair);
+					final int offset = leftward ? 0 : image.getWidth() - two.getWidth();
+					if (two.getWidth() != 768 || !Arrays.equals(two.getRGB(0, 0, 768, 384, null, 0, 768),
+							image.getRGB(offset, 0, 768, 384, null, 0, 768))) {
+						throw new AssertionError("Two-panel direction sign changed scale or alignment: left=" + leftward);
+					}
+					ImageIO.write(two, "png", new File(args[0], "direction-two-" + (leftward ? "left" : "right") + ".png"));
+				}
 				if (kind == TokyuPsdTextureCache.Kind.DOOR) {
 					// Offline composite of the separate lit face; this is not a game screenshot.
 					final BufferedImage lit = new BufferedImage(image.getWidth(), image.getHeight(),

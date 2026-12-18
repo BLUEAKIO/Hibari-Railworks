@@ -20,6 +20,7 @@ import java.util.Map;
 final class TokyuPsdTextureCache {
 	private static final int PANEL_WIDTH = 384;
 	private static final int HEIGHT = 384;
+	private static final int DIRECTION_ARROW_SIZE = 165;
 	private static final int MAX_ENTRIES = 40;
 	private static final Color DARK = new Color(0x3B3C3C);
 	private static final AsyncPsdTextureCache<SignSpec> TEXTURES =
@@ -74,12 +75,7 @@ final class TokyuPsdTextureCache {
 		switch (spec.kind()) {
 			case DOOR -> drawDoor(g, spec, width, line);
 			case ROUTE -> drawRoute(g, spec, width, line);
-			case DIRECTION -> {
-				final Graphics2D content = (Graphics2D) g.create();
-				content.scale(width / 1152D, 1);
-				drawDirection(content, spec, line);
-				content.dispose();
-			}
+			case DIRECTION -> drawDirection(g, spec, width, line);
 			case END -> { /* Blank Tokyu cover for end panels and color-strip-only glass. */ }
 		}
 		g.dispose();
@@ -126,21 +122,40 @@ final class TokyuPsdTextureCache {
 		g.fillRect(width / 2 - 25, 371, 50, 13);
 	}
 
-	private static void drawDirection(Graphics2D g, SignSpec s, Color line) {
+	private static void drawDirection(Graphics2D g, SignSpec s, int width, Color line) {
+		// The reference frame includes empty glass. Anchor the group at the arrow end,
+		// keeping the artwork at the same pixel density on every span.
 		final boolean left = s.leftward();
-		final int arrowX = left ? 18 : 969;
-		final int platformX = left ? 167 : 901;
-		final int badgeX = left ? 267 : 775;
-		final int textX = left ? 393 : 428;
-		final int routeX = left ? textX : textX + 174;
-		directionArrow(g, arrowX, 134, !left);
-		fitInk(g, s.platform(), sans(), 138, platformX, 162, 85, 110);
-		badge(g, s.lineCode(), "", badgeX, 162, 110, line);
-		text(g, s.routeName().cjk() + "  " + s.routeName().latin(), sans(), Font.PLAIN, 16, routeX, 162, 156, 23, Color.WHITE, false, !left);
+		// A single glass uses END. Only the tail of an 8n+1 run can have a one-panel direction sign.
+		if (width == PANEL_WIDTH) {
+			g.translate(0, 108);
+			g.scale(0.5, 0.5);
+			width *= 2;
+		}
+		final int inset = 18;
+		final int platformInset = 167;
+		final int platformWidth = 84;
+		final int gap = 16;
+		final int badgeSize = 110;
+		final int badgeInset = platformInset + platformWidth + gap;
+		final int textInset = badgeInset + badgeSize + gap;
+		final int textWidth = width - textInset - inset;
+		final int textX = left ? textInset : inset;
+		directionArrow(g, left ? inset : width - inset - DIRECTION_ARROW_SIZE, 134, !left);
+		fitInk(g, s.platform(), sans(), 138, left ? platformInset : width - platformInset - platformWidth,
+				162, platformWidth, 110);
+		badge(g, s.lineCode(), "", left ? badgeInset : width - badgeInset - badgeSize, 162, badgeSize, line);
+
+		final String route = (s.routeName().cjk() + "  " + s.routeName().latin()).strip();
+		final int routeWidth = text(g, route, sans(), Font.PLAIN, 16,
+				textX, 162, textWidth, 23, Color.WHITE, false, !left);
+		final int cjkWidth = text(g, s.destination().cjk().isBlank() ? "" : "往" + s.destination().cjk(),
+				medium(), Font.PLAIN, 48, textX, 203, textWidth, 57, Color.WHITE, false, !left);
+		final int latinWidth = text(g, s.destination().latin().isBlank() ? "" : "To " + s.destination().latin(),
+				sans(), Font.PLAIN, 18, textX, 255, textWidth, 31, Color.WHITE, false, !left);
+		final int divider = Math.max(330, Math.max(routeWidth, Math.max(cjkWidth, latinWidth)));
 		g.setColor(Color.WHITE);
-		g.fillRect(textX, 187, 330, 1);
-		text(g, s.destination().cjk().isBlank() ? "" : "往" + s.destination().cjk(), medium(), Font.PLAIN, 48, textX, 203, 330, 57, Color.WHITE, false, !left);
-		text(g, s.destination().latin().isBlank() ? "" : "To " + s.destination().latin(), sans(), Font.PLAIN, 18, textX, 255, 330, 31, Color.WHITE, false, !left);
+		g.fillRect(left ? textInset : width - textInset - divider, 187, divider, 1);
 	}
 
 	private static void drawRoute(Graphics2D g, SignSpec s, int width, Color line) {
@@ -284,8 +299,8 @@ final class TokyuPsdTextureCache {
 
 	private static void directionArrow(Graphics2D g, int x, int y, boolean right) {
 		if (directionArrowImage == null) directionArrowImage = loadImage("tokyu_direction_arrow.png");
-		if (right) g.drawImage(directionArrowImage, x + 165, y, -165, 165, null);
-		else g.drawImage(directionArrowImage, x, y, 165, 165, null);
+		final int size = DIRECTION_ARROW_SIZE;
+		g.drawImage(directionArrowImage, right ? x + size : x, y, right ? -size : size, size, null);
 	}
 
 	private static BufferedImage loadImage(String file) {
@@ -303,23 +318,25 @@ final class TokyuPsdTextureCache {
 		text(g, value, base, weight, size, x, y, width, height, color, centered, false);
 	}
 
-	private static void text(Graphics2D g, String value, Font base, int weight, int size, int x, int y,
+	private static int text(Graphics2D g, String value, Font base, int weight, int size, int x, int y,
 			int width, int height, Color color, boolean centered, boolean right) {
-		if (value == null || value.isBlank() || width <= 0) return;
+		if (value == null || value.isBlank() || width <= 0) return 0;
 		final Font font = base.deriveFont(weight, (float) size)
 				.deriveFont(Map.of(TextAttribute.TRACKING, -0.02F));
 		g.setFont(font);
 		final FontMetrics metrics = g.getFontMetrics(font);
-		final double scale = Math.min(1, (double) width / Math.max(1, metrics.stringWidth(value)));
+		final int advance = metrics.stringWidth(value);
+		final int drawnWidth = Math.min(width, advance);
+		final double scale = (double) drawnWidth / Math.max(1, advance);
 		final Graphics2D copy = (Graphics2D) g.create();
-		copy.translate(x + (centered ? (width - metrics.stringWidth(value) * scale) / 2
-				: right ? width - metrics.stringWidth(value) * scale : 0),
+		copy.translate(x + (centered ? (width - drawnWidth) / 2D : right ? width - drawnWidth : 0),
 				y + (height - metrics.getHeight()) / 2);
 		copy.scale(scale, 1);
 		copy.setFont(font);
 		copy.setColor(color);
 		copy.drawString(value, 0, metrics.getAscent());
 		copy.dispose();
+		return drawnWidth;
 	}
 
 	private static void textTracked(Graphics2D g, String value, Font base, int size, int x, int y,
