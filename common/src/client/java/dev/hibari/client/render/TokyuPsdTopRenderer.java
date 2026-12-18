@@ -13,6 +13,7 @@ import dev.hibari.client.render.TokyuPsdTextureCache.Kind;
 import dev.hibari.client.render.TokyuPsdTextureCache.SignSpec;
 import dev.hibari.client.render.TokyuPsdTextureCache.Stop;
 import dev.hibari.client.render.TokyuPsdTextureCache.TextPair;
+import dev.hibari.client.render.TokyuPsdTextureCache.Transfer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.BlockPSDTop;
@@ -36,10 +37,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Automatically alternates route glass / door / direction glass / door across one Tokyu run. */
 public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPsdTopBlockEntity> {
@@ -48,6 +54,10 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 			new PsdDisplayCache<>(512, TokyuPsdTopRenderer::sign);
 	private static final PsdDisplayCache<Long, List<Stop>> STOPS =
 			new PsdDisplayCache<>(128, TokyuPsdTopRenderer::stops);
+	private static final PsdDisplayCache<Boolean, PsdRouteIndex> ROUTE_INDEX = new PsdDisplayCache<>(1,
+			ignored -> new PsdRouteIndex(ClientData.ROUTES, ClientData.DATA_CACHE.platformIdToStation));
+	private static final Pattern TRANSFER_NUMBER = Pattern.compile(
+			"(?i)(?:line\\s*|\\p{IsHan}*(?:地铁|地鐵|轨道交通|軌道交通)\\s*)?([0-9０-９]+)(?:\\s*[号號]?[线線])?");
 	private static final float SIGN_Z = 2F / 16 - IGui.SMALL_OFFSET;
 	private static final int MAX_SCAN = 128;
 	private static final Map<Level, Map<BlockPos, CachedRun>> RUNS = new WeakHashMap<>();
@@ -234,6 +244,7 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 		final Route route = routes.get(0);
 		final int currentIndex = route.getPlatformIdIndex(platformId);
 		if (currentIndex < 0) return List.of();
+		final PsdRouteIndex index = ROUTE_INDEX.get(true);
 		final List<Stop> stations = new ArrayList<>();
 		long previousStationId = -1;
 		int currentStationIndex = -1;
@@ -242,15 +253,41 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 			if (station == null) continue;
 			if (station.id != previousStationId) {
 				stations.add(new Stop(splitName(station.name),
-						stationSuffix(StationCodeClient.stationNumber(station.id, route.color)), false));
+						stationSuffix(StationCodeClient.stationNumber(station.id, route.color)), false,
+						transfersAt(index, ClientData.DATA_CACHE.getConnectingStationsIncludingThisOne(station), route.color)));
 				previousStationId = station.id;
 			}
 			if (i == currentIndex) currentStationIndex = stations.size() - 1;
 		}
 		if (currentStationIndex < 0) return List.of();
 		final Stop current = stations.get(currentStationIndex);
-		stations.set(currentStationIndex, new Stop(current.name(), current.code(), true));
+		stations.set(currentStationIndex, new Stop(current.name(), current.code(), true, current.transfers()));
 		return List.copyOf(stations);
+	}
+
+	static List<Transfer> transfersAt(PsdRouteIndex index, Set<Station> stations, int currentColor) {
+		// YMTR returns an unordered set of directly connected stations. Keep a stable order across reloads.
+		final List<Route> candidates = stations.stream().flatMap(station -> index.atStation(station.id).stream())
+				.filter(route -> route.color != currentColor).sorted(Comparator.comparingLong(route -> route.id)).toList();
+		if (candidates.isEmpty()) return List.of();
+		final Map<Integer, Transfer> byColor = new LinkedHashMap<>();
+		for (final Route route : candidates) {
+			final Transfer previous = byColor.get(route.color);
+			if (previous != null && !previous.code().isBlank()) continue;
+			final String code = previous == null ? StationCodeClient.lineCode(route.color) : previous.code();
+			byColor.put(route.color, new Transfer(route.color, code.isBlank() ? transferNumber(route.name) : code));
+		}
+		return List.copyOf(byColor.values());
+	}
+
+	// Only transfer markers may infer a code. Ignore service notes after || and match entire translations.
+	private static String transferNumber(String name) {
+		if (name == null || name.isBlank()) return "";
+		for (final String part : name.split("\\|\\|", 2)[0].split("\\|")) {
+			final Matcher number = TRANSFER_NUMBER.matcher(part.strip());
+			if (number.matches()) return number.group(1);
+		}
+		return "";
 	}
 
 	private static TextPair splitName(String name) {

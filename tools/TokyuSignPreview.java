@@ -1,5 +1,7 @@
 package dev.hibari.client.render;
 
+import dev.hibari.client.render.TokyuPsdTextureCache.Transfer;
+
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Font;
@@ -31,9 +33,12 @@ public final class TokyuSignPreview {
 		final var route = new TokyuPsdTextureCache.TextPair("远郊线", "Exurban Line");
 		final var stops = List.of(
 				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("网谷", "Amiya"), "08", false),
-				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("金杰路", "Jinjie Road"), "09", false),
-				new TokyuPsdTextureCache.Stop(routeCurrent, "10", true),
-				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("针林码头", "Sprucehaven"), "11", false),
+				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("金杰路", "Jinjie Road"), "09", false,
+						List.of(new Transfer(0xFF8000, "XB"))),
+				new TokyuPsdTextureCache.Stop(routeCurrent, "10", true,
+						List.of(new Transfer(0xBA9887, "MK"), new Transfer(0xC7E6DE, "HK"))),
+				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("针林码头", "Sprucehaven"), "11", false,
+						List.of(new Transfer(0xFF0000, "C"), new Transfer(0xA20000, "S1"), new Transfer(0xC7E6DE, "HK"))),
 				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("碎云工业园", "Suiyun Industrial Park"), "12", false),
 				new TokyuPsdTextureCache.Stop(new TokyuPsdTextureCache.TextPair("长平", "Changping"), "13", false));
 		for (final var kind : TokyuPsdTextureCache.Kind.values()) {
@@ -115,6 +120,27 @@ public final class TokyuSignPreview {
 				|| isRed(reverseImage, 390, 180)) {
 			throw new AssertionError("Route stations did not reverse with the arrow");
 		}
+		final var many = List.of(new Transfer(0xFF8000, "02"), new Transfer(0xBA9887, ""), new Transfer(0x048C67, "4"),
+				new Transfer(0xA20000, "S1"), new Transfer(0x7455B5, ""), new Transfer(0x127FBA, "12"));
+		final var interchange = new TokyuPsdTextureCache.Stop(routeCurrent, "", true, many);
+		final var sample = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
+				2, 2, 0, reference.lineColor(), "", "", "", "", "2", route, current, adjacent, current, adjacent,
+				List.of(stops.get(1), interchange, stops.get(4)), false);
+		final BufferedImage sampleImage = (BufferedImage) compose.invoke(null, sample);
+		ImageIO.write(sampleImage, "png", new File(args[0], "route-mixed-transfers.png"));
+		if (hasBadgeInk(sampleImage, 384) || (sampleImage.getRGB(384, 321) & 0xFFFFFF) != 0x1B92CD
+				|| (sampleImage.getRGB(339, 358) & 0xFFFFFF) != 0xBA9887
+				|| (sampleImage.getRGB(429, 358) & 0xFFFFFF) != 0x7455B5) {
+			throw new AssertionError("Uncoded station and transfer frames must keep their own colors");
+		}
+		final var unnamed = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
+				2, 2, 0, reference.lineColor(), "", "", "", "", "2", route, current, adjacent, current, adjacent,
+				List.of(new TokyuPsdTextureCache.Stop(TokyuPsdTextureCache.TextPair.EMPTY, "", true, many)), true);
+		final BufferedImage unnamedImage = (BufferedImage) compose.invoke(null, unnamed);
+		if (!Arrays.equals(sampleImage.getRGB(292, 300, 184, 84, null, 0, 184),
+				unnamedImage.getRGB(292, 300, 184, 84, null, 0, 184))) {
+			throw new AssertionError("A single unnamed stop lost its station or transfer frames");
+		}
 		final var shortCurrent = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,
 				3, 3, 0, new Color(0x1B92CD).getRGB(), "ME", "09", "08", "10", "2",
 				route, current, adjacent, current, adjacent,
@@ -129,7 +155,7 @@ public final class TokyuSignPreview {
 		final var longRoute = IntStream.range(0, 24).mapToObj(index ->
 				new TokyuPsdTextureCache.Stop(
 						new TokyuPsdTextureCache.TextPair("车站" + (index + 1), "Station " + (index + 1)),
-						String.format("%02d", index + 1), index == 12)).toList();
+						String.format("%02d", index + 1), index == 12, index % 5 == 2 ? many : List.of())).toList();
 		final BufferedImage[] routeSegments = new BufferedImage[2];
 		for (int segment = 0; segment < 2; segment++) {
 			final var spec = new TokyuPsdTextureCache.SignSpec(TokyuPsdTextureCache.Kind.ROUTE,

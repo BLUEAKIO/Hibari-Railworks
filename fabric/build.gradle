@@ -84,7 +84,7 @@ tasks.register("krRegressionTest", JavaExec) {
 	description = "Run Hibari door and station-code regressions without external test dependencies"
 	dependsOn tasks.named("testClasses")
 	classpath = sourceSets.test.runtimeClasspath
-	classpath += sourceSets.main.compileClasspath
+	classpath += sourceSets.main.compileClasspath + sourceSets.client.output
 	mainClass = "dev.hibari.door.number.RegressionTests"
 	workingDir = layout.buildDirectory.dir("kr-regression-test").get().asFile
 	doFirst { workingDir.mkdirs() }

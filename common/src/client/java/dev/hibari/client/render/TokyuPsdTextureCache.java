@@ -10,6 +10,7 @@ import java.awt.RenderingHints;
 import java.awt.font.TextAttribute;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
@@ -21,6 +22,10 @@ final class TokyuPsdTextureCache {
 	private static final int PANEL_WIDTH = 384;
 	private static final int HEIGHT = 384;
 	private static final int DIRECTION_ARROW_SIZE = 165;
+	private static final int TRANSFER_TOP = 346;
+	private static final int TRANSFER_PITCH = 30; // 25 px square + 5 px gap.
+	private static final RoundRectangle2D TRANSFER_FRAME = new RoundRectangle2D.Double(0, 0, 25, 25, 12.5, 12.5);
+	private static final RoundRectangle2D TRANSFER_FILL = new RoundRectangle2D.Double(1.5, 1.5, 22, 22, 9.5, 9.5);
 	private static final int MAX_ENTRIES = 40;
 	private static final Color DARK = new Color(0x3B3C3C);
 	private static final AsyncPsdTextureCache<SignSpec> TEXTURES =
@@ -165,22 +170,25 @@ final class TokyuPsdTextureCache {
 		final List<Stop> stops = s.stops();
 		if (stops.isEmpty()) return;
 		final int totalWidth = Math.max(1, s.routePanels()) * PANEL_WIDTH;
-		final float spacing = stops.size() == 1 ? 0 : (totalWidth - 140F) / (stops.size() - 1);
+		final float spacing = stops.size() == 1 ? totalWidth : (totalWidth - 140F) / (stops.size() - 1);
 		// Each station owns one horizontal slot; scale its entire column when the
 		// physical glass run is too short for the route's full station list.
 		final double stationScale = Math.min(1, spacing / 56D);
 		for (int i = 0; i < stops.size(); i++) {
 			final Stop stop = stops.get(i);
 			final int displayIndex = s.leftward() ? stops.size() - 1 - i : i;
-			final int x = Math.round((stops.size() == 1 ? totalWidth / 2F : 70 + displayIndex * spacing)
-					- s.routeSegmentStart() * PANEL_WIDTH);
-			if (x < -40 || x > width + 40) continue;
-			if (stop.name().cjk().isBlank() && stop.name().latin().isBlank()) continue;
+			final int center = stops.size() == 1 ? totalWidth / 2 : Math.round(70 + displayIndex * spacing);
+			final int x = center - s.routeSegmentStart() * PANEL_WIDTH;
+			// A transfer group can straddle a texture boundary even when the station is in the next segment.
+			final double slot = Math.min(spacing, 2D * Math.min(center, totalWidth - center));
+			final double reach = Math.max(40, Math.min(slot, stop.transfers().size() * (double) TRANSFER_PITCH) / 2);
+			if (x < -reach || x > width + reach) continue;
+			final boolean named = !stop.name().cjk().isBlank() || !stop.name().latin().isBlank();
 			final Graphics2D station = (Graphics2D) g.create();
 			station.translate(x, 0);
 			station.scale(stationScale, 1);
 			station.translate(-x, 0);
-			if (stop.current()) {
+			if (named && stop.current()) {
 				final int glyphCount = stop.name().cjk().codePointCount(0, stop.name().cjk().length());
 				final int chineseHeight = glyphCount == 0 ? 0 : glyphCount * Math.min(21, 126 / glyphCount);
 				final Rectangle2D latinInk = sans().deriveFont(10F)
@@ -194,9 +202,44 @@ final class TokyuPsdTextureCache {
 				station.setStroke(new java.awt.BasicStroke(1));
 				station.drawRoundRect(x - 20, boxTop, 40, boxHeight, 5, 5);
 			}
-			verticalStation(station, stop.name(), x, stop.current() ? 164 : 166);
+			if (named) verticalStation(station, stop.name(), x, stop.current() ? 164 : 166);
 			badge(station, s.lineCode(), stop.code(), x - 19, 303, 38, line);
 			station.dispose();
+			if (!stop.transfers().isEmpty()) drawTransfers(g, stop.transfers(), x, slot);
+		}
+	}
+
+	private static void drawTransfers(Graphics2D g, List<Transfer> transfers, int center, double slot) {
+		// Prefer a single row. Wrap only if the remaining height allows larger, square markers.
+		final int count = transfers.size();
+		int columns = count;
+		double scale = Math.min(1, slot / (columns * (double) TRANSFER_PITCH));
+		for (int rows = 2; rows <= count; rows++) {
+			final double heightScale = (HEIGHT - TRANSFER_TOP) / (rows * (double) TRANSFER_PITCH);
+			if (heightScale <= scale) break;
+			final int perRow = (count + rows - 1) / rows;
+			final double fit = Math.min(heightScale, slot / (perRow * (double) TRANSFER_PITCH));
+			if (fit > scale) {
+				columns = perRow;
+				scale = fit;
+			}
+		}
+		for (int start = 0; start < count; start += columns) {
+			final int length = Math.min(columns, count - start);
+			final Graphics2D row = (Graphics2D) g.create();
+			row.translate(center, TRANSFER_TOP);
+			row.scale(scale, scale);
+			row.translate(-(length * TRANSFER_PITCH - 5) / 2D, start / columns * TRANSFER_PITCH);
+			for (int i = start; i < start + length; i++) {
+				final Transfer transfer = transfers.get(i);
+				row.setColor(Color.WHITE);
+				row.fill(TRANSFER_FRAME);
+				row.setColor(new Color(transfer.color()));
+				row.fill(TRANSFER_FILL);
+				badgeText(row, transfer.code(), 12, 3, 3, 19, 19);
+				row.translate(TRANSFER_PITCH, 0);
+			}
+			row.dispose();
 		}
 	}
 
@@ -394,7 +437,14 @@ final class TokyuPsdTextureCache {
 	record TextPair(String cjk, String latin) {
 		static final TextPair EMPTY = new TextPair("", "");
 	}
-	record Stop(TextPair name, String code, boolean current) {
+	record Transfer(int color, String code) { }
+	record Stop(TextPair name, String code, boolean current, List<Transfer> transfers) {
+		Stop(TextPair name, String code, boolean current) {
+			this(name, code, current, List.of());
+		}
+		Stop {
+			transfers = List.copyOf(transfers);
+		}
 	}
 	record SignSpec(Kind kind, int panels, int routePanels, int routeSegmentStart,
 			int lineColor, String lineCode, String stationCode,
