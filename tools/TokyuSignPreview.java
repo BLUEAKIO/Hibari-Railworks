@@ -62,6 +62,14 @@ public final class TokyuSignPreview {
 						throw new AssertionError("Two-panel direction sign changed scale or alignment: left=" + leftward);
 					}
 					ImageIO.write(two, "png", new File(args[0], "direction-two-" + (leftward ? "left" : "right") + ".png"));
+					for (int panels : new int[]{2, 3}) {
+						final var noCodes = new TokyuPsdTextureCache.SignSpec(kind, panels, 0, 0, spec.lineColor(),
+								"", "", "", "", spec.platform(), route, current, adjacent, current, adjacent, List.of(), leftward);
+						final BufferedImage plain = (BufferedImage) compose.invoke(null, noCodes);
+						checkUncodedDirection(panels == 2 ? two : image, plain, leftward);
+						ImageIO.write(plain, "png", new File(args[0], "direction-no-codes-" + panels
+								+ (leftward ? "-left" : "-right") + ".png"));
+					}
 				}
 				if (kind == TokyuPsdTextureCache.Kind.DOOR) {
 					// Offline composite of the separate lit face; this is not a game screenshot.
@@ -152,6 +160,18 @@ public final class TokyuSignPreview {
 			if (!hasBadgeInk(compactImage, x)) {
 				throw new AssertionError("Missing compact route stop " + (index + 1));
 			}
+		}
+	}
+
+	private static void checkUncodedDirection(BufferedImage coded, BufferedImage plain, boolean left) {
+		// In the reference pair the arrow and platform stay put, and the entire label moves 252/2 px.
+		final int symbols = left ? 0 : coded.getWidth() - 260;
+		final int label = left ? 390 : coded.getWidth() - 730;
+		if (!Arrays.equals(coded.getRGB(symbols, 140, 260, 160, null, 0, 260),
+				plain.getRGB(symbols, 140, 260, 160, null, 0, 260)) ||
+				!Arrays.equals(coded.getRGB(label, 140, 340, 160, null, 0, 340),
+						plain.getRGB(label + (left ? -126 : 126), 140, 340, 160, null, 0, 340))) {
+			throw new AssertionError("Unexpected uncoded direction layout: width=" + plain.getWidth() + ", left=" + left);
 		}
 	}
 

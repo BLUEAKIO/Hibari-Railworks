@@ -137,15 +137,18 @@ final class TokyuPsdTextureCache {
 		final int platformWidth = 84;
 		final int gap = 16;
 		final int badgeSize = 110;
-		final int badgeInset = platformInset + platformWidth + gap;
-		final int textInset = badgeInset + badgeSize + gap;
-		final int textWidth = width - textInset - inset;
-		final int textX = left ? textInset : inset;
 		directionArrow(g, left ? inset : width - inset - DIRECTION_ARROW_SIZE, 134, !left);
 		fitInk(g, s.platform(), sans(), 138, left ? platformInset : width - platformInset - platformWidth,
 				162, platformWidth, 110);
-		badge(g, s.lineCode(), "", left ? badgeInset : width - badgeInset - badgeSize, 162, badgeSize, line);
 
+		// The platform number is independent of line codes. Only a visible line badge takes space.
+		int textInset = platformInset + platformWidth + gap;
+		if (!s.lineCode().isBlank()) {
+			badge(g, s.lineCode(), "", left ? textInset : width - textInset - badgeSize, 162, badgeSize, line);
+			textInset += badgeSize + gap;
+		}
+		final int textWidth = width - textInset - inset;
+		final int textX = left ? textInset : inset;
 		final String route = (s.routeName().cjk() + "  " + s.routeName().latin()).strip();
 		final int routeWidth = text(g, route, sans(), Font.PLAIN, 16,
 				textX, 162, textWidth, 23, Color.WHITE, false, !left);
