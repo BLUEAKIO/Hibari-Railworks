@@ -1,7 +1,7 @@
 {
   "pack": {
     "pack_format": 15,
-    "description": "KR Forge compatibility for YMTR font"
+    "description": "Hibari Railworks compatibility for YMTR font"
   },
   "filter": {
     "block": [
