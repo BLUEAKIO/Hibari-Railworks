@@ -1,0 +1,224 @@
+"""Generate 1.18.2 Java sources under build/. Only the old target needs API spelling changes."""
+from pathlib import Path
+import re
+import sys
+
+
+def translate(name, src, loader):
+    # Mojang renames and changed constructors between 1.18 and 1.20.
+    replacements = {
+        'net.minecraft.core.registries.BuiltInRegistries': 'net.minecraft.core.Registry',
+        'BuiltInRegistries.': 'Registry.',
+        'net.minecraft.util.RandomSource': 'java.util.Random',
+        'RandomSource.create()': 'new Random()', 'RandomSource': 'Random',
+        'Component.translatable(': 'new net.minecraft.network.chat.TranslatableComponent(',
+        'Component.empty()': 'net.minecraft.network.chat.TextComponent.EMPTY',
+        'Component.literal(': 'new net.minecraft.network.chat.TextComponent(',
+        'player.serverLevel()': 'player.getLevel()', 'player.level()': 'player.level',
+        '.canBeReplaced()': '.getMaterial().isReplaceable()',
+        'net.minecraft.world.item.CreativeModeTab.Output': 'java.util.function.Consumer<net.minecraft.world.level.ItemLike>',
+        'import net.minecraft.world.level.block.state.properties.BlockSetType;': '',
+        ', BlockSetType.STONE, 20, false': '', ', BlockSetType.STONE': '',
+        ', BlockSetType type, int ticksToStayPressed, boolean arrowsCanPress': '', ', BlockSetType type': '',
+        'extends ButtonBlock implements': 'extends net.minecraft.world.level.block.StoneButtonBlock implements',
+        'super(properties, type, ticksToStayPressed, arrowsCanPress)': 'super(properties)',
+        'super(sensitivity, properties, type)': 'super(sensitivity, properties)',
+        'super(properties, woodType)': 'super(properties)',
+    }
+    if loader == 'fabric':
+        replacements.update({
+            'BlockEntityType.Builder.of(': 'net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(',
+            'BlockEntityRenderers.register(': 'net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(',
+            'wrapped.emit': '((net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel) wrapped).emit',
+            '.blendMode(BlendMode.': '.blendMode(0, BlendMode.',
+        })
+    for before, after in replacements.items():
+        src = src.replace(before, after)
+    if name == 'GuangzhouPsdDoorBlockEntity':
+        # Original MTR invokes the block ticker only. The door already handles this tick.
+        src, count = re.subn(r'\t@Override\s+public void redstoneTick\(\) \{.*?\n\t\}\n', '', src, flags=re.S)
+        assert count == 1, name
+    if 'GuiGraphics' in src or name == 'EditStationScreenMixin':
+        src = src.replace('$lineCode.getX()', '$lineCode.x')
+        src = src.replace('net.minecraft.client.gui.GuiGraphics', 'com.mojang.blaze3d.vertex.PoseStack').replace('GuiGraphics', 'PoseStack')
+        src = re.sub(r'graphics\.(drawString|drawCenteredString|fill)\(', r'\1(graphics, ', src)
+        src = re.sub(r'([fF]ield)\.get([XY])\(\)', lambda m: m[1] + '.' + m[2].lower(), src)
+        src = re.sub(r'field.setY\((.+)\);', r'field.y = \1;', src).replace('field.setFocused(', 'field.setFocus(')
+        src = re.sub(r'Button\.builder\((.*?)\)\s*\.bounds\((.*?)\)\.build\(\)', r'new Button(\2, \1)', src, flags=re.S)
+    if name == 'EditRouteScreenMixin':
+        # MTR 3 draws the long announcements label at y=106. Leave it a full line,
+        # and wrap the station heading above the first editable station number.
+        src = src.replace('LinePowerSupplyControl(route.id, supplyX, 104,', 'LinePowerSupplyControl(route.id, supplyX, 116,')
+        src = src.replace('STATION_ROW_START = 156', 'STATION_ROW_START = 166')
+        src, count = re.subn(r'drawString\(graphics, font, font\.plainSubstrByWidth\(header, width - left - 16\),\s*left, STATION_ROW_START - 18, 0xFFFFFFFF\);',
+                             'font.drawWordWrap(new net.minecraft.network.chat.TextComponent(header), left, 142, width - left - 16, 0xFFFFFFFF);', src)
+        if count != 1:
+            raise ValueError('Expected one route station heading')
+    if name == 'LinePowerSupplyControl':
+        # Vanilla 1.18 buttons do not scroll long captions. Keep the selected value visible.
+        src = src.replace('button = CycleButton.', 'var builder = CycleButton.')
+        src = src.replace('.withInitialValue(StationCodeClient.powerSupply(routeId))', """.withInitialValue(StationCodeClient.powerSupply(routeId));
+        var font = net.minecraft.client.Minecraft.getInstance().font;
+        for (var option : LinePowerSupply.values()) {
+            var title = new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.power_supply");
+            if (font.width(title.append(": ").append(new net.minecraft.network.chat.TranslatableComponent(option.translationKey()))) > width - 8) {
+                builder.displayOnlyValue();
+                break;
+            }
+        }
+        button = builder""")
+        src = src.replace('import net.minecraft.client.gui.components.Tooltip;', '')
+        src = re.sub(r'\t\tbutton.setTooltip\(Tooltip.create\((.*)\)\);', '', src)
+        src = src.replace('.create(x, y, width, 20,', '.withTooltip(value -> java.util.List.of(new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.power_supply_hint").getVisualOrderText()))\n\t\t\t\t.create(x, y, width, 20,')
+    if loader == 'forge':
+        src = src.replace('net.minecraftforge.client.event.ModelEvent;', 'net.minecraftforge.client.event.ModelRegistryEvent;')
+        src = src.replace('ModelEvent.RegisterAdditional', 'ModelRegistryEvent')
+        src = src.replace('ClientPlayerNetworkEvent.LoggingOut', 'ClientPlayerNetworkEvent.LoggedOutEvent')
+        if name == 'ForgeLegacyItemMigration':
+            src = src.replace('EntityJoinLevelEvent', 'EntityJoinWorldEvent').replace('event.getLevel()', 'event.getWorld()')
+            src = src.replace('event.getEntity().level()', 'event.getPlayer().level')
+            src = src.replace('event.getEntity() instanceof ServerPlayer', 'event.getPlayer() instanceof ServerPlayer')
+        if name == 'HibariRailworksFacilities':
+            src = src.replace('import net.minecraftforge.registries.RegisterEvent;', 'import dev.hibari.forge.FacilityRegistration;')
+            src = src.replace('import net.minecraft.core.registries.Registries;', '')
+            src = src.replace('RegisterEvent ', 'Registry<?> ').replace('Registries.', 'Registry.')
+            src = src.replace('.getRegistryKey()', '').replace('currentEvent.equals(registry.key())', 'currentEvent.equals(registry)')
+            src = src.replace('bus.addListener(HibariRailworksFacilities::onRegister)', 'FacilityRegistration.listen(bus, HibariRailworksFacilities::onRegister)')
+            start = src.index('\n', src.index('private static <T> void defer('))
+            src = src[:start] + '\n\t\tif (currentEvent == registry) FacilityRegistration.register(registry, id, value);' + src[src.index('\n\t}', start):]
+        if name == 'ForgeDisplayNetwork':
+            src = src.replace('event.getEntity()', 'event.getPlayer()')
+            src = src.replace('event.getServer()', 'net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()')
+        src = src.replace('bus.addListener(ForgeYmtrFontPack::addPack);', '')
+        if name == 'ForgeDisplayNetwork':
+            # Forge 40 dispatches the native MTR update and Hibari packets independently.
+            hooks = {
+                'private static final StationCodeService CODES': 'private static final MtrRouteEdits ROUTE_EDITS = new MtrRouteEdits();\n\tprivate static final StationCodeService CODES',
+                'CODES.clear();': 'ROUTE_EDITS.clear();\n\t\tCODES.clear();',
+                'if (event.phase == TickEvent.Phase.END) CODES.flush(': 'if (event.phase != TickEvent.Phase.END) return;\n\t\tROUTE_EDITS.flush();\n\t\tCODES.flush(',
+                'CODES.update(player, edit.station(), edit.id(), edit.color(), edit.value())': 'ROUTE_EDITS.update(CODES, player, edit)',
+                'CODES.updateBatch(player, edit.routeId(), edit.color(), edit.changes())': 'ROUTE_EDITS.updateBatch(CODES, player, edit)',
+            }
+            for old, new in hooks.items():
+                if src.count(old) != 1:
+                    raise ValueError(f'Expected one Forge route edit hook: {old}')
+                src = src.replace(old, new)
+        if name == 'ForgeDoorClient':
+            src = src.replace('event.register(', 'net.minecraftforge.client.model.ForgeModelBakery.addSpecialModel(')
+    if name in ('LinePowerSupplyRuntimeChecks', 'GuangzhouWaistPowerRuntimeChecks'):
+        src = src.replace('switch (stage) {', 'MtrTestWorld.confirm(client, world);\n\t\t\tswitch (stage) {')
+        # Keep the real editor and door assertions, replacing only test setup APIs.
+        src = re.sub(r'import .*\.(WorldDataConfiguration|WorldOptions|WorldPresets);\n', '', src)
+        src = re.sub(r'^.*AccessibilityOnboardingScreen.*\n', '', src, flags=re.M)
+        src = re.sub(r'client\.createWorldOpenFlows\(\)\.createFreshLevel\(world,.*?createWorldDimensions\(\)\);',
+                     'MtrTestWorld.create(client, world);', src, flags=re.S)
+        src = src.replace('client.createWorldOpenFlows().loadLevel(new TitleScreen(), world)', 'client.loadLevel(world)')
+        src = src.replace('player().serverLevel()', 'player().getLevel()').replace('railway.getRailsMap()', 'MtrTestWorld.rails(railway)')
+        src = re.sub(r'(button|selector\(\))\.get([XY])\(\)', lambda m: m[1] + '.' + m[2].lower(), src)
+        src = src.replace('box.setFocused(', 'box.setFocus(')
+        src = re.sub(r'client\.options\.(renderDistance|simulationDistance|fov)\(\).set\((\d+)\)', r'client.options.\1 = \2', src)
+    if name == 'LinePowerSupplyRuntimeChecks' and loader == 'forge':
+        marker = 'StationCodes.get(level).setLineCode(ORIGINAL_COLOR, "A1");'
+        if src.count(marker) != 1:
+            raise ValueError('Expected one test route initialization')
+        src = src.replace(marker, marker + '\n\t\tMtrRecolorChecks.run(player(), route(A), STATION, NEW_COLOR);'
+                          + '\n\t\tcheck(true, "edits_before_native_recolor");')
+    if name == 'GuangzhouWaistPowerRuntimeChecks':
+        if src.count('case 16 -> {') != 1:
+            raise ValueError('Expected one final waist-power stage')
+        src = src.replace('case 16 -> {', """case 16 -> {
+                    MtrDoorChecks.creative(); check(true, "creative_facilities");
+                    server(() -> MtrDoorChecks.place(player())); advance();
+                }
+                case 17 -> {
+                    if (!ready(50)) return;
+                    MtrDoorChecks.verify(client.level, true); check(true, "five_styles_placed_and_powered"); capture("five-open.png");
+                    server(() -> {
+                        var level = player().getLevel();
+                        MtrDoorChecks.control(level, 0); MtrDoorChecks.verify(level, true);
+                        check(true, "redstone_overrides_mtr_close"); MtrDoorChecks.lock(level, true);
+                    }); advance();
+                }
+                case 18 -> {
+                    if (!ready(40)) return;
+                    MtrDoorChecks.verify(client.level, false); check(true, "lock_closes_both_leaves"); capture("five-closed.png");
+                    server(() -> {
+                        var level = player().getLevel(); MtrDoorChecks.lock(level, false);
+                        MtrDoorChecks.control(level, BlockPSDAPGDoorBase.MAX_OPEN_VALUE);
+                    }); advance();
+                }
+                case 19 -> {
+                    if (!ready(40)) return;
+                    MtrDoorChecks.verify(client.level, true); check(true, "mtr_open_synced");
+                    server(() -> MtrDoorChecks.control(player().getLevel(), 0)); advance();
+                }
+                case 20 -> {
+                    if (!ready(40)) return;
+                    MtrDoorChecks.verify(client.level, false); check(true, "mtr_close_synced");""")
+    return rendering(name, src, loader)
+
+
+def rendering(name, src, loader):
+    src = src.replace('import com.mojang.math.Axis;', 'import com.mojang.math.Vector3f;').replace('Axis.YP.', 'Vector3f.YP.')
+    src = src.replace('.orElseThrow().open()', '.getInputStream()')
+    src = re.sub(r'Minecraft.getInstance\(\).getResourceManager\(\).getResourceOrThrow\((\w+)\).openAsReader\(\)',
+                 r'new java.io.InputStreamReader(Minecraft.getInstance().getResourceManager().getResource(\1).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)', src)
+    if name == 'PsdClientResources':
+        src = src.replace('if (!id.getNamespace().equals("hibarirail")) return false;', '')
+        src = src.replace('String path = id.getPath();', 'String path = id;')
+        src = src.replace('}).keySet());', '}).stream().filter(location -> location.getNamespace().equals("hibarirail")).toList());')
+    if name == 'OutsideDoorNumberRenderer':
+        # 1.18.2 uses a seeThrough flag in place of Font.DisplayMode.
+        src = src.replace('Font.DisplayMode.NORMAL', 'false')
+    if name == 'DoorLeafMesh':
+        src = src.replace('org.joml.Vector3f', 'com.mojang.math.Vector3f;\nimport com.mojang.math.Vector4f')
+        src = src.replace('Vector3f position = new Vector3f()', 'Vector4f position = new Vector4f()')
+        src = src.replace('!state.hasOffsetFunction()', 'state.getOffset(level, pos).equals(net.minecraft.world.phys.Vec3.ZERO)')
+        src = src.replace('pose.normal().transform(dir.getStepX(), dir.getStepY(), dir.getStepZ(), normal);',
+                          'normal.set(dir.getStepX(), dir.getStepY(), dir.getStepZ());\n\t\t\tnormal.transform(pose.normal());')
+        src = src.replace('pose.pose().transformPosition(v[i], v[i + 1], v[i + 2], position);',
+                          'position.set(v[i], v[i + 1], v[i + 2], 1);\n\t\t\t\tposition.transform(pose.pose());')
+        src = re.sub(r'(normal|position)\.([xyz])\b', r'\1.\2()', src)
+    if name in ('HoshinoPsdDoorRenderer', 'LanzhouPsdDoorRenderer'):
+        src = re.sub(r'minecraft.getModelManager\(\)\s*\.getModel\(([^)]+)\)',
+                     r'((dev.hibari.client.mixin.DoorModelAccessor) minecraft.getModelManager()).hibarirail$models().getOrDefault(\1, minecraft.getModelManager().getMissingModel())', src)
+    if name == 'IndigoPlatformArrowMixin':
+        # Indigo 1.18 reports whether it emitted any geometry. Preserve that result on redirect.
+        src = src.replace('callback.CallbackInfo;', 'callback.CallbackInfoReturnable;')
+        src = src.replace('CallbackInfo ci)', 'CallbackInfoReturnable<Boolean> ci)')
+        src = src.replace('((TerrainRenderContext)', 'ci.setReturnValue(((TerrainRenderContext)')
+        src = src.replace('cleanModel, poseStack);\n\t\tci.cancel();', 'cleanModel, poseStack));')
+    if name == 'YmtrClientInitializer':
+        src = src.replace('net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin', 'net.fabricmc.fabric.api.client.model.ModelLoadingRegistry')
+        src = src.replace('ModelLoadingPlugin.register(context -> {', 'ModelLoadingRegistry.INSTANCE.registerModelProvider((manager, output) -> {')
+        src = re.sub(r'context.addModels\((.*?)\);', r'java.util.List.of(\1).forEach(output);', src, flags=re.S)
+        start = src.index('\t\t\tcontext.modifyModelAfterBake')
+        src = src[:start] + src[src.index('\n\t\t});', start):]
+    return src
+
+
+def generate(loader, target):
+    generated = set()
+    for source in ('main', 'client', 'test'):
+        output = target / ('main' if loader == 'forge' and source == 'client' else source)
+        for project in ('common', loader):
+            base = Path(project) / 'src'
+            root = base / source / 'java'
+            for path in root.rglob('*.java'):
+                relative = path.relative_to(root)
+                if path.stem == 'ForgeYmtrFontPack' or 'sodium' in relative.parts or (path.stem.endswith('RuntimeChecks') and path.stem not in ('LinePowerSupplyRuntimeChecks', 'GuangzhouWaistPowerRuntimeChecks')):
+                    continue  # integration fixtures target the 1.20.1 test client
+                if (base / '1.18.2' / 'java' / relative).exists() or (base / '1.18.2' / 'client' / relative).exists():
+                    continue
+                destination = output / relative
+                text = translate(path.stem, path.read_text('utf-8'), loader)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(text, encoding='utf-8', newline='\n')
+                generated.add(destination)
+    for stale in target.rglob('*.java'):
+        if stale not in generated:
+            stale.unlink()
+
+
+if __name__ == '__main__':
+    generate(sys.argv[1], Path(sys.argv[2]))

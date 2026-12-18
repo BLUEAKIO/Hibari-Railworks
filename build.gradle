@@ -2,6 +2,27 @@ plugins {
 	id 'base'
 }
 
+// Both loader plugins need the target before they configure mappings and source sets.
+// A single Gradle invocation can configure only one Minecraft version.
+def targets = ['1.18.2': 'MTR', '1.20.1': 'YMTR']
+def targetVersion = minecraft_version
+if (!targets.containsKey(targetVersion)) {
+	throw new GradleException("Unsupported Minecraft target: $targetVersion")
+}
+
+allprojects {
+	ext.minecraft_version = targetVersion
+	ext.railBranch = targets[targetVersion]
+	ext.legacyMtr = targetVersion == '1.18.2'
+	if (legacyMtr) {
+		layout.buildDirectory = file('build/1.18.2')
+		ext.forge_version = '40.2.21'
+		ext.fabric_api_version = '0.77.0+1.18.2'
+		ext.architectury_api_version = '4.12.94'
+	}
+	ext.railVersion = legacyMtr ? '1.18.2-3.2.2-hotfix-1' : ymtr_version
+}
+
 // Local archives use HEAD's committer time. CI, explicit release versions and source ZIPs use mod_version.
 ext.artifactVersion = mod_version
 if (file('.git').exists() && providers.environmentVariable('GITHUB_ACTIONS').orNull != 'true' &&

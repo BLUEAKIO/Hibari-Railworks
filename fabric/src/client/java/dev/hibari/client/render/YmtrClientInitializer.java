@@ -57,22 +57,7 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 					HoshinoPsdDoorRenderer.GUANGZHOU_RIGHT_MODEL);
 			context.addModels(LanzhouPsdDoorRenderer.LEFT_LOWER, LanzhouPsdDoorRenderer.LEFT_UPPER,
 					LanzhouPsdDoorRenderer.RIGHT_LOWER, LanzhouPsdDoorRenderer.RIGHT_UPPER);
-			context.modifyModelAfterBake().register((model, bakeContext) -> {
-				final ResourceLocation id = bakeContext.id();
-				if (model == null || !id.getNamespace().equals(HibariRailworksMod.MOD_ID)) {
-					return model;
-				}
-				if (id.getPath().startsWith("block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_")
-						&& id.getPath().endsWith("_full")) {
-					return new HoshinoPsdLayeredModel(model);
-				}
-				if (id.getPath().startsWith("block/railway/lanzhou-railway-platform-door/lanzhou_")
-						&& (id.getPath().contains("glass_lower") || id.getPath().contains("glass_upper")
-						|| id.getPath().contains("end_lower") || id.getPath().contains("end_upper"))) {
-					return new LanzhouPsdLayeredModel(model);
-				}
-				return model;
-			});
+			context.modifyModelAfterBake().register((model, bakeContext) -> DoorGlassModels.wrap(bakeContext.id(), model));
 		});
 		putLayer(HibariRailworksFacilities.PSD_DOOR_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.PSD_GLASS_BLOCK, RenderType.cutout());

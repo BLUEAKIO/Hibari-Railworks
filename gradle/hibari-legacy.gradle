@@ -1,0 +1,76 @@
+// Keep the 1.20 sources directly editable. Generate only the old API projection.
+def generated = layout.buildDirectory.dir('generated/legacy')
+def python = providers.gradleProperty('psdPython').orElse(
+	System.getProperty('os.name').toLowerCase(java.util.Locale.ROOT).contains('windows') ? 'python' : 'python3')
+def prepare = tasks.register('prepareLegacySources', Exec) {
+	inputs.file(rootProject.file('scripts/legacy_sources.py'))
+	inputs.files(fileTree('src') { include '**/*.java' }, rootProject.fileTree('common/src') { include '**/*.java' })
+	outputs.dir(generated)
+	workingDir rootDir
+	commandLine python.get(), 'scripts/legacy_sources.py', project.name, generated.get().asFile.absolutePath
+}
+['main', 'test', 'client'].each { name ->
+	def sources = sourceSets.findByName(name)
+	if (sources == null) return
+	def dirs = [generated.get().dir(name)]
+	if (name == 'test') {
+		dirs.addAll([file('src/1.18.2/test'), rootProject.file('common/src/1.18.2/test')])
+	} else {
+		def folder = name == 'main' ? 'java' : 'client'
+		dirs.addAll([file("src/1.18.2/$folder"), rootProject.file("common/src/1.18.2/$folder")])
+		if (project.name == 'forge') dirs.add(rootProject.file('common/src/1.18.2/client'))
+	}
+	sources.java.setSrcDirs(dirs)
+	tasks.named(sources.compileJavaTaskName) { dependsOn prepare }
+}
+tasks.withType(Jar).configureEach { dependsOn prepare }
+
+// Put model access in the loader's client configuration, with its own remapping table.
+tasks.withType(ProcessResources).configureEach {
+	def legacyMixins = ['DoorModelAccessor']
+	if (project.name == 'fabric') legacyMixins.add('DoorGlassBakeMixin')
+	inputs.property 'legacyClientMixins', legacyMixins
+	filesMatching(['hibarirail.client.mixins.json', 'hibarirail.forge.mixins.json']) {
+		filter { line -> line.replace('"client": [', '"client": ["' + legacyMixins.join('", "') + '",') }
+	}
+	exclude 'hibarirail.sodium.mixins.json', 'hibari-ymtr-font-compat/**'
+}
+
+if (project.name == 'forge') {
+	tasks.named('processTestResources') {
+		inputs.property 'testLoader', '40'
+		filesMatching('META-INF/mods.toml') { filter { it.replace('[47,)', '[40,)') } }
+	}
+}
+def screenCheck = tasks.register('checkLegacyDoorScreenshots', Exec) {
+	group = 'verification'
+	description = 'Check both door leaves and floor markings in the last 1.18.2 waist-power run'
+	workingDir rootDir
+	commandLine python.get(), 'scripts/check_mtr_1182_screenshots.py', "build/guangzhou-waist-power/runtime/${project.name}/screenshots"
+}
+
+if (project.hasProperty('krRuntimeChecks')) {
+	if (project.hasProperty('krLineSettingsChecks') == project.hasProperty('krWaistPowerChecks')) {
+		throw new GradleException('For 1.18.2 select exactly one of -PkrLineSettingsChecks or -PkrWaistPowerChecks')
+	}
+	if (project.hasProperty('krWaistPowerChecks')) {
+		// Only check fresh captures after the runClient report passes.
+		tasks.matching { it.name == 'runClient' }.configureEach { finalizedBy screenCheck }
+		screenCheck.configure { onlyIf { tasks.named('runClient').get().state.failure == null } }
+	}
+	def run = project.name == 'fabric' ? rootProject.file('run/1.18.2') : file('run/1.18.2')
+	if (project.name == 'fabric') {
+		loom.runs.named('client') {
+			vmArg "-Dkr.expectedGameDirectory=${run.absolutePath}"
+			vmArg "-Dkr.expectedYmtrVersion=${project.railVersion}"
+			programArg '--width'; programArg '1280'
+			programArg '--height'; programArg '800'
+		}
+	} else {
+		minecraft.runs.named('client') {
+			property 'kr.expectedGameDirectory', run.absolutePath
+			property 'kr.expectedYmtrVersion', project.railVersion
+			args '--width', '1280', '--height', '800'
+		}
+	}
+}
