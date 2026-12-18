@@ -241,7 +241,7 @@ final class TokyuPsdTextureCache {
 	}
 
 	private static void badge(Graphics2D g, String lineCode, String stationCode, int x, int y, int size, Color line) {
-		if (lineCode.isBlank() && stationCode.isBlank()) return;
+		// The frame marks a stop even when neither code is set.
 		g.setColor(line);
 		g.fillRoundRect(x, y, size, size, size / 5, size / 5);
 		g.setColor(Color.WHITE);
