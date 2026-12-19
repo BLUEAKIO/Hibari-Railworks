@@ -73,7 +73,7 @@ class ClassInfo:
         # Types appearing only in field/method descriptors may have no CONSTANT_Class entry.
         for item in cp:
             if item and item[0] == 1:
-                self.classes.update(re.findall(r'L(mtr/[\w$/]+);', item[1]))
+                self.classes.update(re.findall(r'L((?:org/)?mtr/[\w$/]+);', item[1]))
         for item in cp:
             if item and item[0] in (9, 10, 11):
                 owner, pair = item[1]

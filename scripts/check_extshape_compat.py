@@ -69,10 +69,14 @@ def check_shape_models(jar):
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--mod-version', help='Check an explicit version instead of the current build')
-parser.add_argument('--legacy', action='store_true', help='Check 1.18.2 with MTR instead of 1.20.1 with YMTR')
+target = parser.add_mutually_exclusive_group()
+target.add_argument('--mtr4', action='store_true', help='Check Minecraft 1.20.1 with MTR 4')
+target.add_argument('--legacy', action='store_true', help='Check 1.18.2 with MTR instead of 1.20.1 with YMTR')
 args = parser.parse_args()
 mod_version = artifact_version(args.mod_version)
 game, branch, output = ('1.18.2', 'MTR', 'build/1.18.2/libs') if args.legacy else ('1.20.1', 'YMTR', 'build/libs')
+if args.mtr4:
+    branch, output = 'MTR4', 'build/1.20.1-mtr4/libs'
 jars = list((Path("fabric") / output).glob(f"HibariRail-MTRAddons-Fabric-{game}-{mod_version}-{branch}.jar"))
 if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")
@@ -144,7 +148,13 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
         assert {"DoorGlassBakeMixin", "DoorModelAccessor"} <= set(client_mixins["client"])
         assert "hibarirail.sodium.mixins.json" not in names
     assert set(forge_mixins["client"]) == expected_mixins
-    assert json.loads(forge.read(forge_mixins["refmap"]))["mappings"], "Empty Forge editor refmap"
+    # MTR 4 editor injection points use unmapped MTR holder names on Forge.
+    if args.mtr4:
+        assert not {"RenderPSDAPGDoorMixin", "RenderRouteBaseMixin"}.intersection(client_mixins["client"])
+        assert dependencies["mtr"]["versionRange"] == "[4.0.6]"
+        assert json.loads(fabric.read('fabric.mod.json'))['depends']['mtr'] == '4.0.6'
+    else:
+        assert json.loads(forge.read(forge_mixins["refmap"]))["mappings"], "Empty Forge editor refmap"
     for mixin in forge_mixins["client"]:
         assert "dev/hibari/client/mixin/" + mixin + ".class" in forge_names
     assert not any(n.startswith("mezz/jei/") for n in forge_names), "JEI must remain optional and external"
@@ -162,8 +172,8 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
             assert not any(n.startswith(prefix + key) for n in archive.namelist()
                            for key in ("hoshino_psd_", "kr_platform", "line_"))
         assert "dev/hibari/client/render/OutsideDoorNumberRenderer.class" in archive.namelist()
-        assert (path in archive.namelist()) == (not args.legacy), path
-        if not args.legacy:
+        assert (path in archive.namelist()) == (not (args.legacy or args.mtr4)), path
+        if not (args.legacy or args.mtr4):
             providers = json.loads(archive.read(path))["providers"]
             assert all(p["type"] != "legacy_unicode" for p in providers)
             assert any(p.get("id") == "minecraft:default" for p in providers)

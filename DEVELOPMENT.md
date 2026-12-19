@@ -15,7 +15,7 @@ Minecraft 1.20.1 与 1.18.2，Java 17，Fabric 为主要开发端。根目录统
 
 ## 多版本构建
 
-默认目标为 1.20.1 + YMTR；1.18.2 使用原版 MTR 3.2.2-hotfix-1。每次构建选择一个游戏版本，生成 Fabric 和 Forge 两份包。首次构建 1.18.2 时执行以下命令，下载脚本会校验两份外部依赖的 SHA-512；依赖不随模组打包。
+默认目标为 1.20.1 + YMTR；1.18.2 使用原版 MTR 3.2.2-hotfix-1。每次构建选择一种游戏与铁路模组组合，生成 Fabric 和 Forge 两份包。首次构建 1.18.2 时执行以下命令，下载脚本会校验两份外部依赖的 SHA-512；依赖不随模组打包。
 
 ~~~powershell
 python scripts/fetch_mtr_1182.py
@@ -30,12 +30,32 @@ python scripts/check_ymtr_compat.py --legacy
 | --- | --- | --- |
 | 1.18.2 + MTR | `runFabricClient1_18_2` | `runForgeClient1_18_2` |
 | 1.20.1 + YMTR | `runFabricClient1_20_1` | `runForgeClient1_20_1` |
+| 1.20.1 + MTR 4.0.6 | `runFabricClient1_20_1Mtr4` | `runForgeClient1_20_1Mtr4` |
 
-1.18.2 的开发目录为 `run/1.18.2` 与 `forge/run/1.18.2`。1.20.1 继续使用 `run` 与 `forge/run`。可以在根目录用 `gradlew.bat <任务名>` 选择版本。旧版不启用 1.20.1 专用的 Sodium 适配和 YMTR 字体包。
+1.18.2 的开发目录为 `run/1.18.2` 与 `forge/run/1.18.2`。1.20.1 + YMTR 继续使用 `run` 与 `forge/run`。可以在根目录用 `gradlew.bat <任务名>` 选择版本。旧版不启用 1.20.1 专用的 Sodium 适配和 YMTR 字体包。
 
 1.18.2 客户端回归可在对应启动任务后添加 `-PkrRuntimeChecks`，并从 `-PkrLineSettingsChecks`（线路、供电、编号及保存）与 `-PkrWaistPowerChecks`（腰线、供电及门体）中选择一项。测试世界单独创建。铁路设施页按公开物品顺序核对，兰州门通过独立放置用例检查。
 
-## 1.20.1 命令
+## 1.20.1 + MTR 4.0.6（实验）
+
+前置来自上游 [4.0.6 分支的固定提交 240524a](https://github.com/Minecraft-Transit-Railway/Minecraft-Transit-Railway/commit/240524a18d59edeb75cf8040cb209b91b428b5d7)。该提交的版本字段仍是 `4.0.5`；脚本用 `-Pversion=4.0.6` 自编开发包，不代表官方正式发行。请为每种组合选择对应的 Hibari 包，在独立实例里使用一种铁路前置。
+
+~~~powershell
+python scripts/prepare_mtr4.py --jdk21 "C:\Java\zulu-21"
+.\gradlew.bat "-Prailway=MTR4" exportPsdModels build
+python scripts/check_mtr4.py
+python scripts/check_extshape_compat.py --mtr4
+~~~
+
+准备脚本优先校验并复用 `fabric/local-deps/MTR-fabric-4.0.6+1.20.1.jar` 和 `forge/local-deps/MTR-forge-4.0.6+1.20.1.jar`，可用 `--fabric <路径> --forge <路径>` 提供已有运行包。缺少依赖时，脚本用 Git 下载到 `.gradle/upstream-mtr4`，固定构建工具 commons-io 2.18.0，使用 JDK 21 运行上游 Gradle、JDK 17 编译游戏代码。请按实际安装路径改写示例。两个前置仅保存在本地，不嵌入 Hibari。
+
+两端输出在各自的 `build/1.20.1-mtr4/libs` 下，后缀为 `-MTR4.jar`。专用启动任务自动选择 MTR 4，目录分别为 `run/1.20.1-mtr4` 和 `forge/run/1.20.1-mtr4`。现有 CI 与发布流程不自动构建这个实验组合。
+
+`scripts/mtr4_sources.py` 转换共享源码中的方块回调和编辑器入口；手写适配在 `common/src/mtr4`。服务端按维度向模拟器请求线路数据，编辑时等待新的回复再检查玩家、权限、线路和站点。列车使用 MTR 4 客户端的门开度，红石覆盖由服务端同步。发行包检查覆盖实际成员、编辑器注入目标和资源。
+
+MTR 4 实机回归：分别使用 `runFabricClient1_20_1Mtr4 -PkrRuntimeChecks` 和 `runForgeClient1_20_1Mtr4 -PkrRuntimeChecks`，前一端退出后再启动另一端。测试模组会新建独立的 `qa-mtr4-*` 超平坦世界，向模拟器发送站台、车站和线路数据，检查原生编辑页的改色、编号与供电保存，放置五对门并通过 MTR 的 `RenderVehicleHelper.canOpenDoors` 模拟车门位置和开度。还会检查视野外关门、红石、刷子锁定、资源重载，并重新打开本次创建的世界。报告和截图位于各端 `build/1.20.1-mtr4/runtime-checks`。此项验证车门检测接口，不覆盖整列列车按时刻表进站。
+
+## 1.20.1 + YMTR 命令
 
 - `gradlew.bat build`：同时构建 Fabric 和 Forge，运行 Fabric 回归测试。
 - `gradlew.bat runFabricClient`：Fabric 开发客户端，运行目录 run/。

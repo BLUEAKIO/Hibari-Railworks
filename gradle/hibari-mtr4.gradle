@@ -1,0 +1,44 @@
+// MTR 4 uses holder types and a separate simulator. Keep the MTR 3 sources intact.
+dependencies { compileOnly 'com.google.code.findbugs:jsr305:3.0.2' }
+def output = layout.buildDirectory.dir('generated/mtr4')
+def python = providers.gradleProperty('psdPython').orElse(
+	System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ? 'python' : 'python3')
+def prepare = tasks.register('prepareMtr4Sources', Exec) {
+	inputs.file(rootProject.file('scripts/mtr4_sources.py'))
+	inputs.files(fileTree('src') { include '**/*.java' }, rootProject.fileTree('common/src') { include '**/*.java' })
+	outputs.dir(output)
+	workingDir rootDir
+	commandLine python.get(), 'scripts/mtr4_sources.py', project.name, output.get().asFile.absolutePath
+}
+sourceSets.each { source ->
+	if (!(source.name in ['main', 'client', 'test'])) return
+	def part = source.name == 'main' ? 'java' : source.name
+	def paths = [output.get().dir(source.name), rootProject.file('common/src/mtr4/' + part)]
+	if (project.name == 'forge' && source.name == 'main') paths.add(rootProject.file('common/src/mtr4/client'))
+	if (source.name == 'test') paths.add(file('src/mtr4/test'))
+	source.java.setSrcDirs(paths)
+	tasks.named(source.compileJavaTaskName) { dependsOn prepare }
+}
+tasks.withType(Jar).configureEach { dependsOn prepare }
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '500'] }
+tasks.withType(ProcessResources).configureEach {
+	inputs.property 'railVersion', project.railVersion
+	exclude 'hibari-ymtr-font-compat/**'
+	filesMatching(['hibarirail.client.mixins.json','hibarirail.forge.mixins.json']) {
+		filter { line -> line.replace('"EditStationScreenMixin",','"EditStationScreenMixin"')
+			.replace('"RenderPSDAPGDoorMixin",','').replace('"RenderRouteBaseMixin"','') }
+	}
+}
+if (project.name == 'fabric') {
+	tasks.named('processResources') {
+		doLast {
+			def metadata = new File(destinationDir, 'fabric.mod.json')
+			def mod = new groovy.json.JsonSlurper().parse(metadata)
+			mod.depends.minecraft = '1.20.1'
+			mod.depends.mtr = project.railVersion
+			mod.suggests.remove('jsblock')
+			mod.suggests.remove('mtrsteamloco')
+			metadata.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mod)), 'UTF-8')
+		}
+	}
+}

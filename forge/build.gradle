@@ -10,10 +10,15 @@ minecraft {
 	mappings channel: 'official', version: project.minecraft_version
 	runs {
 		client {
-			workingDirectory project.file(legacyMtr ? 'run/1.18.2' : 'run')
+			workingDirectory project.file(legacyMtr ? 'run/1.18.2' : mtr4 ? 'run/1.20.1-mtr4' : 'run')
 			args '--mixin.config', 'hibarirail.forge.mixins.json'
 			if (project.hasProperty('krRuntimeChecks')) {
 				property 'kr.runtimeChecks', 'true'
+				if (mtr4) {
+					property 'kr.runtimeChecksOutput', project.layout.buildDirectory.dir('runtime-checks').get().asFile.absolutePath
+					property 'kr.expectedGameDirectory', project.file('run/1.20.1-mtr4').canonicalPath
+					property 'kr.expectedMtrVersion', project.railVersion
+				}
 				if (project.hasProperty('krWaistPowerChecks')) {
 					property 'kr.waistPowerChecks', 'true'
 					property 'kr.runtimeChecksOutput', project.rootProject.file('build/guangzhou-waist-power/runtime/forge').absolutePath
@@ -53,7 +58,7 @@ if (project.hasProperty('krRuntimeChecks')) {
 					? rootProject.file('build/guangzhou-waist-power/runtime/forge/report.json')
 					: project.hasProperty('krLineSettingsChecks')
 					? rootProject.file('build/line-power-supply/runtime/forge/report.json')
-					: project.file('build/runtime-checks/report.json')
+					: project.layout.buildDirectory.file('runtime-checks/report.json').get().asFile
 			if (!report.isFile() || report.lastModified() < runtimeChecksStartedAt
 					|| !new groovy.json.JsonSlurper().parse(report).success) {
 				throw new GradleException("Forge runtime checks failed; see " + report)
@@ -70,16 +75,17 @@ repositories {
 	flatDir { dirs 'local-deps' }
 }
 
-def ymtrForgeJar = file("local-deps/MTR-forge-${project.railVersion}.jar")
+def forgeRailArtifact = mtr4 ? "${project.railVersion}+1.20.1" : project.railVersion
+def railForgeJar = file("local-deps/MTR-forge-${forgeRailArtifact}.jar")
 
 dependencies {
 	minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
-	if (ymtrForgeJar.isFile()) {
-		compileOnly fg.deobf("local.ymtr:MTR-forge:${project.railVersion}")
-		runtimeOnly fg.deobf("local.ymtr:MTR-forge:${project.railVersion}")
+	if (railForgeJar.isFile()) {
+		compileOnly fg.deobf("local.ymtr:MTR-forge:${forgeRailArtifact}")
+		runtimeOnly fg.deobf("local.ymtr:MTR-forge:${forgeRailArtifact}")
 	}
 	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
-	runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
+	if (!mtr4) runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
 }
 
 // Use Forge's own Mixin processor and mappings for the shared YMTR editor hooks.
@@ -95,8 +101,8 @@ tasks.named('compileJava', JavaCompile) {
 	options.compilerArgs += ['-AmappingTypes=tsrg', "-AreobfTsrgFile=${mappings.get().asFile.absolutePath}",
 			"-AoutRefMapFile=${destinationDirectory.get().asFile.absolutePath}/hibarirail.forge.refmap.json"]
 	doFirst {
-		if (!ymtrForgeJar.isFile()) {
-			throw new GradleException("Missing MTR Forge ${project.railVersion} JAR at ${ymtrForgeJar}; put it in forge/local-deps before building Forge")
+		if (!railForgeJar.isFile()) {
+			throw new GradleException("Missing MTR Forge ${project.railVersion} JAR at ${railForgeJar}; put it in forge/local-deps before building Forge")
 		}
 	}
 }
@@ -106,7 +112,7 @@ tasks.named('processResources', ProcessResources) {
 	filesMatching('META-INF/mods.toml') {
 		expand mod_version: project.mod_version, minecraft: project.minecraft_version, loader: legacyMtr ? '40' : '47',
 				mc_range: legacyMtr ? '[1.18.2,1.19)' : '[1.20.1,1.20.2)',
-				rail_range: legacyMtr ? "[$railVersion]" : '[1.20.1-3.6.7.1,)'
+				rail_range: (legacyMtr || mtr4) ? "[$railVersion]" : '[1.20.1-3.6.7.1,)'
 	}
 	inputs.property 'minecraft', project.minecraft_version
 	filesMatching('pack.mcmeta') {
@@ -115,3 +121,4 @@ tasks.named('processResources', ProcessResources) {
 }
 
 if (legacyMtr) apply from: '../gradle/hibari-legacy.gradle'
+if (mtr4) apply from: '../gradle/hibari-mtr4.gradle'

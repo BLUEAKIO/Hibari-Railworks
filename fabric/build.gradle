@@ -24,7 +24,7 @@ repositories {
 	}
 }
 
-def hibariRunDir = legacyMtr ? '../run/1.18.2' : '../run'
+def hibariRunDir = legacyMtr ? '../run/1.18.2' : mtr4 ? '../run/1.20.1-mtr4' : '../run'
 
 loom {
 	splitEnvironmentSourceSets()
@@ -53,9 +53,9 @@ sourceSets.client.java.srcDir(rootProject.file('common/src/client/java'))
 
 // Use the same archive for Loom's compile classpath and Fabric's development loader.
 // Keep the tracked baseline and any other mods in run/mods untouched.
-def railJarName = "MTR-fabric-${project.railVersion}.jar"
+def railJarName = mtr4 ? "MTR-fabric-${project.railVersion}+1.20.1.jar" : "MTR-fabric-${project.railVersion}.jar"
 def railJar = file("local-deps/$railJarName")
-if (!railJar.isFile()) railJar = rootProject.file("run/mods/$railJarName")
+if (!mtr4 && !railJar.isFile()) railJar = rootProject.file("run/mods/$railJarName")
 if (!railJar.isFile()) {
 	throw new GradleException("Missing $railJarName in fabric/local-deps or run/mods")
 }
@@ -71,7 +71,7 @@ if (railMetadata?.id != 'mtr' || railMetadata.version != project.railVersion) {
 	throw new GradleException("Expected mtr ${project.railVersion} in $railJar, found ${railMetadata?.id} ${railMetadata?.version}")
 }
 
-if (!legacyMtr) {
+if (!legacyMtr && !mtr4) {
 	def modsDir = layout.buildDirectory.dir('ymtr-runtime/mods')
 	def prepareMods = tasks.register('prepareYmtrRuntimeMods', Sync) {
 		group = 'minecraft'
@@ -100,8 +100,8 @@ dependencies {
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
-	if (!legacyMtr) modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
-	if (legacyMtr) modImplementation files(railJar)
+	if (!legacyMtr && !mtr4) modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
+	if (legacyMtr || mtr4) modImplementation files(railJar)
 	else modCompileOnly files(railJar)
 	// Sodium 0.5.x compiles chunks through its own BlockRenderContext. This
 	// compile-only dependency is never bundled; the optional mixin config is
@@ -111,9 +111,9 @@ dependencies {
 	// Keep both APIs on the compile classpath without bundling either mod.
 	def yjcmJar = rootProject.file("run/mods/${project.yjcm_jar}")
 	def anteJar = rootProject.file("run/mods/${project.ante_jar}")
-	if (!legacyMtr && yjcmJar.isFile()) modCompileOnly files(yjcmJar)
+	if (!legacyMtr && !mtr4 && yjcmJar.isFile()) modCompileOnly files(yjcmJar)
 	// ANTE remains an external runtime dependency; keep its compile-only classpath.
-	if (!legacyMtr && anteJar.isFile()) compileOnly files(anteJar)
+	if (!legacyMtr && !mtr4 && anteJar.isFile()) compileOnly files(anteJar)
 
 }
 
@@ -205,6 +205,11 @@ if (project.hasProperty('krRuntimeChecks')) {
 		mods { kr_runtime_checks { sourceSet sourceSets.test } }
 		runs { client {
 			vmArg '-Dkr.runtimeChecks=true'
+			if (mtr4) {
+				vmArg "-Dkr.runtimeChecksOutput=${project.layout.buildDirectory.dir('runtime-checks').get().asFile.absolutePath}"
+				vmArg "-Dkr.expectedGameDirectory=${project.file(hibariRunDir).canonicalPath}"
+				vmArg "-Dkr.expectedMtrVersion=${project.railVersion}"
+			}
 			if (project.hasProperty('krWaistPowerChecks')) {
 				vmArg '-Dkr.waistPowerChecks=true'
 				vmArg "-Dkr.runtimeChecksOutput=${project.rootProject.file('build/guangzhou-waist-power/runtime/fabric').absolutePath}"
@@ -225,7 +230,7 @@ if (project.hasProperty('krRuntimeChecks')) {
 					? rootProject.file('build/guangzhou-waist-power/runtime/fabric/report.json')
 					: project.hasProperty('krLineSettingsChecks')
 					? rootProject.file('build/line-power-supply/runtime/fabric/report.json')
-					: project.file('build/runtime-checks/report.json')
+					: project.layout.buildDirectory.file('runtime-checks/report.json').get().asFile
 			if (!report.isFile() || report.lastModified() < runtimeChecksStartedAt
 					|| !new groovy.json.JsonSlurper().parse(report).success) {
 				throw new GradleException("Fabric runtime checks failed; see " + report)
@@ -235,3 +240,4 @@ if (project.hasProperty('krRuntimeChecks')) {
 }
 
 if (legacyMtr) apply from: '../gradle/hibari-legacy.gradle'
+if (mtr4) apply from: '../gradle/hibari-mtr4.gradle'

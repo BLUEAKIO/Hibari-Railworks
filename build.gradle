@@ -7,6 +7,9 @@ plugins {
 def targets = ['1.18.2': 'MTR', '1.20.1': 'YMTR']
 def requestedTasks = gradle.startParameter.taskNames.collect { it.replaceFirst('^:', '') }
 def requestedVersions = [] as Set
+def railwayChoice = providers.gradleProperty('railway').orNull?.toUpperCase(Locale.ROOT)
+def mtr4Run = requestedTasks.any { it in ['runFabricClient1_20_1Mtr4', 'runForgeClient1_20_1Mtr4'] }
+if (mtr4Run) requestedVersions.add('1.20.1')
 def explicitVersion = gradle.startParameter.projectProperties['minecraft_version']
 if (explicitVersion != null) requestedVersions.add(explicitVersion)
 
@@ -16,6 +19,12 @@ if (explicitVersion != null) requestedVersions.add(explicitVersion)
 		group = 'minecraft'
 		description = "Start the $loader client for the configured Minecraft version"
 		dependsOn clientTask
+	}
+	tasks.register(defaultName + '1_20_1Mtr4') {
+		group = 'minecraft'
+		description = "Start the $loader client for Minecraft 1.20.1 + MTR 4"
+		if (mtr4Run) dependsOn defaultName
+		else doFirst { throw new GradleException('Use the full Mtr4 task name') }
 	}
 	targets.each { mc, railway ->
 		def launchName = defaultName + mc.replace('.', '_')
@@ -41,9 +50,19 @@ if (!targets.containsKey(targetVersion)) {
 	throw new GradleException("Unsupported Minecraft target: $targetVersion")
 }
 
+def selectedRail = railwayChoice ?: (mtr4Run ? 'MTR4' : targets[targetVersion])
+if ((selectedRail != targets[targetVersion] && !(targetVersion == '1.20.1' && selectedRail == 'MTR4')) ||
+		(mtr4Run && selectedRail != 'MTR4') || (selectedRail == 'MTR4' && requestedTasks.any { it.endsWith('Client1_20_1') })) {
+	throw new GradleException("Incompatible Minecraft / railway choice: $targetVersion + $selectedRail")
+}
+if (selectedRail == 'MTR4' && (['krLineSettingsChecks', 'krWaistPowerChecks', 'krWaistChecks', 'hibariTestWorld'].any { hasProperty(it) } || gradle.startParameter.projectProperties.containsKey('ymtr_version'))) {
+	throw new GradleException('YMTR runtime fixtures and version overrides are incompatible with MTR4')
+}
 allprojects {
 	ext.minecraft_version = targetVersion
-	ext.railBranch = targets[targetVersion]
+	ext.railBranch = selectedRail
+	ext.mtr4 = selectedRail == 'MTR4'
+	if (mtr4) layout.buildDirectory = file('build/1.20.1-mtr4')
 	ext.legacyMtr = targetVersion == '1.18.2'
 	if (legacyMtr) {
 		layout.buildDirectory = file('build/1.18.2')
@@ -51,7 +70,7 @@ allprojects {
 		ext.fabric_api_version = '0.77.0+1.18.2'
 		ext.architectury_api_version = '4.12.94'
 	}
-	ext.railVersion = legacyMtr ? '1.18.2-3.2.2-hotfix-1' : ymtr_version
+	ext.railVersion = legacyMtr ? '1.18.2-3.2.2-hotfix-1' : mtr4 ? mtr4_version : ymtr_version
 }
 
 // Local archives use HEAD's committer time. CI, explicit release versions and source ZIPs use mod_version.

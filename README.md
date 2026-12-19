@@ -9,9 +9,9 @@
 
 ## 测试分支
 
-支持 Minecraft 1.18.2（原版 MTR 3.2.2-hotfix-1）和 1.20.1（YMTR）。两个版本均可选择 Fabric 或 Forge。构建与启动步骤见 [开发说明](DEVELOPMENT.md)。
+支持 Minecraft 1.18.2（原版 MTR 3.2.2-hotfix-1）和 1.20.1（默认 YMTR，另有实验性 MTR 4.0.6 构建）。三种组合均提供 Fabric 和 Forge 目标。MTR 4 使用上游分支自编的开发包，依赖准备与构建见 [开发说明](DEVELOPMENT.md)。
 
-## 前置需求（1.20.1）
+## 前置需求（1.20.1 默认 YMTR 版）
 
 ### Fabric
 - Fabric Loader：≥ 0.19.3
