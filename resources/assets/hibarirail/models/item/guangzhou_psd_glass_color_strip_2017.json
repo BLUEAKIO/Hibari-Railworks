@@ -1,3 +1,6 @@
 {
-  "parent": "hibarirail:item/railway/guangzhou-railway-platform-door/guangzhou_psd_glass"
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "hibarirail:item/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_color_strip_2017"
+  }
 }

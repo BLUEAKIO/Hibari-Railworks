@@ -1,0 +1,4 @@
+{
+  "parent": "item/generated",
+  "textures": { "layer0": "hibarirail:item/railway/mtr-railway-platform-door/mtr_apg_glass" }
+}
