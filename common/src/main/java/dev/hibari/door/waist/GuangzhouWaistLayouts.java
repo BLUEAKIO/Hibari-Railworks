@@ -61,15 +61,35 @@ public final class GuangzhouWaistLayouts extends SavedData {
 
 		@Override public int hashCode() { return 31 * Long.hashCode(version) + anchors.hashCode(); }
 	}
-	private static final class Scan {
+	// Transient progress only. Saved layouts change only after a full, loaded pass.
+	static final class Scan {
 		final int start, end, step;
 		final List<BlockPos> found = new ArrayList<>();
 		int cursor;
 		long boundsCheckedAt;
+		private BlockPos waitingAt;
+		private long retryAt;
+		final long dataCheckedAt = System.currentTimeMillis();
 		long lastStep = Long.MIN_VALUE, completedAt = Long.MIN_VALUE / 2, lastUsed;
 		boolean complete;
 		Scan(int start, int end, int step) { this.start = start; this.end = end; this.step = step; cursor = start; }
-		void restart() { cursor = start; found.clear(); complete = false; }
+		void restart() { cursor = start; found.clear(); complete = false; waitingAt = null; }
+
+		void pause(BlockPos missing, long tick) {
+			waitingAt = missing.immutable();
+			retryAt = tick + 10;
+		}
+
+		boolean ready(long tick, java.util.function.Predicate<BlockPos> loaded) {
+			if (waitingAt == null) return true;
+			if (tick < retryAt) return false;
+			if (!loaded.test(waitingAt)) {
+				retryAt = tick + 10;
+				return false;
+			}
+			waitingAt = null;
+			return true;
+		}
 	}
 	private final Map<Row, Layout> rows = new HashMap<>();
 	private final Map<Row, Scan> scans = new HashMap<>();
@@ -145,6 +165,7 @@ public final class GuangzhouWaistLayouts extends SavedData {
 		Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING), across = facing.getClockWise();
 		Row row = Row.of(platformId, anchor, facing);
 		Scan scan = scans.get(row);
+		if (scan != null && railway.dataCache.needsRefresh(scan.dataCheckedAt)) scan = null;
 		if (scan == null || scan.boundsCheckedAt != powerTick) {
 			List<BlockPos> ends = platform.getOrderedPositions(anchor, false);
 			int first = Math.min(coordinate(ends.get(0), across), coordinate(ends.get(1), across)) - 5;
@@ -157,17 +178,26 @@ public final class GuangzhouWaistLayouts extends SavedData {
 		}
 		scan.lastUsed = tick;
 		if (scan.complete && tick - scan.completedAt >= REFRESH_TICKS) scan.restart();
-		if (!scan.complete && scan.lastStep != tick && budget > 0) {
+		if (!scan.complete && scan.lastStep != tick && budget > 0 && scan.ready(tick, level::hasChunkAt)) {
 			scan.lastStep = tick;
-			for (int count = 0; count < ROW_BUDGET && budget > 0; count++, budget--) {
+			for (int count = 0; count < ROW_BUDGET && budget > 0; count++) {
+				budget--;
 				BlockPos pos = row.at(scan.cursor), right = pos.relative(across);
-				if (!level.hasChunkAt(pos) || !level.hasChunkAt(right)) { scan.restart(); break; }
+				if (!level.hasChunkAt(pos)) { scan.pause(pos, tick); break; }
+				if (!level.hasChunkAt(right)) { scan.pause(right, tick); break; }
+				if (scan.cursor == scan.end) {
+					// Recheck the already traversed chunks before adding the last anchor.
+					BlockPos missing = missingChunk(level, row, scan);
+					if (missing != null) { scan.pause(missing, tick); break; }
+				}
 				if (isAnchor(level, pos, facing)) {
-					if (!(level.getBlockEntity(pos.above(2)) instanceof GuangzhouPsdTopBlockEntity foundTop)) { scan.restart(); break; }
+					if (!(level.getBlockEntity(pos.above(2)) instanceof GuangzhouPsdTopBlockEntity foundTop)) {
+						scan.pause(pos.above(2), tick);
+						break;
+					}
 					if (foundTop.getPlatformId(railway.platforms, railway.dataCache) == platformId) scan.found.add(pos);
 				}
 				if (scan.cursor == scan.end) {
-					if (!loaded(level, row, scan)) { scan.restart(); break; }
 					Layout previous = rows.get(row);
 					Layout next = confirm(row, scan.found, true);
 					scan.complete = true;
@@ -232,15 +262,12 @@ public final class GuangzhouWaistLayouts extends SavedData {
 		return pos.getX() * direction.getStepX() + pos.getZ() * direction.getStepZ();
 	}
 
-	private static boolean loaded(ServerLevel level, Row row, Scan scan) {
-		Direction across = row.facing().getClockWise();
+	private static BlockPos missingChunk(ServerLevel level, Row row, Scan scan) {
+		// The caller just verified the last position and the adjacent right leaf.
 		for (int coordinate = scan.start; ; coordinate += scan.step * 16) {
 			BlockPos pos = row.at(coordinate);
-			if (!level.hasChunkAt(pos) || !level.hasChunkAt(pos.relative(across))) return false;
-			if (Math.abs(scan.end - coordinate) < 16) {
-				BlockPos end = row.at(scan.end);
-				return level.hasChunkAt(end) && level.hasChunkAt(end.relative(across));
-			}
+			if (!level.hasChunkAt(pos)) return pos;
+			if (Math.abs(scan.end - coordinate) < 16) return null;
 		}
 	}
 

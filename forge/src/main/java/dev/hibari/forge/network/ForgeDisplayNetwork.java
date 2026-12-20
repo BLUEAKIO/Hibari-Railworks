@@ -1,5 +1,6 @@
 package dev.hibari.forge.network;
 
+import dev.hibari.door.EmergencyDoorBlock;
 import dev.hibari.door.number.DoorNumberService;
 import dev.hibari.door.number.DoorNumberToolItem;
 import dev.hibari.door.number.DoorNumbering;
@@ -85,6 +86,7 @@ public final class ForgeDisplayNetwork {
 	@SubscribeEvent(priority = EventPriority.HIGH)
 	public static void useTool(PlayerInteractEvent.RightClickBlock event) {
 		if (!(event.getEntity().getItemInHand(event.getHand()).getItem() instanceof DoorNumberToolItem)) return;
+		if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof EmergencyDoorBlock) return;
 		if (event.getEntity() instanceof ServerPlayer player) SERVICE.select(player, event.getPos());
 		event.setCancellationResult(InteractionResult.SUCCESS);
 		event.setCanceled(true);

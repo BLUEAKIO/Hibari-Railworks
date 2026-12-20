@@ -18,13 +18,17 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import java.util.function.UnaryOperator;
 
 /**
- * A KR-namespaced item that uses YMTR's complete normal-PSD placement logic.
+ * A Hibari-namespaced item that uses YMTR's complete normal-PSD placement logic.
  */
 public final class PsdItem extends Item {
 	private final Block block;
 	private final boolean door;
 	private final boolean fullHeight;
 	private final Block fullHeightTopBlock;
+
+	static PsdItem halfHeight(BlockPSDAPGBase block) {
+		return new PsdItem(block, block instanceof BlockPSDAPGDoorBase, false);
+	}
 
 	public PsdItem(Block block, boolean door, boolean fullHeight) {
 		this(block, door, fullHeight, null);
@@ -50,8 +54,18 @@ public final class PsdItem extends Item {
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		final Level level = context.getLevel();
-		final Direction facing = context.getHorizontalDirection();
-		final BlockPos start = context.getClickedPos().relative(context.getClickedFace());
+		final Direction face = context.getClickedFace();
+		Direction facing = context.getHorizontalDirection();
+		BlockPos start = context.getClickedPos().relative(face);
+		// A cabinet extends the row even when the player hits the upper half from an angle.
+		if (block instanceof HoshinoApgGlassBlock && face.getAxis().isHorizontal()) {
+			final BlockState neighbor = level.getBlockState(context.getClickedPos());
+			if ((neighbor.getBlock() instanceof HoshinoApgDoorBlock || neighbor.getBlock() instanceof HoshinoApgGlassBlock)
+					&& neighbor.getValue(BlockPSDAPGBase.FACING).getAxis() != face.getAxis()) {
+				facing = neighbor.getValue(BlockPSDAPGBase.FACING);
+				if (neighbor.getValue(BlockPSDAPGBase.HALF) == DoubleBlockHalf.UPPER) start = start.below();
+			}
+		}
 		final int width = door ? 2 : 1;
 		final int height = fullHeight ? 3 : 2;
 		final ServerPlayer player;
@@ -82,15 +96,21 @@ public final class PsdItem extends Item {
 							.setValue(BlockPSDAPGBase.HALF, y == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER);
 					state = door ? state.setValue(BlockPSDAPGDoorBase.SIDE, x == 0 ? EnumSide.LEFT : EnumSide.RIGHT)
 							: state.setValue(BlockPSDAPGBase.SIDE_EXTENDED, EnumSide.SINGLE);
-					level.setBlockAndUpdate(column.above(y), state);
+					BlockPos target = column.above(y);
+					if (block instanceof HoshinoApgGlassBlock) state = HoshinoApgGlassBlock.connected(state, level, target);
+					if (block instanceof HoshinoApgDoorBlock) state = HoshinoApgDoorBlock.selectTrack(state, level, target);
+					level.setBlockAndUpdate(target, state);
 				}
 			}
 			if (fullHeight) {
 				for (int x = 0; x < width; x++) {
 					final BlockPos topPos = start.relative(facing.getClockWise(), x).above(2);
 					final EnumSide side = door ? x == 0 ? EnumSide.LEFT : EnumSide.RIGHT : EnumSide.SINGLE;
-					final BlockState topState = fullHeightTopBlock == null ? BlockPSDTop.getActualState(level, topPos)
+					BlockState topState = fullHeightTopBlock == null ? BlockPSDTop.getActualState(level, topPos)
 							: fullHeightTopBlock.defaultBlockState().setValue(BlockPSDAPGBase.FACING, facing).setValue(BlockPSDAPGBase.SIDE_EXTENDED, side);
+					if (fullHeightTopBlock instanceof TokyuPsdTopBlock) {
+						topState = topState.setValue(TokyuPsdTopBlock.ABOVE_DOOR, block instanceof TokyuPsdDoorBlock);
+					}
 					level.setBlockAndUpdate(topPos, topState);
 					if (fullHeightTopBlock instanceof BlockPSDTop) {
 						level.setBlockAndUpdate(topPos, BlockPSDTop.getActualState(level, topPos));

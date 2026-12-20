@@ -20,7 +20,6 @@ final class LanzhouPsdSignTextureCache {
 	private static final int SCALE = 2;
 	private static final int MAX_ENTRIES = 48;
 	private static final Color LINE_BLUE = new Color(0x758EB8);
-	private static final Color MARKER_RED = new Color(0xC92100);
 	private static final AsyncPsdTextureCache<SignSpec> TEXTURES =
 			new AsyncPsdTextureCache<>("lanzhou_psd_sign_", MAX_ENTRIES, 72, LanzhouPsdSignTextureCache::compose);
 	private static BufferedImage base;
@@ -31,8 +30,8 @@ final class LanzhouPsdSignTextureCache {
 	private LanzhouPsdSignTextureCache() {
 	}
 
-	static void invalidate() {
-		TEXTURES.invalidate(() -> {
+	static void invalidate(boolean keepTextures) {
+		TEXTURES.invalidate(keepTextures, () -> {
 			base = null;
 			arrow = null;
 			scRegular = null;
@@ -55,8 +54,6 @@ final class LanzhouPsdSignTextureCache {
 		g.drawImage(base(), 0, 0, WIDTH, HEIGHT, null);
 		g.setColor(LINE_BLUE);
 		g.fillRect(0, 368, WIDTH, 16);
-		g.setColor(MARKER_RED);
-		g.fillRect(359, 327, 50, 21);
 		if (spec.nextMode()) drawNext(g, spec);
 		else drawCurrent(g, spec);
 		g.dispose();

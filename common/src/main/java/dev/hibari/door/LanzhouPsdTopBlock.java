@@ -1,6 +1,5 @@
 package dev.hibari.door;
 
-import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.core.BlockPos;
@@ -13,15 +12,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
 /** Internal Lanzhou cover shared by ordinary doors and glass panels. */
-public final class LanzhouPsdTopBlock extends BlockPSDTop {
+public final class LanzhouPsdTopBlock extends EmergencyCompatibleTopBlock {
 	@Override
 	public @NotNull Item asItem() {
 		return HibariRailworksFacilities.LANZHOU_PSD_GLASS;
 	}
 
 	@Override
-	public @NotNull ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
-		return new ItemStack(level.getBlockState(pos.below()).getBlock() instanceof LanzhouPsdDoorBlock
+	protected @NotNull ItemStack ordinaryStack(BlockState support) {
+		return new ItemStack(support.getBlock() instanceof LanzhouPsdDoorBlock
 				? HibariRailworksFacilities.LANZHOU_PSD_DOOR : HibariRailworksFacilities.LANZHOU_PSD_GLASS);
 	}
 

@@ -85,15 +85,18 @@ final class DoorLeafMesh {
 
 	void render(BlockEntity entity, Level level, PoseStack poses, MultiBufferSource buffers,
 			int light, int overlay, boolean waist, Direction facing) {
-		BlockState state = entity.getBlockState();
-		BlockPos pos = entity.getBlockPos();
+		render(entity.getBlockPos(), entity.getBlockState(), level, poses, buffers, light, overlay, waist ? entity : null, facing);
+	}
+
+	void render(BlockPos pos, BlockState state, Level level, PoseStack poses, MultiBufferSource buffers,
+			int light, int overlay, BlockEntity waistOwner, Direction facing) {
 		boolean fast = frame != null && glass != null && !state.hasOffsetFunction();
 		boolean full = fast && state.isCollisionShapeFullBlock(level, pos);
 		Arrays.fill(neighborLight, -1);
 		VertexConsumer frames = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
 		if (fast) draw(frame, level, facing, pos, poses.last(), frames, light, overlay, full);
 		else vanilla(parts.frame(), level, state, pos, poses, frames, overlay);
-		if (waist) GuangzhouDoorWaistRenderer.render(entity, poses, buffers, light, overlay);
+		if (waistOwner != null) GuangzhouDoorWaistRenderer.render(waistOwner, poses, buffers, light, overlay);
 		// Leave the panes in the shared translucent atlas buffer until all block entities are drawn.
 		VertexConsumer panes = buffers.getBuffer(Sheets.translucentCullBlockSheet());
 		if (fast) draw(glass, level, facing, pos, poses.last(), panes, light, overlay, full);

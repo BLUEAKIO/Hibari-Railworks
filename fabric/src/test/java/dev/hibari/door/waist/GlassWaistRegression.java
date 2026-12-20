@@ -32,6 +32,7 @@ public final class GlassWaistRegression {
 		for (int panels : new int[]{1, 2, 3, 4, 5, 7, 16, 128, 1024}) {
 			checkLayout(layout, panels, source);
 		}
+		checkEmergencyLeaves(layout);
 		checkFaceVariants();
 		for (int n : new int[]{-1, 0}) {
 			check(layout.panel(n, 0).quads().isEmpty(), "Invalid run length is empty");
@@ -44,6 +45,33 @@ public final class GlassWaistRegression {
 		checkEndBands(layout);
 		checkColorStripModels();
 		System.out.println("Glass waist regressions passed (" + assertions + " assertions)");
+	}
+
+	private static void checkEmergencyLeaves(GlassWaistLayout layout) {
+		for (boolean right : new boolean[]{false, true}) {
+			for (int panels : new int[]{1, 2}) {
+				for (var quad : layout.emergencyLeaf(panels, right).quads()) {
+					for (var vertex : quad.vertices()) close(vertex.u(), source.get("background_u").getAsDouble());
+				}
+			}
+			var leaf = layout.emergencyLeaf(3, right);
+			var middle = layout.panel(3, 1);
+			check(!leaf.quads().isEmpty() && leaf.quads().size() == middle.quads().size(), "wide leaves keep all authored faces");
+			for (var quad : leaf.quads()) {
+				var reference = middle.quads().stream().filter(q -> q.normalZ() == quad.normalZ()).findFirst().orElseThrow();
+				var a = reference.vertices().get(0);
+				var b = reference.vertices().get(1);
+				double slope = (b.u() - a.u()) / (b.x() - a.x());
+				boolean seam = false;
+				for (var v : quad.vertices()) {
+					double x = v.x() + (right ? 0 : 2);
+					check(right ? x <= 1.5 : x >= 1.5, "graphics stay on their own leaf");
+					close(v.u(), a.u() + (x - 1 - a.x()) * slope);
+					seam |= x == 1.5;
+				}
+				check(seam, "both leaves reach the centre of the original artwork");
+			}
+		}
 	}
 
 	private static void checkLayout(GlassWaistLayout layout, int panels, JsonObject reference) {

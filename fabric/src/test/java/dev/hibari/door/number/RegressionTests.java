@@ -23,6 +23,12 @@ public final class RegressionTests {
 	public static void main(String[] args) throws Exception {
 		dev.hibari.testing.LinePowerSupplyRegression.run();
 		dev.hibari.client.render.PsdRouteIndexRegression.run();
+		dev.hibari.door.EmergencyDoorRegression.run();
+		dev.hibari.door.HoshinoApgRegression.run();
+		dev.hibari.client.render.LanzhouGlassRegression.run();
+		dev.hibari.client.render.PsdGlassRowsRegression.run();
+		dev.hibari.client.render.PsdRenderRegression.run();
+		dev.hibari.client.render.GuangzhouTileBudgetRegression.run();
 		PacketRateLimiterRegression.run();
 		dev.hibari.door.waist.GuangzhouWaistRegression.run();
 		dev.hibari.door.waist.DoorWaistGeometryRegression.run();

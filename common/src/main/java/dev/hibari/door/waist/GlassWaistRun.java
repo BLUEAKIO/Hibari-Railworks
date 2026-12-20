@@ -15,12 +15,17 @@ public record GlassWaistRun(int negative, int positive, boolean complete) {
 
 	/** A null probe is an unloaded/missing/incompatible panel. Never center on a partial run. */
 	public static GlassWaistRun scan(IntFunction<EnumSide> sideAt) {
+		return scan(sideAt, MAX_PANELS);
+	}
+
+	/** A row already captured in memory has its own finite bound, even beyond MAX_PANELS. */
+	public static GlassWaistRun scan(IntFunction<EnumSide> sideAt, int maxPanels) {
 		EnumSide origin = sideAt.apply(0);
 		if (origin == null) return new GlassWaistRun(0, 0, false);
 		int negative = 0, positive = 0;
 		EnumSide current = origin;
 		while (opensNegative(current)) {
-			if (negative + positive + 1 >= MAX_PANELS) return new GlassWaistRun(negative, positive, false);
+			if (negative + positive + 1 >= maxPanels) return new GlassWaistRun(negative, positive, false);
 			EnumSide next = sideAt.apply(-negative - 1);
 			if (!opensPositive(next)) return new GlassWaistRun(negative, positive, false);
 			negative++;
@@ -28,7 +33,7 @@ public record GlassWaistRun(int negative, int positive, boolean complete) {
 		}
 		current = origin;
 		while (opensPositive(current)) {
-			if (negative + positive + 1 >= MAX_PANELS) return new GlassWaistRun(negative, positive, false);
+			if (negative + positive + 1 >= maxPanels) return new GlassWaistRun(negative, positive, false);
 			EnumSide next = sideAt.apply(positive + 1);
 			if (!opensNegative(next)) return new GlassWaistRun(negative, positive, false);
 			positive++;

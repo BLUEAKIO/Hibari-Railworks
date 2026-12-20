@@ -8,7 +8,7 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Selects the arrow-free YMTR platform model while rendering under a KR door row. */
+/** Selects the arrow-free YMTR platform model while rendering under a Hibari door row. */
 public final class PlatformArrowVisibility {
 	private PlatformArrowVisibility() {
 	}
@@ -17,8 +17,8 @@ public final class PlatformArrowVisibility {
 		if (!(state.getBlock() instanceof BlockPlatform) || !state.hasProperty(BlockPlatform.SIDE)
 				|| state.getValue(BlockPlatform.SIDE) == 0) return state;
 
-		// KR doors and glass all draw their own ground guide. Hide the YMTR
-		// native arrow not only under the KR block itself, but also on the
+		// Hibari doors and glass all draw their own ground guide. Hide the YMTR
+		// native arrow not only under the Hibari block itself, but also on the
 		// platform cell immediately beside it, where the outer end of the
 		// guide sits.
 		final BlockPos above = pos.above();
@@ -36,12 +36,17 @@ public final class PlatformArrowVisibility {
 	private static boolean isKrPsdPart(Block block) {
 		return HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.APG_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_APG_GLASS_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_GLASS_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_GLASS_END_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_GLASS_COLOR_STRIP_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_PSD_GLASS_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_PSD_GLASS_END_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.LANZHOU_PSD_GLASS_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.LANZHOU_PSD_GLASS_END_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.TOKYU_PSD_GLASS_BLOCK)

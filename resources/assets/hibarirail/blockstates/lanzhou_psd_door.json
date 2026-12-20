@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "hibarirail:block/railway/platform-door/kr_main_empty"
+      "model": "hibarirail:block/railway/common/mtr_empty"
     }
   }
 }

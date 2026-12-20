@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Treats the left lower half of each two-column KR door as its group anchor. */
+/** Treats the left lower half of each two-column Hibari door as its group anchor. */
 public final class DoorNumbering {
 	public static final int MAX_GROUPS = DoorNumberLabels.MAX_GROUPS;
 	private static final int MAX_SPAN = 512;
@@ -102,6 +102,8 @@ public final class DoorNumbering {
 	private static boolean isKrDoor(Block block) {
 		return HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.APG_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_PSD_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK);

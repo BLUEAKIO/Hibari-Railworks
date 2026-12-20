@@ -1,14 +1,15 @@
 package dev.hibari.client.render;
 
+import dev.hibari.door.EmergencyDoorPart;
 import dev.hibari.door.GuangzhouPsdGlassBlock;
 import dev.hibari.door.GuangzhouPsdGlassColorStripBlock;
 import dev.hibari.door.GuangzhouPsdGlassEndBlock;
 import dev.hibari.door.GuangzhouPsdTopBlock;
-import dev.hibari.door.GuangzhouPsdTopBlockEntity;
 import dev.hibari.door.waist.DoorWaistGeometry;
 import dev.hibari.door.waist.GlassEndWaistShape;
 import dev.hibari.door.waist.GlassWaistLayout;
-import dev.hibari.door.waist.GlassWaistRun;
+import dev.hibari.client.render.PsdGlassRows.Column;
+import dev.hibari.client.render.PsdGlassRows.Panel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mtr.block.BlockPSDAPGBase;
 import mtr.block.BlockPSDAPGGlassEndBase;
@@ -31,29 +32,30 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.lang.ref.WeakReference;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 
 /** Independent fixed-glass decal, clipped to this panel; it never depends on route display data. */
 public final class GuangzhouGlassWaistRenderer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(GuangzhouGlassWaistRenderer.class);
-	private static final Map<BlockPos, Cached> RUNS = new HashMap<>();
+	private static final Map<Block, PsdGlassRows> RUNS = new IdentityHashMap<>();
 	private static final Map<PanelKey, DoorWaistGeometry> PANELS = new HashMap<>();
 	private static final Map<GlassEndWaistShape, DoorWaistGeometry> ENDS = new EnumMap<>(GlassEndWaistShape.class);
-	private static WeakReference<Level> cachedWorld = new WeakReference<>(null);
+	private static final Map<EmergencyDoorPart, DoorWaistGeometry> LEAVES = new EnumMap<>(EmergencyDoorPart.class);
 	private static GlassWaistLayout layout;
 	private static ResourceLocation texture;
 	private static boolean loaded;
-	private record Cached(BlockState state, long checkedAt, int index, int panels) { }
 	private record PanelKey(int panels, int index) { }
 
 	private GuangzhouGlassWaistRenderer() { }
 
+	static void clearRuns() { RUNS.clear(); }
+
 	public static void invalidate() {
-		RUNS.clear(); PANELS.clear(); ENDS.clear(); cachedWorld.clear();
+		PANELS.clear(); ENDS.clear(); LEAVES.clear();
 		layout = null; texture = null; loaded = false;
 	}
 
@@ -94,34 +96,37 @@ public final class GuangzhouGlassWaistRenderer {
 				&& top.getBlock() instanceof GuangzhouPsdTopBlock && top.getValue(BlockPSDTop.FACING) == facing ? state : null;
 	}
 
-	private static Cached run(Level level, BlockPos lower, Direction facing, BlockState state) {
-		if (cachedWorld.get() != level) { RUNS.clear(); cachedWorld = new WeakReference<>(level); }
-		long now = level.getGameTime();
-		Cached cached = RUNS.get(lower);
-		if (cached != null && cached.state() == state && now >= cached.checkedAt() && now - cached.checkedAt() < 10) return cached;
-		Direction positive = facing.getCounterClockWise();
-		Block block = state.getBlock();
-		GlassWaistRun run = GlassWaistRun.scan(offset -> {
-			BlockState candidate = panel(level, lower.relative(positive, offset), facing, block);
-			return candidate == null ? null : candidate.getValue(IBlock.SIDE_EXTENDED);
-		});
-		if (RUNS.size() + run.panels() >= 4096) RUNS.clear();
-		if (run.complete()) {
-			for (int offset = -run.negative(); offset <= run.positive(); offset++) {
-				BlockPos pos = lower.relative(positive, offset).immutable();
-				RUNS.put(pos, new Cached(level.getBlockState(pos), now, run.index() + offset, run.panels()));
-			}
-		} else {
-			// Do not briefly recenter the warning on only the loaded half of a long glass run.
-			for (int offset = -run.negative(); offset <= run.positive(); offset++) {
-				BlockPos pos = lower.relative(positive, offset).immutable();
-				RUNS.put(pos, new Cached(level.getBlockState(pos), now, 0, 0));
-			}
-		}
-		return RUNS.get(lower);
+	private static Column column(BlockState upper, BlockState lower, Direction facing) {
+		if (!lower.is(upper.getBlock()) || upper.getValue(BlockPSDAPGBase.HALF) != DoubleBlockHalf.UPPER
+				|| lower.getValue(BlockPSDAPGBase.HALF) != DoubleBlockHalf.LOWER
+				|| lower.getValue(BlockPSDAPGBase.FACING) != facing) return Column.GLASS;
+		return Column.glass(lower.getValue(IBlock.SIDE_EXTENDED));
 	}
 
+	private static Column neighbor(Level level, BlockPos top, Direction facing, Block block) {
+		if (!level.hasChunkAt(top)) return Column.UNLOADED;
+		BlockState cover = level.getBlockState(top);
+		if (!(cover.getBlock() instanceof GuangzhouPsdTopBlock) || cover.getValue(BlockPSDTop.FACING) != facing) return Column.GAP;
+		BlockState upper = level.getBlockState(top.below());
+		if (!upper.is(block) || upper.getValue(BlockPSDAPGBase.FACING) != facing) return Column.GAP;
+		return column(upper, level.getBlockState(top.below(2)), facing);
+	}
+
+	private static Panel run(Level level, BlockPos top, Direction facing, BlockState upper, BlockState lower) {
+		Block block = upper.getBlock();
+		if (!(block instanceof GuangzhouPsdGlassBlock) && !(block instanceof GuangzhouPsdGlassColorStripBlock)
+				|| upper.getValue(BlockPSDAPGBase.FACING) != facing) return null;
+		// Public and legacy IDs, and ordinary and strip-only panels, each have their own connections.
+		return RUNS.computeIfAbsent(block, ignored -> new PsdGlassRows()).get(top, facing, level.getGameTime(),
+				column(upper, lower, facing), cursor -> neighbor(level, cursor, facing, block));
+	}
+
+	// The in-world checks query the same geometry without submitting vertices.
 	private static DoorWaistGeometry geometry(Level level, BlockPos lower, Direction facing, BlockState state) {
+		return geometry(level, lower, facing, state, run(level, lower.above(2), facing, level.getBlockState(lower.above()), state));
+	}
+
+	private static DoorWaistGeometry geometry(Level level, BlockPos lower, Direction facing, BlockState state, Panel run) {
 		if (state.getBlock() instanceof GuangzhouPsdGlassEndBlock) {
 			if (panel(level, lower, facing, state.getBlock()) == null) return DoorWaistGeometry.EMPTY;
 			GlassWaistLayout layout = layout();
@@ -132,13 +137,10 @@ public final class GuangzhouGlassWaistRenderer {
 			return endGeometry(shape, layout);
 		}
 		// "Colour strip only" describes the cover, not the waist on the glass below it.
-		if (!(state.getBlock() instanceof GuangzhouPsdGlassBlock)
-				&& !(state.getBlock() instanceof GuangzhouPsdGlassColorStripBlock)) return DoorWaistGeometry.EMPTY;
-		Cached run = run(level, lower, facing, state);
-		if (run.panels() < 1) return DoorWaistGeometry.EMPTY;
+		if (run == null || run.waistCount() == 0) return DoorWaistGeometry.EMPTY;
 		GlassWaistLayout layout = layout();
 		if (layout == null) return DoorWaistGeometry.EMPTY;
-		return panelGeometry(run.panels(), run.index(), layout);
+		return panelGeometry(run.waistCount(), run.waistIndex(), layout);
 	}
 
 	private static DoorWaistGeometry endGeometry(GlassEndWaistShape shape, GlassWaistLayout layout) {
@@ -159,25 +161,45 @@ public final class GuangzhouGlassWaistRenderer {
 				key -> layout.panel(key.panels(), key.index()));
 	}
 
-	public static void render(GuangzhouPsdTopBlockEntity entity, PoseStack poses, MultiBufferSource buffers, int overlay) {
-		Level level = entity.getLevel();
-		if (level == null) return;
-		BlockPos lower = entity.getBlockPos().below(2);
+	static Panel render(Level level, BlockPos top, Direction facing, BlockState upper, PoseStack poses,
+			MultiBufferSource buffers, int overlay, boolean drawWaist) {
+		BlockPos lower = top.below(2);
 		BlockState state = level.getBlockState(lower);
-		Direction facing = entity.getBlockState().getValue(BlockPSDTop.FACING);
-		DoorWaistGeometry geometry = geometry(level, lower, facing, state);
-		if (geometry.quads().isEmpty()) return;
-		int northLight = LevelRenderer.getLightColor(level, lower.relative(facing.getOpposite()));
-		int southLight = LevelRenderer.getLightColor(level, lower.relative(facing));
-		boolean end = state.getBlock() instanceof GuangzhouPsdGlassEndBlock;
-		int eastLight = end ? LevelRenderer.getLightColor(level, lower.relative(facing.getCounterClockWise())) : southLight;
-		int westLight = end ? LevelRenderer.getLightColor(level, lower.relative(facing.getClockWise())) : northLight;
+		Panel run = run(level, top, facing, upper, state);
+		if (!drawWaist) return run;
+		DoorWaistGeometry geometry = geometry(level, lower, facing, state, run);
+		if (geometry.quads().isEmpty()) return run;
 		poses.pushPose();
 		poses.translate(0.5, -2, 0.5);
 		UtilitiesClient.rotateYDegrees(poses, -facing.toYRot());
 		poses.translate(-0.5, 0, -0.5);
+		draw(geometry, lower, facing, level, poses, buffers, overlay, state.getBlock() instanceof GuangzhouPsdGlassEndBlock);
+		poses.popPose();
+		return run;
+	}
+
+	/** Uses the already rotated leaf pose. The wide middle column owns neither half. */
+	static void emergency(EmergencyDoorPart part, BlockPos lower, Direction facing, Level level, PoseStack poses,
+			MultiBufferSource buffers, int overlay) {
+		GlassWaistLayout current = layout();
+		if (current == null) return;
+		var geometry = LEAVES.computeIfAbsent(part, key -> current.emergencyLeaf(key.width, key.right()));
+		// Emergency frames are inset by 1/16 model unit. Keep the decal just outside the
+		// frame and inside the hinge envelope even at 90 degrees.
+		poses.pushPose();
+		poses.translate(0, 0, 1 / 256F);
+		draw(geometry, lower, facing, level, poses, buffers, overlay, false);
+		poses.popPose();
+	}
+
+	private static void draw(DoorWaistGeometry geometry, BlockPos lower, Direction facing, Level level, PoseStack poses,
+			MultiBufferSource buffers, int overlay, boolean end) {
+		int northLight = LevelRenderer.getLightColor(level, lower.relative(facing.getOpposite()));
+		int southLight = LevelRenderer.getLightColor(level, lower.relative(facing));
+		int eastLight = end ? LevelRenderer.getLightColor(level, lower.relative(facing.getCounterClockWise())) : southLight;
+		int westLight = end ? LevelRenderer.getLightColor(level, lower.relative(facing.getClockWise())) : northLight;
 		var pose = poses.last();
-		var vertices = buffers.getBuffer(RenderType.entityCutout(texture));
+		var vertices = PsdRenderBatch.buffer(buffers, RenderType.entityCutout(texture));
 		for (var quad : geometry.quads()) {
 			int light = switch (Direction.getNearest(quad.normalX(), quad.normalY(), quad.normalZ())) {
 				case NORTH -> northLight;
@@ -193,6 +215,5 @@ public final class GuangzhouGlassWaistRenderer {
 						.normal(pose.normal(), quad.normalX(), quad.normalY(), quad.normalZ()).endVertex();
 			}
 		}
-		poses.popPose();
 	}
 }

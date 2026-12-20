@@ -3,6 +3,7 @@ package dev.hibari.door;
 import dev.hibari.HibariRailworksMod;
 
 import dev.hibari.door.number.DoorNumberToolItem;
+import dev.hibari.item.UtilityKeyItem;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,7 +22,6 @@ public final class HibariRailworksFacilities {
 	private static final Map<Block, Block> PRIMARY_BLOCKS = new IdentityHashMap<>();
 	private static final Map<BlockEntityType<?>, BlockEntityType<?>> OLD_TYPES = new IdentityHashMap<>();
 	private static final Map<Item, Item> OLD_ITEMS = new IdentityHashMap<>();
-	public static final DoorNumberToolItem DOOR_NUMBER_TOOL = new DoorNumberToolItem();
 	public static final PsdDoorBlock PSD_DOOR_BLOCK = new PsdDoorBlock();
 	public static final PsdGlassBlock PSD_GLASS_BLOCK = new PsdGlassBlock();
 	public static final PsdGlassEndBlock PSD_GLASS_END_BLOCK = new PsdGlassEndBlock();
@@ -38,6 +38,24 @@ public final class HibariRailworksFacilities {
 	public static final BlockEntityType<PsdGlassColorStripTopBlockEntity> MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE =
 			BlockEntityType.Builder.of(PsdGlassColorStripTopBlockEntity::new, PSD_GLASS_COLOR_STRIP_TOP_BLOCK).build(null);
 	public static final PsdItem MAIN_PSD_GLASS_COLOR_STRIP = new PsdItem(PSD_GLASS_COLOR_STRIP_BLOCK, false, true, PSD_GLASS_COLOR_STRIP_TOP_BLOCK);
+	public static final HoshinoApgDoorBlock HOSHINO_APG_DOOR_BLOCK = new HoshinoApgDoorBlock();
+	public static final HoshinoApgGlassBlock HOSHINO_APG_GLASS_BLOCK = new HoshinoApgGlassBlock();
+	public static final BlockEntityType<HoshinoPsdDoorBlockEntity> HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE =
+			BlockEntityType.Builder.of(HoshinoPsdDoorBlockEntity::new, HOSHINO_APG_DOOR_BLOCK).build(null);
+	public static final PsdItem HOSHINO_APG_DOOR = PsdItem.halfHeight(HOSHINO_APG_DOOR_BLOCK);
+	public static final PsdItem HOSHINO_APG_GLASS = PsdItem.halfHeight(HOSHINO_APG_GLASS_BLOCK);
+
+	public static final HoshinoPsdDoorBlock HOSHINO_PSD_DOOR_BLOCK = new HoshinoPsdDoorBlock();
+	public static final HoshinoPsdGlassBlock HOSHINO_PSD_GLASS_BLOCK = new HoshinoPsdGlassBlock();
+	public static final HoshinoPsdGlassEndBlock HOSHINO_PSD_GLASS_END_BLOCK = new HoshinoPsdGlassEndBlock();
+	public static final HoshinoPsdTopBlock HOSHINO_PSD_TOP_BLOCK = new HoshinoPsdTopBlock();
+	public static final BlockEntityType<HoshinoPsdDoorBlockEntity> HOSHINO_PSD_DOOR_BLOCK_ENTITY_TYPE =
+			BlockEntityType.Builder.of(HoshinoPsdDoorBlockEntity::new, HOSHINO_PSD_DOOR_BLOCK).build(null);
+	public static final BlockEntityType<HoshinoPsdTopBlockEntity> HOSHINO_PSD_TOP_BLOCK_ENTITY_TYPE =
+			BlockEntityType.Builder.of(HoshinoPsdTopBlockEntity::new, HOSHINO_PSD_TOP_BLOCK).build(null);
+	public static final PsdItem HOSHINO_PSD_DOOR = new PsdItem(HOSHINO_PSD_DOOR_BLOCK, true, true, HOSHINO_PSD_TOP_BLOCK);
+	public static final PsdItem HOSHINO_PSD_GLASS = new PsdItem(HOSHINO_PSD_GLASS_BLOCK, false, true, HOSHINO_PSD_TOP_BLOCK);
+	public static final PsdItem HOSHINO_PSD_GLASS_END = new PsdItem(HOSHINO_PSD_GLASS_END_BLOCK, false, true, HOSHINO_PSD_TOP_BLOCK);
 	public static final LanzhouPsdDoorBlock LANZHOU_PSD_DOOR_BLOCK = new LanzhouPsdDoorBlock();
 	public static final LanzhouPsdGlassBlock LANZHOU_PSD_GLASS_BLOCK = new LanzhouPsdGlassBlock();
 	public static final LanzhouPsdGlassEndBlock LANZHOU_PSD_GLASS_END_BLOCK = new LanzhouPsdGlassEndBlock();
@@ -90,6 +108,36 @@ public final class HibariRailworksFacilities {
 	public static final PsdItem MAIN_APG_DOOR = new PsdItem(APG_DOOR_BLOCK, true, false);
 	public static final PsdItem MAIN_APG_GLASS = new PsdItem(APG_GLASS_BLOCK, false, false);
 	public static final PsdItem MAIN_APG_GLASS_END = new PsdItem(APG_GLASS_END_BLOCK, false, false);
+	public static final DoorNumberToolItem DOOR_NUMBER_TOOL = new DoorNumberToolItem();
+	public static final UtilityKeyItem UTILITY_KEY = new UtilityKeyItem();
+	public static final SwingEmergencyDoorBlock HOSHINO_EMERGENCY_BLOCK = new EmergencyDoorSet(HOSHINO_PSD_TOP_BLOCK, EmergencyDoorShapes.INSET_4).body;
+	public static final SwingEmergencyDoorBlock HOSHINO_EMERGENCY_SWING_BLOCK = HOSHINO_EMERGENCY_BLOCK.doors.swing;
+	public static final SwingEmergencyDoorItem HOSHINO_EMERGENCY = HOSHINO_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.LEFT);
+	public static final SwingEmergencyDoorItem HOSHINO_EMERGENCY_WIDE = HOSHINO_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.WIDE_LEFT);
+	public static final SwingEmergencyDoorItem HOSHINO_EMERGENCY_END = HOSHINO_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.END_LEFT);
+	public static final SwingEmergencyDoorBlock TOKYU_EMERGENCY_BLOCK = new EmergencyDoorSet(TOKYU_PSD_TOP_BLOCK, EmergencyDoorShapes.INSET_4).body;
+	public static final SwingEmergencyDoorBlock TOKYU_EMERGENCY_SWING_BLOCK = TOKYU_EMERGENCY_BLOCK.doors.swing;
+	public static final SwingEmergencyDoorItem TOKYU_EMERGENCY = TOKYU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.LEFT);
+	public static final SwingEmergencyDoorItem TOKYU_EMERGENCY_WIDE = TOKYU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.WIDE_LEFT);
+	public static final SwingEmergencyDoorItem TOKYU_EMERGENCY_END = TOKYU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.END_LEFT);
+	public static final SwingEmergencyDoorBlock MAIN_APG_EMERGENCY_BLOCK = new EmergencyDoorSet(null, EmergencyDoorShapes.INSET_3).body;
+	public static final BlockEntityType<ApgEmergencyDoorBlock.Anchor> MAIN_APG_EMERGENCY_TYPE =
+			BlockEntityType.Builder.of(ApgEmergencyDoorBlock.Anchor::new, MAIN_APG_EMERGENCY_BLOCK).build(null);
+	public static final SwingEmergencyDoorItem MAIN_APG_EMERGENCY = MAIN_APG_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.LEFT);
+	public static final SwingEmergencyDoorItem MAIN_APG_EMERGENCY_WIDE = MAIN_APG_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.WIDE_LEFT);
+	public static final SwingEmergencyDoorItem MAIN_APG_EMERGENCY_END = MAIN_APG_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.END_LEFT);
+	public static final SwingEmergencyDoorBlock GUANGZHOU_EMERGENCY_BLOCK = new EmergencyDoorSet(GUANGZHOU_PSD_TOP_BLOCK, EmergencyDoorShapes.INSET_4).body;
+	public static final SwingEmergencyDoorItem GUANGZHOU_EMERGENCY = GUANGZHOU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.LEFT);
+	public static final SwingEmergencyDoorItem GUANGZHOU_EMERGENCY_WIDE = GUANGZHOU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.WIDE_LEFT);
+	public static final SwingEmergencyDoorItem GUANGZHOU_EMERGENCY_END = GUANGZHOU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.END_LEFT);
+	public static final SwingEmergencyDoorBlock LANZHOU_EMERGENCY_BLOCK = new EmergencyDoorSet(LANZHOU_PSD_TOP_BLOCK, EmergencyDoorShapes.INSET_3).body;
+	public static final SwingEmergencyDoorItem LANZHOU_EMERGENCY = LANZHOU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.LEFT);
+	public static final SwingEmergencyDoorItem LANZHOU_EMERGENCY_WIDE = LANZHOU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.WIDE_LEFT);
+	public static final SwingEmergencyDoorItem LANZHOU_EMERGENCY_END = LANZHOU_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.END_LEFT);
+	public static final SwingEmergencyDoorBlock MAIN_PSD_EMERGENCY_BLOCK = new EmergencyDoorSet(PSD_GLASS_COLOR_STRIP_TOP_BLOCK, EmergencyDoorShapes.INSET_3).body;
+	public static final SwingEmergencyDoorItem MAIN_PSD_EMERGENCY = MAIN_PSD_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.LEFT);
+	public static final SwingEmergencyDoorItem MAIN_PSD_EMERGENCY_WIDE = MAIN_PSD_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.WIDE_LEFT);
+	public static final SwingEmergencyDoorItem MAIN_PSD_EMERGENCY_END = MAIN_PSD_EMERGENCY_BLOCK.doors.item(EmergencyDoorPart.END_LEFT);
 
 	private HibariRailworksFacilities() {
 	}
@@ -214,24 +262,91 @@ public final class HibariRailworksFacilities {
 		registerRenamed(BuiltInRegistries.ITEM, "mtr_apg_door", MAIN_APG_DOOR);
 		registerRenamed(BuiltInRegistries.ITEM, "mtr_apg_glass", MAIN_APG_GLASS);
 		registerRenamed(BuiltInRegistries.ITEM, "mtr_apg_glass_end", MAIN_APG_GLASS_END);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_full"), MAIN_PSD_EMERGENCY_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_full_swing"), MAIN_PSD_EMERGENCY_BLOCK.doors.swing);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_full"), MAIN_PSD_EMERGENCY);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_full_wide"), MAIN_PSD_EMERGENCY_WIDE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_full_end"), MAIN_PSD_EMERGENCY_END);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_door"), HOSHINO_PSD_DOOR_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_glass"), HOSHINO_PSD_GLASS_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_glass_end"), HOSHINO_PSD_GLASS_END_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_top"), HOSHINO_PSD_TOP_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_emergency"), HOSHINO_EMERGENCY_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_emergency_swing"), HOSHINO_EMERGENCY_SWING_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_door"), HOSHINO_PSD_DOOR_BLOCK_ENTITY_TYPE);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_top"), HOSHINO_PSD_TOP_BLOCK_ENTITY_TYPE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_door"), HOSHINO_PSD_DOOR);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_glass"), HOSHINO_PSD_GLASS);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_psd_glass_end"), HOSHINO_PSD_GLASS_END);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_emergency"), HOSHINO_EMERGENCY);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_emergency_wide"), HOSHINO_EMERGENCY_WIDE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_emergency_end"), HOSHINO_EMERGENCY_END);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "lanzhou_emergency"), LANZHOU_EMERGENCY_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "lanzhou_emergency_swing"), LANZHOU_EMERGENCY_BLOCK.doors.swing);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "lanzhou_emergency"), LANZHOU_EMERGENCY);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "lanzhou_emergency_wide"), LANZHOU_EMERGENCY_WIDE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "lanzhou_emergency_end"), LANZHOU_EMERGENCY_END);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "tokyu_emergency"), TOKYU_EMERGENCY_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "tokyu_emergency_swing"), TOKYU_EMERGENCY_SWING_BLOCK);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "tokyu_emergency"), TOKYU_EMERGENCY);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "tokyu_emergency_wide"), TOKYU_EMERGENCY_WIDE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "tokyu_emergency_end"), TOKYU_EMERGENCY_END);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "guangzhou_emergency_2017"), GUANGZHOU_EMERGENCY_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "guangzhou_emergency_swing_2017"), GUANGZHOU_EMERGENCY_BLOCK.doors.swing);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "guangzhou_emergency_2017"), GUANGZHOU_EMERGENCY);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "guangzhou_emergency_wide_2017"), GUANGZHOU_EMERGENCY_WIDE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "guangzhou_emergency_end_2017"), GUANGZHOU_EMERGENCY_END);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_half"), MAIN_APG_EMERGENCY_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_half_swing"), MAIN_APG_EMERGENCY_BLOCK.doors.swing);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_half"), MAIN_APG_EMERGENCY_TYPE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_half"), MAIN_APG_EMERGENCY);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_half_wide"), MAIN_APG_EMERGENCY_WIDE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_half_end"), MAIN_APG_EMERGENCY_END);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_door"), HOSHINO_APG_DOOR_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_glass"), HOSHINO_APG_GLASS_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_door"), HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_door"), HOSHINO_APG_DOOR);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_glass"), HOSHINO_APG_GLASS);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "utility_key"), UTILITY_KEY);
 	}
 
 	public static void appendItems(net.minecraft.world.item.CreativeModeTab.Output output) {
 		output.accept(DOOR_NUMBER_TOOL);
+		output.accept(UTILITY_KEY);
 		output.accept(MAIN_PSD_DOOR);
 		output.accept(MAIN_PSD_GLASS);
 		output.accept(MAIN_PSD_GLASS_END);
 		output.accept(MAIN_PSD_GLASS_COLOR_STRIP);
+		output.accept(MAIN_PSD_EMERGENCY);
+		output.accept(MAIN_PSD_EMERGENCY_WIDE);
+		output.accept(MAIN_PSD_EMERGENCY_END);
+		output.accept(HOSHINO_PSD_DOOR);
+		output.accept(HOSHINO_PSD_GLASS);
+		output.accept(HOSHINO_PSD_GLASS_END);
+		output.accept(HOSHINO_EMERGENCY);
+		output.accept(HOSHINO_EMERGENCY_WIDE);
+		output.accept(HOSHINO_EMERGENCY_END);
 		output.accept(TOKYU_PSD_DOOR);
 		output.accept(TOKYU_PSD_GLASS);
 		output.accept(TOKYU_PSD_GLASS_END);
 		output.accept(TOKYU_PSD_GLASS_COLOR_STRIP);
+		output.accept(TOKYU_EMERGENCY);
+		output.accept(TOKYU_EMERGENCY_WIDE);
+		output.accept(TOKYU_EMERGENCY_END);
 		output.accept(GUANGZHOU_PSD_DOOR);
 		output.accept(GUANGZHOU_PSD_GLASS);
 		output.accept(GUANGZHOU_PSD_GLASS_END);
 		output.accept(GUANGZHOU_PSD_GLASS_COLOR_STRIP);
+		output.accept(GUANGZHOU_EMERGENCY);
+		output.accept(GUANGZHOU_EMERGENCY_WIDE);
+		output.accept(GUANGZHOU_EMERGENCY_END);
 		output.accept(MAIN_APG_DOOR);
 		output.accept(MAIN_APG_GLASS);
 		output.accept(MAIN_APG_GLASS_END);
+		output.accept(MAIN_APG_EMERGENCY);
+		output.accept(MAIN_APG_EMERGENCY_WIDE);
+		output.accept(MAIN_APG_EMERGENCY_END);
+		output.accept(HOSHINO_APG_DOOR);
+		output.accept(HOSHINO_APG_GLASS);
 	}
 }

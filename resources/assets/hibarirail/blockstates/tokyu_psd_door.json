@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_empty"
+      "model": "hibarirail:block/railway/common/mtr_empty"
     }
   }
 }

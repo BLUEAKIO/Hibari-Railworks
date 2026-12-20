@@ -16,6 +16,6 @@
     { "when": { "half": "lower", "side": "right", "facing": "north" }, "apply": { "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_right_full", "y": 180 } },
     { "when": { "half": "lower", "side": "right", "facing": "east" }, "apply": { "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_right_full", "y": 270 } },
     { "when": { "half": "lower", "side": "right", "facing": "south" }, "apply": { "model": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_right_full" } },
-    { "when": { "half": "upper" }, "apply": { "model": "hibarirail:block/railway/platform-door/kr_main_empty" } }
+    { "when": { "half": "upper" }, "apply": { "model": "hibarirail:block/railway/common/mtr_empty" } }
   ]
 }

@@ -146,6 +146,12 @@ def check(platform, mod_version):
         editor_mixins = {'EditNameColorScreenBaseAccessor', 'EditStationScreenMixin', 'EditRouteScreenMixin'}
         assert editor_mixins.issubset(config['client']), f'{platform}: missing YMTR editor hooks'
         package = config['package'].replace('.', '/')
+        # Tokyu uses baked leaves. No native renderer calls or texture redirects are needed.
+        assert 'RenderPSDAPGDoorMixin' not in config['client'], platform
+        renderer = 'dev/hibari/client/render/HoshinoPsdDoorRenderer'
+        initializer = 'YmtrClientInitializer' if platform == 'fabric' else 'ForgeDoorClient'
+        client = ClassInfo(jar.read(f'dev/hibari/client/render/{initializer}.class'))
+        assert (False, renderer, 'tokyu', f'()L{renderer};') in client.references, platform
         for mixin in editor_mixins:
             assert f'{package}/{mixin}.class' in jar.namelist(), f'{platform}: missing {mixin}'
         assert 'dev/hibari/client/screen/StationNumberScreen.class' in jar.namelist(), platform

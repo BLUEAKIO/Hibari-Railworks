@@ -8,7 +8,7 @@
 				"touching_right": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_air_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_air_1"
 			}
 		},
 		{
@@ -19,7 +19,7 @@
 				"touching_right": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_air_1",
 				"y": 90
 			}
 		},
@@ -31,7 +31,7 @@
 				"touching_right": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_air_1",
 				"y": 180
 			}
 		},
@@ -43,7 +43,7 @@
 				"touching_right": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_air_1",
 				"y": 270
 			}
 		},
@@ -55,7 +55,7 @@
 				"touching_right": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_air_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_air_1"
 			}
 		},
 		{
@@ -66,7 +66,7 @@
 				"touching_right": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_air_1",
 				"y": 90
 			}
 		},
@@ -78,7 +78,7 @@
 				"touching_right": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_air_1",
 				"y": 180
 			}
 		},
@@ -90,7 +90,7 @@
 				"touching_right": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_air_1",
 				"y": 270
 			}
 		},
@@ -102,7 +102,7 @@
 				"touching_left": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_air_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_air_1"
 			}
 		},
 		{
@@ -113,7 +113,7 @@
 				"touching_left": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_air_1",
 				"y": 90
 			}
 		},
@@ -125,7 +125,7 @@
 				"touching_left": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_air_1",
 				"y": 180
 			}
 		},
@@ -137,7 +137,7 @@
 				"touching_left": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_air_1",
 				"y": 270
 			}
 		},
@@ -149,7 +149,7 @@
 				"touching_left": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_air_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_air_1"
 			}
 		},
 		{
@@ -160,7 +160,7 @@
 				"touching_left": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_air_1",
 				"y": 90
 			}
 		},
@@ -172,7 +172,7 @@
 				"touching_left": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_air_1",
 				"y": 180
 			}
 		},
@@ -184,7 +184,7 @@
 				"touching_left": "air"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_air_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_air_1",
 				"y": 270
 			}
 		},
@@ -196,7 +196,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_door_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_door_1"
 			}
 		},
 		{
@@ -207,7 +207,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_door_1",
 				"y": 90
 			}
 		},
@@ -219,7 +219,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_door_1",
 				"y": 180
 			}
 		},
@@ -231,7 +231,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_door_1",
 				"y": 270
 			}
 		},
@@ -243,7 +243,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_door_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_door_1"
 			}
 		},
 		{
@@ -254,7 +254,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_door_1",
 				"y": 90
 			}
 		},
@@ -266,7 +266,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_door_1",
 				"y": 180
 			}
 		},
@@ -278,7 +278,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_door_1",
 				"y": 270
 			}
 		},
@@ -290,7 +290,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_door_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_door_1"
 			}
 		},
 		{
@@ -301,7 +301,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_door_1",
 				"y": 90
 			}
 		},
@@ -313,7 +313,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_door_1",
 				"y": 180
 			}
 		},
@@ -325,7 +325,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_door_1",
 				"y": 270
 			}
 		},
@@ -337,7 +337,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_door_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_door_1"
 			}
 		},
 		{
@@ -348,7 +348,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_door_1",
 				"y": 90
 			}
 		},
@@ -360,7 +360,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_door_1",
 				"y": 180
 			}
 		},
@@ -372,7 +372,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_door_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_door_1",
 				"y": 270
 			}
 		},
@@ -385,7 +385,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_1"
 			}
 		},
 		{
@@ -397,7 +397,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_1",
 				"y": 90
 			}
 		},
@@ -410,7 +410,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_1",
 				"y": 180
 			}
 		},
@@ -423,7 +423,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_1",
 				"y": 270
 			}
 		},
@@ -436,7 +436,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_1"
 			}
 		},
 		{
@@ -448,7 +448,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_1",
 				"y": 90
 			}
 		},
@@ -461,7 +461,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_1",
 				"y": 180
 			}
 		},
@@ -474,7 +474,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_1",
 				"y": 270
 			}
 		},
@@ -487,7 +487,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_middle_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_middle_1"
 			}
 		},
 		{
@@ -499,7 +499,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_middle_1",
 				"y": 90
 			}
 		},
@@ -512,7 +512,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_middle_1",
 				"y": 180
 			}
 		},
@@ -525,7 +525,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_left_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_left_middle_1",
 				"y": 270
 			}
 		},
@@ -538,7 +538,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_middle_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_middle_1"
 			}
 		},
 		{
@@ -550,7 +550,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_middle_1",
 				"y": 90
 			}
 		},
@@ -563,7 +563,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_middle_1",
 				"y": 180
 			}
 		},
@@ -576,7 +576,7 @@
 				"touching_right": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_left_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_left_middle_1",
 				"y": 270
 			}
 		},
@@ -589,7 +589,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_1"
 			}
 		},
 		{
@@ -601,7 +601,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_1",
 				"y": 90
 			}
 		},
@@ -614,7 +614,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_1",
 				"y": 180
 			}
 		},
@@ -627,7 +627,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_1",
 				"y": 270
 			}
 		},
@@ -640,7 +640,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_1"
 			}
 		},
 		{
@@ -652,7 +652,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_1",
 				"y": 90
 			}
 		},
@@ -665,7 +665,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_1",
 				"y": 180
 			}
 		},
@@ -678,7 +678,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_1",
 				"y": 270
 			}
 		},
@@ -691,7 +691,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_middle_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_middle_1"
 			}
 		},
 		{
@@ -703,7 +703,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_middle_1",
 				"y": 90
 			}
 		},
@@ -716,7 +716,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_middle_1",
 				"y": 180
 			}
 		},
@@ -729,7 +729,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_bottom_right_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_bottom_right_middle_1",
 				"y": 270
 			}
 		},
@@ -742,7 +742,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_middle_1"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_middle_1"
 			}
 		},
 		{
@@ -754,7 +754,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_middle_1",
 				"y": 90
 			}
 		},
@@ -767,7 +767,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_middle_1",
 				"y": 180
 			}
 		},
@@ -780,7 +780,7 @@
 				"touching_left": "door|none"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_top_right_middle_1",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_top_right_middle_1",
 				"y": 270
 			}
 		},
@@ -792,7 +792,7 @@
 				"facing": "west"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_lower_mirrored",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_lower_mirrored",
 				"y": 270
 			}
 		},
@@ -804,7 +804,7 @@
 				"facing": "north"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_lower_mirrored"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_lower_mirrored"
 			}
 		},
 		{
@@ -815,7 +815,7 @@
 				"facing": "east"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_lower_mirrored",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_lower_mirrored",
 				"y": 90
 			}
 		},
@@ -827,7 +827,7 @@
 				"facing": "south"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_lower_mirrored",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_lower_mirrored",
 				"y": 180
 			}
 		},
@@ -839,7 +839,7 @@
 				"facing": "west"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_middle_mirrored",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_middle_mirrored",
 				"y": 270
 			}
 		},
@@ -851,7 +851,7 @@
 				"facing": "north"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_middle_mirrored"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_middle_mirrored"
 			}
 		},
 		{
@@ -862,7 +862,7 @@
 				"facing": "east"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_middle_mirrored",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_middle_mirrored",
 				"y": 90
 			}
 		},
@@ -874,7 +874,7 @@
 				"facing": "south"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_middle_mirrored",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_middle_mirrored",
 				"y": 180
 			}
 		},
@@ -886,7 +886,7 @@
 				"facing": "west"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_lower",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_lower",
 				"y": 270
 			}
 		},
@@ -898,7 +898,7 @@
 				"facing": "north"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_lower"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_lower"
 			}
 		},
 		{
@@ -909,7 +909,7 @@
 				"facing": "east"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_lower",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_lower",
 				"y": 90
 			}
 		},
@@ -921,7 +921,7 @@
 				"facing": "south"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_lower",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_lower",
 				"y": 180
 			}
 		},
@@ -933,7 +933,7 @@
 				"facing": "west"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_middle",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_middle",
 				"y": 270
 			}
 		},
@@ -945,7 +945,7 @@
 				"facing": "north"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_middle"
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_middle"
 			}
 		},
 		{
@@ -956,7 +956,7 @@
 				"facing": "east"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_middle",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_middle",
 				"y": 90
 			}
 		},
@@ -968,7 +968,7 @@
 				"facing": "south"
 			},
 			"apply": {
-				"model": "hibarirail:block/railway/platform-door/kr_main_psd_glass_end_middle",
+				"model": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_glass_end_middle",
 				"y": 180
 			}
 		}

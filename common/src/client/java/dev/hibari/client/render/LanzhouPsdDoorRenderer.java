@@ -43,6 +43,12 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 		final boolean upper = state.getValue(BlockPSDAPGDoorBase.HALF) == DoubleBlockHalf.UPPER;
 		final Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING);
 		final EnumSide side = state.getValue(BlockPSDAPGDoorBase.SIDE);
+		final float open = Math.min(entity.getOpen(MTRClient.getLastFrameDuration()), 1);
+		if (!PsdRenderBatch.visible(buffers, PsdRenderBounds.leaf(entity.getBlockPos(), facing, side == EnumSide.LEFT, 1))) {
+			GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
+			return;
+		}
+
 		final ResourceLocation id = side == EnumSide.LEFT ? upper ? LEFT_UPPER : LEFT_LOWER
 				: upper ? RIGHT_UPPER : RIGHT_LOWER;
 		final Minecraft minecraft = Minecraft.getInstance();
@@ -56,7 +62,6 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 			partsById.put(id, parts);
 		}
 
-		final float open = Math.min(entity.getOpen(MTRClient.getLastFrameDuration()), 1);
 		final float slide = open * (side == EnumSide.RIGHT ? -1 : 1);
 		poseStack.pushPose();
 		poseStack.translate(0.5, 0, 0.5);

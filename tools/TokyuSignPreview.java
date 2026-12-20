@@ -82,7 +82,7 @@ public final class TokyuSignPreview {
 							BufferedImage.TYPE_INT_ARGB);
 					final Graphics2D graphics = lit.createGraphics();
 					graphics.drawImage(image, 0, 0, null);
-					graphics.setColor(new Color(PsdLampTexture.LIT_RGB));
+					graphics.setColor(new Color(PsdLampRenderer.TOKYU.litRgb));
 					graphics.fillRect(image.getWidth() / 2 - 25, 371, 50, 13);
 					graphics.dispose();
 					ImageIO.write(lit, "png", new File(args[0], "door-lit"

@@ -3,6 +3,14 @@ package dev.hibari.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import mtr.MTRClient;
+import dev.hibari.door.HoshinoApgDoorBlock;
+import dev.hibari.door.HoshinoApgTracks;
+import dev.hibari.door.HoshinoApgGlassBlock;
+import mtr.data.IGui;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.inventory.InventoryMenu;
+import java.util.function.Consumer;
+import dev.hibari.door.HoshinoPsdDoorBlockEntity;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock.EnumSide;
 import net.minecraft.client.Minecraft;
@@ -15,15 +23,23 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** Animates a two-block-high Hoshino leaf for Hoshino and Guangzhou doors. */
+/** Shared sliding animation for independently baked Hoshino, Tokyu and Guangzhou leaves. */
 public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase>
 		implements BlockEntityRenderer<T> {
-	public static final ResourceLocation LEFT_MODEL = model("hoshino_psd_door_leaf_left_full");
-	public static final ResourceLocation RIGHT_MODEL = model("hoshino_psd_door_leaf_right_full");
-	public static final ResourceLocation GUANGZHOU_LEFT_MODEL = new ResourceLocation("hibarirail",
+	private static final ResourceLocation LEFT_MODEL = model("hoshino_psd_door_leaf_left_full");
+	private static final ResourceLocation RIGHT_MODEL = model("hoshino_psd_door_leaf_right_full");
+	private static final ResourceLocation TOKYU_LEFT_MODEL = new ResourceLocation("hibarirail",
+			"block/railway/tokyu-railway-platform-door/tokyu_psd_door_leaf_left_full");
+	private static final ResourceLocation TOKYU_RIGHT_MODEL = new ResourceLocation("hibarirail",
+			"block/railway/tokyu-railway-platform-door/tokyu_psd_door_leaf_right_full");
+	private static final ResourceLocation APG_LEFT_MODEL = model("hoshino_apg_door_leaf_left_full");
+	private static final ResourceLocation APG_RIGHT_MODEL = model("hoshino_apg_door_leaf_right_full");
+	private static final ResourceLocation GUANGZHOU_LEFT_MODEL = new ResourceLocation("hibarirail",
 			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_left_full");
-	public static final ResourceLocation GUANGZHOU_RIGHT_MODEL = new ResourceLocation("hibarirail",
+	private static final ResourceLocation GUANGZHOU_RIGHT_MODEL = new ResourceLocation("hibarirail",
 			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_right_full");
+	private static final ResourceLocation APG_LIT_LEFT = model("hoshino_apg_lamp_lit_left");
+	private static final ResourceLocation APG_LIT_RIGHT = model("hoshino_apg_lamp_lit_right");
 	private final boolean guangzhou;
 	private final ResourceLocation leftModel;
 	private final ResourceLocation rightModel;
@@ -31,13 +47,38 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 	private DoorLeafMesh rightParts;
 
 	public HoshinoPsdDoorRenderer() {
-		this(false);
+		this(LEFT_MODEL, RIGHT_MODEL, false);
 	}
 
-	public HoshinoPsdDoorRenderer(boolean guangzhou) {
+	private HoshinoPsdDoorRenderer(ResourceLocation left, ResourceLocation right, boolean guangzhou) {
 		this.guangzhou = guangzhou;
-		leftModel = guangzhou ? GUANGZHOU_LEFT_MODEL : LEFT_MODEL;
-		rightModel = guangzhou ? GUANGZHOU_RIGHT_MODEL : RIGHT_MODEL;
+		leftModel = left;
+		rightModel = right;
+	}
+
+	public static HoshinoPsdDoorRenderer<HoshinoPsdDoorBlockEntity> halfHeight() {
+		return new HoshinoPsdDoorRenderer<>(APG_LEFT_MODEL, APG_RIGHT_MODEL, false);
+	}
+
+	public static <E extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase> HoshinoPsdDoorRenderer<E> guangzhou() {
+		return new HoshinoPsdDoorRenderer<>(GUANGZHOU_LEFT_MODEL, GUANGZHOU_RIGHT_MODEL, true);
+	}
+
+	public static <E extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase> HoshinoPsdDoorRenderer<E> tokyu() {
+		return new HoshinoPsdDoorRenderer<>(TOKYU_LEFT_MODEL, TOKYU_RIGHT_MODEL, false);
+	}
+
+	public static void registerModels(Consumer<ResourceLocation> register) {
+		register.accept(LEFT_MODEL);
+		register.accept(RIGHT_MODEL);
+		register.accept(TOKYU_LEFT_MODEL);
+		register.accept(TOKYU_RIGHT_MODEL);
+		register.accept(GUANGZHOU_LEFT_MODEL);
+		register.accept(GUANGZHOU_RIGHT_MODEL);
+		register.accept(APG_LEFT_MODEL);
+		register.accept(APG_RIGHT_MODEL);
+		register.accept(APG_LIT_LEFT);
+		register.accept(APG_LIT_RIGHT);
 	}
 
 	private static ResourceLocation model(String name) {
@@ -59,6 +100,14 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 
 		final Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING);
 		final EnumSide side = state.getValue(BlockPSDAPGDoorBase.SIDE);
+		final float open = entity instanceof HoshinoPsdDoorBlockEntity hoshino
+				? hoshino.getOpenForRender(PsdClientResources.frame(), MTRClient.getLastFrameDuration())
+				: Math.min(entity.getOpen(MTRClient.getLastFrameDuration()), 1);
+		if (!PsdRenderBatch.visible(buffers, PsdRenderBounds.leaf(entity.getBlockPos(), facing, side == EnumSide.LEFT, 2))) {
+			GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
+			return;
+		}
+
 		final Minecraft minecraft = Minecraft.getInstance();
 		final BakedModel model = minecraft.getModelManager()
 				.getModel(side == EnumSide.LEFT ? leftModel : rightModel);
@@ -71,21 +120,47 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 			if (side == EnumSide.LEFT) leftParts = parts;
 			else rightParts = parts;
 		}
-		final float open = Math.min(entity.getOpen(MTRClient.getLastFrameDuration()), 1);
 		final float yaw = -facing.toYRot();
-		final float slide = open * (side == EnumSide.RIGHT ? -1 : 1);
+		final boolean apg = state.getBlock() instanceof HoshinoApgDoorBlock;
+		final float slide = apg ? HoshinoApgTracks.slide(side == EnumSide.LEFT, open)
+				: open * (side == EnumSide.RIGHT ? -1 : 1);
+		final double track = apg ? HoshinoApgTracks.offset(state.getValue(HoshinoApgDoorBlock.REAR_TRACK)) / 16 : 0;
 
 		poseStack.pushPose();
 		poseStack.translate(0.5, 0, 0.5);
 		// JSON blockstate Y rotations use the opposite sign of PoseStack rotations.
 		poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
 		poseStack.translate(-0.5, 0, -0.5);
-		poseStack.translate(slide, 0, 0);
+		if (apg && open > 0) renderCabinetLight(entity, facing, side, open, poseStack, buffers, overlay);
+		poseStack.translate(slide, 0, track);
 
 		parts.render(entity, level, poseStack, buffers, light, overlay, guangzhou, facing);
 		poseStack.popPose();
 		OutsideDoorNumberRenderer.render(entity, poseStack, buffers, light);
 		GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
+	}
+
+	// The lamp stays on the cabinet, before the moving leaf's X and Z translations.
+	private static void renderCabinetLight(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity, Direction facing,
+			EnumSide side, float open, PoseStack poses, MultiBufferSource buffers, int overlay) {
+		Level level = entity.getLevel();
+		if (level == null) return;
+		if (!PsdLampRenderer.hoshinoLit(open, open, level.getGameTime())) return;
+		boolean left = side == EnumSide.LEFT;
+		var pos = entity.getBlockPos().relative(left ? facing.getCounterClockWise() : facing.getClockWise());
+		if (!level.hasChunkAt(pos)) return;
+		BlockState cabinet = level.getBlockState(pos);
+		if (!(cabinet.getBlock() instanceof HoshinoApgGlassBlock) || cabinet.getValue(HoshinoApgGlassBlock.FACING) != facing
+				|| cabinet.getValue(HoshinoApgGlassBlock.HALF) != DoubleBlockHalf.LOWER) return;
+		EnumSide connection = cabinet.getValue(HoshinoApgGlassBlock.SIDE_EXTENDED);
+		if (connection != side && connection != EnumSide.MIDDLE) return;
+		Minecraft mc = Minecraft.getInstance();
+		poses.pushPose();
+		poses.translate(left ? 1 : -1, 0, 0);
+		mc.getBlockRenderer().getModelRenderer().renderModel(poses.last(),
+				PsdRenderBatch.buffer(buffers, RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS)), null,
+				mc.getModelManager().getModel(left ? APG_LIT_LEFT : APG_LIT_RIGHT), 1, 1, 1, IGui.MAX_LIGHT_GLOWING, overlay);
+		poses.popPose();
 	}
 
 	@Override

@@ -1,6 +1,5 @@
 package dev.hibari.door;
 
-import mtr.block.BlockPSDTop;
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -12,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Internal top block for the full-height color-strip-only glass. */
-public final class PsdGlassColorStripTopBlock extends BlockPSDTop {
+public final class PsdGlassColorStripTopBlock extends EmergencyCompatibleTopBlock {
 
 	@Override
 	public Item asItem() {

@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.renderer.RenderType;
@@ -19,8 +20,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import mtr.render.RenderPSDAPGDoor;
 import mtr.render.RenderPSDTop;
+
 
 /** Enables the alpha-tested glass and frame textures used by platform doors. */
 public final class YmtrClientInitializer implements ClientModInitializer {
@@ -40,6 +41,8 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		StationCodeClient.register();
+		WorldRenderEvents.AFTER_ENTITIES.register(context -> PsdRenderBatch.begin(context.frustum()));
+		WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> PsdRenderBatch.finish());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> PsdClientResources.tick());
 		ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
 			@Override
@@ -49,12 +52,14 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 
 			@Override
 			public void onResourceManagerReload(ResourceManager manager) {
-				PsdClientResources.reload(manager);
+				PsdClientResources.reload();
 			}
 		});
 		ModelLoadingPlugin.register(context -> {
-			context.addModels(HoshinoPsdDoorRenderer.GUANGZHOU_LEFT_MODEL,
-					HoshinoPsdDoorRenderer.GUANGZHOU_RIGHT_MODEL);
+			MtrDoorRenderer.registerModels(context::addModels);
+			HoshinoPsdDoorRenderer.registerModels(context::addModels);
+			PsdLampRenderer.registerModels(context::addModels);
+			SwingEmergencyRenderer.registerModels(context::addModels);
 			context.addModels(LanzhouPsdDoorRenderer.LEFT_LOWER, LanzhouPsdDoorRenderer.LEFT_UPPER,
 					LanzhouPsdDoorRenderer.RIGHT_LOWER, LanzhouPsdDoorRenderer.RIGHT_UPPER);
 			context.modifyModelAfterBake().register((model, bakeContext) -> {
@@ -62,7 +67,9 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 				if (model == null || !id.getNamespace().equals(HibariRailworksMod.MOD_ID)) {
 					return model;
 				}
-				if (id.getPath().startsWith("block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_")
+				if ((id.getPath().startsWith("block/railway/hoshino-railway-platform-door/hoshino_psd_glass_")
+						|| id.getPath().startsWith("block/railway/tokyu-railway-platform-door/tokyu_psd_glass_")
+						|| id.getPath().startsWith("block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_"))
 						&& id.getPath().endsWith("_full")) {
 					return new HoshinoPsdLayeredModel(model);
 				}
@@ -80,29 +87,38 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 		putLayer(HibariRailworksFacilities.PSD_GLASS_END_TOP_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.PSD_GLASS_COLOR_STRIP_TOP_BLOCK, RenderType.cutout());
-		// Lanzhou glass retains partial alpha; its baked model separates opaque frames.
+		putLayer(HibariRailworksFacilities.HOSHINO_PSD_DOOR_BLOCK, RenderType.cutout());
+		// Glass panes retain partial alpha; their baked model sends opaque frames to cutout.
+		putLayer(HibariRailworksFacilities.HOSHINO_PSD_GLASS_BLOCK, RenderType.translucent());
+		putLayer(HibariRailworksFacilities.HOSHINO_PSD_GLASS_END_BLOCK, RenderType.translucent());
+		putLayer(HibariRailworksFacilities.HOSHINO_PSD_TOP_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.LANZHOU_PSD_GLASS_BLOCK, RenderType.translucent());
 		putLayer(HibariRailworksFacilities.LANZHOU_PSD_GLASS_END_BLOCK, RenderType.translucent());
 		putLayer(HibariRailworksFacilities.LANZHOU_PSD_TOP_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.LANZHOU_PSD_END_TOP_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK, RenderType.cutout());
-		putLayer(HibariRailworksFacilities.TOKYU_PSD_GLASS_BLOCK, RenderType.cutout());
-		putLayer(HibariRailworksFacilities.TOKYU_PSD_GLASS_END_BLOCK, RenderType.cutout());
-		putLayer(HibariRailworksFacilities.TOKYU_PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.cutout());
+		putLayer(HibariRailworksFacilities.TOKYU_PSD_GLASS_BLOCK, RenderType.translucent());
+		putLayer(HibariRailworksFacilities.TOKYU_PSD_GLASS_END_BLOCK, RenderType.translucent());
+		putLayer(HibariRailworksFacilities.TOKYU_PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.translucent());
 		putLayer(HibariRailworksFacilities.TOKYU_PSD_TOP_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_BLOCK, RenderType.translucent());
 		putLayer(HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_END_BLOCK, RenderType.translucent());
 		putLayer(HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK, RenderType.translucent());
 		putLayer(HibariRailworksFacilities.GUANGZHOU_PSD_TOP_BLOCK, RenderType.cutout());
+		putLayer(HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.APG_DOOR_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.APG_GLASS_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.APG_GLASS_END_BLOCK, RenderType.cutout());
 		registerRenderer(HibariRailworksFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new GuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
+				context -> new MtrDoorRenderer<>());
 		BlockEntityRenderers.register(mtr.BlockEntityTypes.PSD_TOP_TILE_ENTITY.get(),
 				context -> new RenderPSDTop(context.getBlockEntityRenderDispatcher()));
+		registerRenderer(HibariRailworksFacilities.HOSHINO_PSD_DOOR_BLOCK_ENTITY_TYPE,
+				context -> new HoshinoPsdDoorRenderer<>());
+		registerRenderer(HibariRailworksFacilities.HOSHINO_PSD_TOP_BLOCK_ENTITY_TYPE,
+				context -> new HoshinoPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> new LanzhouPsdDoorRenderer());
 		registerRenderer(HibariRailworksFacilities.LANZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
@@ -110,19 +126,22 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 		registerRenderer(HibariRailworksFacilities.LANZHOU_PSD_END_TOP_BLOCK_ENTITY_TYPE,
 				context -> new LanzhouPsdEndTopRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new GuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 0));
+				context -> HoshinoPsdDoorRenderer.tokyu());
 		registerRenderer(HibariRailworksFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new TokyuPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new HoshinoPsdDoorRenderer<>(true));
+				context -> HoshinoPsdDoorRenderer.guangzhou());
 		registerRenderer(HibariRailworksFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new GuangzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
+		registerRenderer(HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE,
+				context -> HoshinoPsdDoorRenderer.halfHeight());
 		registerRenderer(HibariRailworksFacilities.MAIN_APG_DOOR_BLOCK_ENTITY_TYPE,
-				context -> new GuidedPsdDoorRenderer<>(context.getBlockEntityRenderDispatcher(), 2));
+				context -> new MtrDoorRenderer<>());
 		registerRenderer(HibariRailworksFacilities.MAIN_APG_GLASS_BLOCK_ENTITY_TYPE,
 				context -> new MainApgGlassRenderer(context.getBlockEntityRenderDispatcher()));
+		registerRenderer(HibariRailworksFacilities.MAIN_APG_EMERGENCY_TYPE, context -> new MtrEmergencyRenderer.HalfHeight());
 		registerRenderer(HibariRailworksFacilities.MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE,
-				context -> new PsdGlassColorStripTopRenderer(context.getBlockEntityRenderDispatcher()));
+				context -> new MtrEmergencyRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.MAIN_PSD_GLASS_END_TOP_BLOCK_ENTITY_TYPE,
 				context -> new PsdGlassEndTopRenderer(context.getBlockEntityRenderDispatcher()));
 	}

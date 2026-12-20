@@ -1,7 +1,5 @@
 package dev.hibari.client.render;
 
-import dev.hibari.door.PsdGlassColorStripTopBlock;
-
 import dev.hibari.door.PsdGlassColorStripTopBlockEntity;
 import mtr.block.BlockPSDTop;
 import mtr.client.ClientData;

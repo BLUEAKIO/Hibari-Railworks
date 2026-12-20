@@ -1,5 +1,6 @@
 package dev.hibari.door.number;
 
+import dev.hibari.door.EmergencyDoorBlock;
 import dev.hibari.HibariRailworksMod;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
@@ -58,6 +59,7 @@ public final class DoorNumberNetworking {
 		// YMTR consumes non-brush interactions before Item.useOn can run.
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (!(player.getItemInHand(hand).getItem() instanceof DoorNumberToolItem)) return InteractionResult.PASS;
+			if (level.getBlockState(hit.getBlockPos()).getBlock() instanceof EmergencyDoorBlock) return InteractionResult.PASS;
 			if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) select(serverPlayer, hit.getBlockPos());
 			return InteractionResult.SUCCESS;
 		});

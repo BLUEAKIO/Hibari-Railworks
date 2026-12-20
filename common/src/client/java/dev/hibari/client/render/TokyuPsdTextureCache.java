@@ -23,7 +23,7 @@ final class TokyuPsdTextureCache {
 	private static final int HEIGHT = 384;
 	private static final int DIRECTION_ARROW_SIZE = 165;
 	private static final int TRANSFER_TOP = 346;
-	private static final int TRANSFER_PITCH = 30; // 25 px square + 5 px gap.
+	private static final int TRANSFER_PITCH = 30; // 25 px square + 5 px gap, at half of the Figma size.
 	private static final RoundRectangle2D TRANSFER_FRAME = new RoundRectangle2D.Double(0, 0, 25, 25, 12.5, 12.5);
 	private static final RoundRectangle2D TRANSFER_FILL = new RoundRectangle2D.Double(1.5, 1.5, 22, 22, 9.5, 9.5);
 	private static final int MAX_ENTRIES = 40;
@@ -41,8 +41,8 @@ final class TokyuPsdTextureCache {
 	private TokyuPsdTextureCache() {
 	}
 
-	static void invalidate() {
-		TEXTURES.invalidate(() -> {
+	static void invalidate(boolean keepTextures) {
+		TEXTURES.invalidate(keepTextures, () -> {
 			arrowImage = null;
 			directionArrowImage = null;
 			routeDividerImage = null;
@@ -122,9 +122,6 @@ final class TokyuPsdTextureCache {
 			if (!s.leftward()) arrow(content, 568, 340, true, 40);
 		}
 		content.dispose();
-		// Blinking is an independent full-bright face, never part of the sign cache.
-		g.setColor(new Color(PsdLampTexture.UNLIT_RGB));
-		g.fillRect(width / 2 - 25, 371, 50, 13);
 	}
 
 	private static void drawDirection(Graphics2D g, SignSpec s, int width, Color line) {
@@ -146,7 +143,7 @@ final class TokyuPsdTextureCache {
 		fitInk(g, s.platform(), sans(), 138, left ? platformInset : width - platformInset - platformWidth,
 				162, platformWidth, 110);
 
-		// The platform number is independent of line codes. Only a visible line badge takes space.
+		// The platform number is independent of Hibari codes. Only a visible line badge takes space.
 		int textInset = platformInset + platformWidth + gap;
 		if (!s.lineCode().isBlank()) {
 			badge(g, s.lineCode(), "", left ? textInset : width - textInset - badgeSize, 162, badgeSize, line);
@@ -210,7 +207,7 @@ final class TokyuPsdTextureCache {
 	}
 
 	private static void drawTransfers(Graphics2D g, List<Transfer> transfers, int center, double slot) {
-		// Prefer a single row. Wrap only if the remaining height allows larger, square markers.
+		// Prefer the single Figma row. Wrap only if the remaining height allows larger, square markers.
 		final int count = transfers.size();
 		int columns = count;
 		double scale = Math.min(1, slot / (columns * (double) TRANSFER_PITCH));
@@ -452,7 +449,7 @@ final class TokyuPsdTextureCache {
 			TextPair routeName, TextPair destination, TextPair previous, TextPair current, TextPair next,
 			List<Stop> stops, boolean leftward) {
 		SignSpec {
-			stops = List.copyOf(stops);
+			stops = PsdDisplayCache.stops(stops);
 		}
 	}
 }

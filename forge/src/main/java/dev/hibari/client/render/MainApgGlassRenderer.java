@@ -15,7 +15,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** KR entity-type variant of YMTR's APG route and arrow renderer. */
+/** Hibari entity-type variant of YMTR's APG route and arrow renderer. */
 public final class MainApgGlassRenderer extends RenderRouteBase<MainApgGlassBlockEntity> {
 
 	private static final float COLOR_STRIP_START = 0.75F;

@@ -12,7 +12,25 @@ import java.util.List;
 
 /** A pair shares its mode; each mode keeps independently configured, distinct content. */
 public final class GuangzhouWaistRegression {
+	private static void checkPausedRow() {
+		var scan = new GuangzhouWaistLayouts.Scan(40, -40, -1);
+		BlockPos anchor = new BlockPos(35, 80, 4);
+		scan.found.add(anchor);
+		scan.cursor = 16;
+		BlockPos missing = new BlockPos(15, 80, 4);
+		scan.pause(missing, 80);
+		check(!scan.ready(89, ignored -> { throw new AssertionError("Retried unloaded chunk early"); }), "No delay");
+		check(!scan.ready(90, pos -> !pos.equals(missing)), "Advanced through missing neighbour");
+		check(!scan.ready(91, ignored -> true), "Retried blocked row on next tick");
+		check(scan.ready(100, missing::equals), "Row did not resume when neighbour loaded");
+		check(scan.cursor == 16 && scan.found.equals(List.of(anchor)), "Lost confirmed prefix");
+		scan.pause(missing, 101);
+		scan.restart();
+		check(scan.cursor == 40 && scan.found.isEmpty() && scan.ready(101, ignored -> false), "Reset kept stale scan");
+	}
+
 	public static void run() {
+		checkPausedRow();
 		int assertions = 0;
 		BlockPos left = new BlockPos(-17, 80, 31);
 		for (Direction facing : Direction.Plane.HORIZONTAL) {

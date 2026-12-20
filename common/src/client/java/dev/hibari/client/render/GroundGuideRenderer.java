@@ -1,10 +1,12 @@
 package dev.hibari.client.render;
 
+import dev.hibari.client.render.GroundGuideRows.Cell;
 import dev.hibari.door.HibariRailworksFacilities;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock.EnumSide;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -14,11 +16,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,11 +27,13 @@ import java.util.Set;
 /** Draws the platform guide from the lower Hibari door entities. */
 final class GroundGuideRenderer {
 	private static final ResourceLocation MAIN_PSD_TEXTURE = new ResourceLocation("hibarirail",
-			"textures/block/railway/platform-door/kr_main_platform_arrow.png");
+			"textures/block/railway/mtr-railway-platform-door/mtr_platform_arrow.png");
 	private static final ResourceLocation MAIN_APG_TEXTURE = new ResourceLocation("hibarirail",
-			"textures/block/railway/platform-door/kr_main_apg_platform_arrow.png");
+			"textures/block/railway/mtr-railway-platform-door/mtr_apg_platform_arrow.png");
+	private static final ResourceLocation HOSHINO_TEXTURE = new ResourceLocation("hibarirail",
+			"textures/block/railway/mtr-railway-platform-door/mtr_hoshino_platform_arrow.png");
 	private static final ResourceLocation LANZHOU_TEXTURE = new ResourceLocation("hibarirail",
-			"textures/block/railway/platform-door/kr_lanzhou_platform_arrow.png");
+			"textures/block/railway/mtr-railway-platform-door/mtr_lanzhou_platform_arrow.png");
 	private static final ResourceLocation TOKYU_TEXTURE = new ResourceLocation("hibarirail",
 			"textures/block/railway/tokyu-railway-platform-door/tokyu_platform_arrow.png");
 	private static final String GZ_PATH = "textures/psd/guangzhou_2017/ground/guangzhou_platform_arrow_";
@@ -44,9 +46,8 @@ final class GroundGuideRenderer {
 	private static final ResourceLocation GZ_END_RIGHT_TEXTURE = gz("end_right");
 	private static final ResourceLocation GZ_END_RIGHT_ARROW_TEXTURE = gz("end_right_arrow");
 	private static final ResourceLocation GZ_MIDDLE_TEXTURE = gz("middle");
-	// The two door dividers continue 30 px beyond the 128 px cell, toward the platform.
-	private static final float GZ_DOOR_EXTRA_DEPTH = 30F / 128F;
-	private static final int GZ_MAX_RUN = 256;
+	private static final Map<ResourceLocation, RenderType> LAYERS = new IdentityHashMap<>();
+	private static final GroundGuideRows RUNS = new GroundGuideRows();
 	// Keep the guide just above the floor; the YMTR arrow model is hidden for Hibari doors.
 	private static final float SURFACE_OFFSET = 0.0125F;
 	private static final Map<VoxelShape, Float> SURFACE_HEIGHTS = new IdentityHashMap<>();
@@ -55,9 +56,16 @@ final class GroundGuideRenderer {
 	private GroundGuideRenderer() {
 	}
 
-	static void reload(Set<ResourceLocation> textures) {
+	static void beginFrame() { RUNS.beginFrame(); }
+
+	static void clearRuns() {
+		RUNS.clear();
 		SURFACE_HEIGHTS.clear();
-		textures.addAll(List.of(MAIN_PSD_TEXTURE, MAIN_APG_TEXTURE, LANZHOU_TEXTURE,
+	}
+
+	static void reload(Set<ResourceLocation> textures) {
+		LAYERS.clear();
+		textures.addAll(List.of(MAIN_PSD_TEXTURE, MAIN_APG_TEXTURE, HOSHINO_TEXTURE, LANZHOU_TEXTURE,
 				TOKYU_TEXTURE, GZ_END_LEFT_TEXTURE, GZ_END_LEFT_ARROW_TEXTURE, GZ_GLASS_LEFT_TEXTURE,
 				GZ_DOOR_LEFT_TEXTURE, GZ_DOOR_RIGHT_TEXTURE, GZ_GLASS_RIGHT_TEXTURE, GZ_END_RIGHT_TEXTURE,
 				GZ_END_RIGHT_ARROW_TEXTURE, GZ_MIDDLE_TEXTURE));
@@ -83,101 +91,106 @@ final class GroundGuideRenderer {
 			return;
 		}
 
-		final ResourceLocation texture = textureFor(state);
-		final VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
-		if (side == EnumSide.LEFT) {
-			final BlockPos outer = doorPos.relative(facing.getCounterClockWise());
-			if (!(level.getBlockState(outer).getBlock() instanceof BlockPSDAPGDoorBase)) {
-				draw(level, doorPos, outer, facing, 0, 0.5F, -0.5F, 0.5F,
-						poseStack, vertices, light, overlay);
-			}
-			draw(level, doorPos, doorPos, facing, 0.5F, 1, -0.5F, 0.5F,
-					poseStack, vertices, light, overlay);
-		} else {
-			draw(level, doorPos, doorPos, facing, 1, 0.5F, -0.5F, 0.5F,
-					poseStack, vertices, light, overlay);
-			final BlockPos outer = doorPos.relative(facing.getClockWise());
-			if (!(level.getBlockState(outer).getBlock() instanceof BlockPSDAPGDoorBase)) {
-				draw(level, doorPos, outer, facing, 0.5F, 0, -0.5F, 0.5F,
-						poseStack, vertices, light, overlay);
-			}
+		Direction outward = side == EnumSide.LEFT ? facing.getCounterClockWise() : facing.getClockWise();
+		if (!PsdRenderBatch.visible(buffers, PsdRenderBounds.guide(doorPos, outward, 1))) return;
+		boolean left = side == EnumSide.LEFT;
+		VertexConsumer vertices = buffer(buffers, textureFor(state));
+		BlockPos outer = doorPos.relative(outward);
+		if (level.hasChunkAt(outer) && ownsEdge(state, level.getBlockState(outer), left)) {
+			GroundGuideQuad edge = left ? GroundGuideQuad.LEFT_OUTER : GroundGuideQuad.RIGHT_OUTER;
+			draw(doorPos, outer, floorHeight(level, outer), edge.facing(facing), poseStack.last(), vertices, light, overlay);
 		}
+		GroundGuideQuad center = left ? GroundGuideQuad.LEFT_INNER : GroundGuideQuad.RIGHT_INNER;
+		draw(doorPos, doorPos, floorHeight(level, doorPos), center.facing(facing), poseStack.last(), vertices, light, overlay);
+	}
+
+	private static boolean ownsEdge(BlockState door, BlockState next, boolean left) {
+		if (next.getBlock() instanceof BlockPSDAPGDoorBase) return false;
+		// A shared cabinet has one floor cell. Only the right leaf paints it.
+		return !left || !HibariRailworksFacilities.matches(door.getBlock(), HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK)
+				|| !HibariRailworksFacilities.matches(next.getBlock(), HibariRailworksFacilities.HOSHINO_APG_GLASS_BLOCK)
+				|| next.getValue(BlockPSDAPGDoorBase.SIDE_EXTENDED) != EnumSide.MIDDLE;
+	}
+
+	private static VertexConsumer buffer(MultiBufferSource buffers, ResourceLocation texture) {
+		return PsdRenderBatch.buffer(buffers, LAYERS.computeIfAbsent(texture, RenderType::entityCutoutNoCull));
 	}
 
 	private static void renderGuangzhou(Level level, BlockPos doorPos, Direction facing, EnumSide side,
 			PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-		final boolean leftLeaf = side == EnumSide.LEFT;
-		final Direction outward = leftLeaf
-				? facing.getClockWise().getOpposite()
-				: facing.getClockWise();
-		final ResourceLocation doorTexture = leftLeaf ? GZ_DOOR_LEFT_TEXTURE : GZ_DOOR_RIGHT_TEXTURE;
-		final VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(doorTexture));
-		draw(level, doorPos, doorPos, facing, 0, 1, -0.5F, 0.5F + GZ_DOOR_EXTRA_DEPTH,
-				poseStack, vertices, light, overlay);
-		drawGuangzhouGlassRun(level, doorPos, facing, outward, leftLeaf,
-				poseStack, buffers, light, overlay);
+		boolean left = side == EnumSide.LEFT;
+		if (PsdRenderBatch.visible(buffers, PsdRenderBounds.guide(doorPos, facing.getOpposite(), GroundGuideQuad.DOOR.extraDepth))) {
+			ResourceLocation texture = left ? GZ_DOOR_LEFT_TEXTURE : GZ_DOOR_RIGHT_TEXTURE;
+			draw(doorPos, doorPos, floorHeight(level, doorPos), GroundGuideQuad.DOOR.facing(facing),
+					poseStack.last(), buffer(buffers, texture), light, overlay);
+		}
+		Direction outward = left ? facing.getCounterClockWise() : facing.getClockWise();
+		drawGlass(level, doorPos, doorPos.relative(outward), facing, poseStack, buffers, overlay);
 	}
 
-	/*
-	 * Guangzhou cell rules:
-	 * - door leaf: down-arrow cell
-	 * - glass touching a door: arrow pointing toward the door
-	 * - glass middle: bar only
-	 * - outer end away from a door: end cell (bar only placeholder)
-	 * - one glass cell between two doors: middle cell
-	 * A glass run is drawn once from the door with the lower row coordinate.
-	 */
-	private static void drawGuangzhouGlassRun(Level level, BlockPos doorPos, Direction facing,
-			Direction outward, boolean leftLeaf, PoseStack poseStack, MultiBufferSource buffers,
-			int light, int overlay) {
-		final List<BlockPos> glasses = new ArrayList<>();
-		BlockPos cursor = doorPos.relative(outward);
-		BlockPos farDoor = null;
-		while (glasses.size() < GZ_MAX_RUN) {
-			final BlockState state = level.getBlockState(cursor);
-			if (isGuangzhouGlass(state)) {
-				glasses.add(cursor);
-				cursor = cursor.relative(outward);
-				continue;
-			}
-			if (state.getBlock() instanceof BlockPSDAPGDoorBase) farDoor = cursor;
-			break;
-		}
-		if (glasses.isEmpty()) return;
-		// Draw once, from the door with the lower row coordinate. The other
-		// door sees the same run and skips it.
-		if (farDoor != null && isAfter(doorPos, farDoor)) return;
+	// A long row can outlive both doors' render distance. Let an in-range glass cover
+	// submit the row in the world pass only; its pose is two blocks above the guide.
+	static void fromCover(Level level, BlockPos top, Direction facing, PoseStack poses,
+			MultiBufferSource buffers, int overlay) {
+		if (!PsdRenderBatch.worldPass(buffers)) return;
+		BlockPos lower = top.below(2);
+		if (!PsdRenderBatch.visible(buffers, PsdRenderBounds.guide(lower, facing, 0))) return;
+		drawGlass(level, top, lower, facing, poses, buffers, overlay);
+	}
 
-		final boolean singleMiddle = farDoor != null && glasses.size() == 1;
-		for (int i = 0; i < glasses.size(); i++) {
-			final BlockPos target = glasses.get(i);
-			final ResourceLocation texture;
-			if (singleMiddle) {
-				texture = GZ_MIDDLE_TEXTURE;
-			} else if (i == 0) {
-				if (glasses.size() == 1) {
-					// A single glass cell at the end next to a door uses the
-					// end-with-arrow cell, not the longer-run near-door cell.
-					texture = leftLeaf ? GZ_END_LEFT_ARROW_TEXTURE : GZ_END_RIGHT_ARROW_TEXTURE;
-				} else {
-					// The door is opposite the outward direction; the arrow
-					// points back toward that door.
-					texture = leftLeaf ? GZ_GLASS_LEFT_TEXTURE : GZ_GLASS_RIGHT_TEXTURE;
+	private static void drawGlass(Level level, BlockPos origin, BlockPos glass, Direction facing,
+			PoseStack poses, MultiBufferSource buffers, int overlay) {
+		var row = RUNS.get(glass, facing, level.getGameTime(), pos -> probe(level, pos, facing));
+		if (row == null) return;
+		if (PsdRenderBatch.worldPass(buffers)) {
+			if (!row.claim(PsdClientResources.frame())) return;
+		} else if (!origin.equals(row.owner)) return;
+
+		GroundGuideQuad.Quad quad = GroundGuideQuad.CELL.facing(facing);
+		var pose = poses.last();
+		ResourceLocation last = null;
+		VertexConsumer vertices = null;
+		for (var segment : row.segments) {
+			if (!PsdRenderBatch.visible(buffers, segment.bounds()) || !level.hasChunkAt(row.glass[segment.from()])) continue;
+			for (int i = segment.from(); i < segment.to(); i++) {
+				BlockPos target = row.glass[i];
+				float height = floorHeight(level, target);
+				if (Float.isNaN(height)) continue;
+				ResourceLocation texture = i > 0 && i < row.glass.length - 1 ? GZ_MIDDLE_TEXTURE
+						: glassMaterial(row.materialIndex(i), row.materialLength(), row.betweenDoors, row.left);
+				if (last != texture) {
+					last = texture;
+					vertices = buffer(buffers, texture);
 				}
-			} else if (farDoor != null && i == glasses.size() - 1) {
-				// The far door is on the outward side; use the opposite glass
-				// cell so its arrow points toward that door.
-				texture = leftLeaf ? GZ_GLASS_RIGHT_TEXTURE : GZ_GLASS_LEFT_TEXTURE;
-			} else if (farDoor == null && i == glasses.size() - 1) {
-				// The outer end of the run has no door; use the matching end
-				// cell. Left/right ends are separate files for later artwork.
-				texture = leftLeaf ? GZ_END_LEFT_TEXTURE : GZ_END_RIGHT_TEXTURE;
-			} else {
-				texture = GZ_MIDDLE_TEXTURE;
+				draw(origin, target, height, quad, pose, vertices, LevelRenderer.getLightColor(level, target), overlay);
 			}
-			drawCell(level, doorPos, target, facing, texture,
-					poseStack, buffers, light, overlay);
 		}
+	}
+
+	private static Cell probe(Level level, BlockPos pos, Direction facing) {
+		if (!level.hasChunkAt(pos)) return Cell.UNLOADED;
+		BlockState state = level.getBlockState(pos);
+		if (isGuangzhouGlass(state)) {
+			return state.getValue(BlockPSDAPGDoorBase.FACING) == facing && state.getValue(BlockPSDAPGDoorBase.HALF) == DoubleBlockHalf.LOWER
+					? Cell.GLASS : Cell.GAP;
+		}
+		if (!(state.getBlock() instanceof BlockPSDAPGDoorBase)) return Cell.GAP;
+		if (!HibariRailworksFacilities.matches(state.getBlock(), HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK)
+				|| state.getValue(BlockPSDAPGDoorBase.FACING) != facing || state.getValue(BlockPSDAPGDoorBase.HALF) != DoubleBlockHalf.LOWER) {
+			return Cell.OTHER_DOOR;
+		}
+		return state.getValue(BlockPSDAPGDoorBase.SIDE) == EnumSide.LEFT ? Cell.LEFT_DOOR : Cell.RIGHT_DOOR;
+	}
+
+	static ResourceLocation glassMaterial(int index, int count, boolean betweenDoors, boolean left) {
+		if (count == 1) {
+			if (betweenDoors) return GZ_MIDDLE_TEXTURE;
+			return left ? GZ_END_LEFT_ARROW_TEXTURE : GZ_END_RIGHT_ARROW_TEXTURE;
+		}
+		if (index == 0) return left ? GZ_GLASS_LEFT_TEXTURE : GZ_GLASS_RIGHT_TEXTURE;
+		if (index < count - 1) return GZ_MIDDLE_TEXTURE;
+		if (betweenDoors) return left ? GZ_GLASS_RIGHT_TEXTURE : GZ_GLASS_LEFT_TEXTURE;
+		return left ? GZ_END_LEFT_TEXTURE : GZ_END_RIGHT_TEXTURE;
 	}
 
 	private static boolean isGuangzhouGlass(BlockState state) {
@@ -186,50 +199,35 @@ final class GroundGuideRenderer {
 				|| HibariRailworksFacilities.matches(state.getBlock(), HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK);
 	}
 
-	private static boolean isAfter(BlockPos a, BlockPos b) {
-		if (a.getX() != b.getX()) return a.getX() > b.getX();
-		return a.getZ() > b.getZ();
-	}
-
-	private static void drawCell(Level level, BlockPos origin, BlockPos target, Direction facing,
-			ResourceLocation texture, PoseStack poseStack, MultiBufferSource buffers,
-			int light, int overlay) {
-		final VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
-		draw(level, origin, target, facing, 0, 1, -0.5F, 0.5F,
-				poseStack, vertices, light, overlay);
-	}
-
 	private static ResourceLocation textureFor(BlockState state) {
 		if (HibariRailworksFacilities.matches(state.getBlock(), HibariRailworksFacilities.APG_DOOR_BLOCK)) return MAIN_APG_TEXTURE;
+		if (HibariRailworksFacilities.matches(state.getBlock(), HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(state.getBlock(), HibariRailworksFacilities.HOSHINO_PSD_DOOR_BLOCK)) return HOSHINO_TEXTURE;
 		if (HibariRailworksFacilities.matches(state.getBlock(), HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK)) return LANZHOU_TEXTURE;
 		if (HibariRailworksFacilities.matches(state.getBlock(), HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK)) return TOKYU_TEXTURE;
 		return MAIN_PSD_TEXTURE;
 	}
 
-	private static void draw(Level level, BlockPos origin, BlockPos target, Direction facing,
-			float u0, float u1, float depthMin, float depthMax, PoseStack poseStack,
-			VertexConsumer vertices, int light, int overlay) {
-		final BlockPos floorPos = target.below();
-		final VoxelShape shape = level.getBlockState(floorPos).getCollisionShape(level, floorPos, CollisionContext.empty());
-		final float height = surfaceHeight(shape);
+	private static void draw(BlockPos origin, BlockPos target, float height, GroundGuideQuad.Quad quad,
+			PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay) {
 		if (Float.isNaN(height)) return;
-		final float y = target.getY() - 1 + height - origin.getY() + SURFACE_OFFSET;
-		final float x = target.getX() - origin.getX() + 0.5F;
-		final float z = target.getZ() - origin.getZ() + 0.5F;
-		final Direction across = facing.getClockWise();
-		final Direction depth = facing.getOpposite();
-		final float ax = across.getStepX() * 0.5F;
-		final float az = across.getStepZ() * 0.5F;
-		final float dx = depth.getStepX();
-		final float dz = depth.getStepZ();
-		final PoseStack.Pose pose = poseStack.last();
-		vertex(vertices, pose, x - ax + dx * depthMin, y, z - az + dz * depthMin, u0, 0, light, overlay);
-		vertex(vertices, pose, x - ax + dx * depthMax, y, z - az + dz * depthMax, u0, 1, light, overlay);
-		vertex(vertices, pose, x + ax + dx * depthMax, y, z + az + dz * depthMax, u1, 1, light, overlay);
-		vertex(vertices, pose, x + ax + dx * depthMin, y, z + az + dz * depthMin, u1, 0, light, overlay);
+		float y = target.getY() - origin.getY() - 1 + height + SURFACE_OFFSET;
+		int x = target.getX() - origin.getX(), z = target.getZ() - origin.getZ();
+		vertex(vertices, pose, x, y, z, quad.a(), light, overlay);
+		vertex(vertices, pose, x, y, z, quad.b(), light, overlay);
+		vertex(vertices, pose, x, y, z, quad.c(), light, overlay);
+		vertex(vertices, pose, x, y, z, quad.d(), light, overlay);
 	}
 
-	private static float surfaceHeight(VoxelShape shape) {
+	private static float floorHeight(Level level, BlockPos target) {
+		BlockPos pos = target.below();
+		BlockState state = level.getBlockState(pos);
+		// The two-argument overload uses Minecraft's state cache when available and
+		// asks dynamic blocks for their current collision shape at this position otherwise.
+		return surfaceHeight(state.getCollisionShape(level, pos));
+	}
+
+	static float surfaceHeight(VoxelShape shape) {
 		if (shape == Shapes.block()) return 1;
 		if (shape.isEmpty()) return Float.NaN;
 		final Float cached = SURFACE_HEIGHTS.get(shape);
@@ -271,9 +269,9 @@ final class GroundGuideRenderer {
 		return true;
 	}
 
-	private static void vertex(VertexConsumer vertices, PoseStack.Pose pose, float x, float y, float z,
-			float u, float v, int light, int overlay) {
-		vertices.vertex(pose.pose(), x, y, z).color(255, 255, 255, 255).uv(u, v)
+	private static void vertex(VertexConsumer vertices, PoseStack.Pose pose, int x, float y, int z,
+			GroundGuideQuad.Corner corner, int light, int overlay) {
+		vertices.vertex(pose.pose(), x + corner.x(), y, z + corner.z()).color(255, 255, 255, 255).uv(corner.u(), corner.v())
 				.overlayCoords(overlay).uv2(light).normal(pose.normal(), 0, 1, 0).endVertex();
 	}
 }

@@ -153,7 +153,7 @@ public final class GuangzhouDoorWaistRenderer {
 		PoseStack.Pose pose = poses.last();
 		for (var quad : model.geometry().quads()) {
 			ResourceLocation material = "waist".equals(quad.material()) ? waist : model.fixedTextures().get(quad.material());
-			VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutout(material));
+			VertexConsumer vertices = PsdRenderBatch.buffer(buffers, RenderType.entityCutout(material));
 			for (var vertex : quad.vertices()) {
 				vertices.vertex(pose.pose(), vertex.x(), vertex.y(), vertex.z()).color(255, 255, 255, 255)
 						.uv(vertex.u(), vertex.v()).overlayCoords(overlay).uv2(light)

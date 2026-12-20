@@ -1,7 +1,5 @@
 package dev.hibari.client.render;
 
-import dev.hibari.door.PsdGlassEndTopBlock;
-
 import dev.hibari.door.PsdGlassEndTopBlockEntity;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;

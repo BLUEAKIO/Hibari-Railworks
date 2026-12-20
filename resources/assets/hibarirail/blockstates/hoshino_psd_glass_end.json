@@ -1,0 +1,200 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "door|none",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full"
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "door|none",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "door|none",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "door|none",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_left_full",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "air",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full"
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "air",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "air",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "air",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_end_right_full",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "door|none",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full"
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "door|none",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "door|none",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "door|none",
+        "touching_right": "door|none",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "air",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full"
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "air",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "air",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "touching_left": "air",
+        "touching_right": "air",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_psd_glass_single_full",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "half": "upper"
+      },
+      "apply": {
+        "model": "hibarirail:block/railway/common/mtr_empty"
+      }
+    }
+  ]
+}

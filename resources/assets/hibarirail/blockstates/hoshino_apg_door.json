@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "hibarirail:block/railway/common/mtr_empty" }
+  }
+}

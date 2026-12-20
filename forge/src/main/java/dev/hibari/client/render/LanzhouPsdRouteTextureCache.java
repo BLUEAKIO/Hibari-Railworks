@@ -36,8 +36,8 @@ final class LanzhouPsdRouteTextureCache {
 	private LanzhouPsdRouteTextureCache() {
 	}
 
-	static void invalidate() {
-		TEXTURES.invalidate(() -> {
+	static void invalidate(boolean keepTextures) {
+		TEXTURES.invalidate(keepTextures, () -> {
 			base = null;
 			font = null;
 		});
@@ -242,7 +242,7 @@ final class LanzhouPsdRouteTextureCache {
 
 	record RouteSpec(List<Stop> stops, boolean flip, int panelCount) {
 		RouteSpec {
-			stops = List.copyOf(stops);
+			stops = PsdDisplayCache.stops(stops);
 		}
 	}
 }

@@ -20,31 +20,103 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 final class AsyncPsdTextureCache<Spec> {
-	private static final ResourceLocation TRANSPARENT = new ResourceLocation("mtr", "textures/block/transparent.png");
-	private static final int MAX_PENDING = 4;
-	private static final ArrayDeque<Upload> UPLOADS = new ArrayDeque<>();
+	private static final ResourceLocation TRANSPARENT = PsdRenderBatch.TRANSPARENT;
 	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
 		Thread thread = new Thread(task, "Hibari PSD textures");
 		thread.setDaemon(true);
 		return thread;
 	});
-	private record Upload(AsyncPsdTextureCache<?> owner, CompletableFuture<NativeImage> image,
-			Consumer<NativeImage> register) { }
-	private record Entry(ResourceLocation id, long pixels) { }
+	private static final UploadQueue SHARED = new UploadQueue(WORKER, 4);
 
+	/** Each queue has its own upload budget. Its worker must serialize composition and asset cleanup. */
+	static final class UploadQueue {
+		private final ExecutorService worker;
+		private final int maxPending;
+		private final ArrayDeque<Upload> uploads = new ArrayDeque<>();
+
+		UploadQueue(ExecutorService worker, int maxPending) {
+			this.worker = worker;
+			this.maxPending = maxPending;
+		}
+
+		void upload(int limit) {
+			if (uploads.isEmpty()) return;
+			uploads.removeIf(upload -> {
+				if (!PsdClientResources.expired(upload.lastSeen)) return false;
+				upload.discard();
+				return true;
+			});
+			for (int i = 0; i < limit; i++) {
+				Upload next = uploads.peekFirst();
+				if (next == null || !next.image.isDone()) return;
+				uploads.removeFirst();
+				next.owner.pending.remove(next);
+				NativeImage image = null;
+				try {
+					image = next.image.join();
+				} catch (RuntimeException failure) {
+					LogUtils.getLogger().error("Could not compose {} texture", next.owner.prefix, failure);
+				}
+				next.register.accept(image);
+			}
+		}
+	}
+
+	private static final class Upload {
+		final AsyncPsdTextureCache<?> owner;
+		final Object spec;
+		final Consumer<NativeImage> register;
+		final CompletableFuture<NativeImage> image;
+		long lastSeen = PsdClientResources.frame();
+		volatile boolean cancelled;
+
+		<S> Upload(AsyncPsdTextureCache<S> cache, S key, ResourceManager manager) {
+			owner = cache;
+			spec = key;
+			register = result -> cache.register(key, result);
+			image = CompletableFuture.supplyAsync(() -> {
+				if (cancelled) return null;
+				cache.resources = manager;
+				try {
+					BufferedImage composed = cache.compose.apply(key);
+					return cancelled ? null : NativeImageTransfer.copy(composed);
+				} finally {
+					cache.resources = null;
+				}
+			}, cache.queue.worker);
+		}
+
+		void discard() {
+			cancelled = true;
+			owner.pending.remove(this);
+			// Cancelling the future itself can lose an already allocated native image.
+			image.thenAccept(result -> { if (result != null) result.close(); });
+		}
+	}
+
+	private record Entry(ResourceLocation id, long pixels, long generation) { }
+
+	private final UploadQueue queue;
 	private final String prefix;
 	private final int maxEntries;
 	private final long maxPixels;
 	private final Function<Spec, BufferedImage> compose;
 	private final Map<Spec, Entry> textures = new LinkedHashMap<>(16, 0.75F, true);
-	private final Set<Spec> pending = new HashSet<>();
+	private final Set<Upload> pending = new HashSet<>();
 	private final Map<Spec, Long> retryAfter = new LinkedHashMap<>();
 	private final ArrayDeque<ResourceLocation> freeIds = new ArrayDeque<>();
+	private long generation;
 	private long pixels;
 	private int nextId;
 	private ResourceManager resources;
 
 	AsyncPsdTextureCache(String prefix, int maxEntries, int maxMiB, Function<Spec, BufferedImage> compose) {
+		this(prefix, maxEntries, maxMiB, compose, SHARED);
+	}
+
+	AsyncPsdTextureCache(String prefix, int maxEntries, int maxMiB, Function<Spec, BufferedImage> compose,
+			UploadQueue queue) {
+		this.queue = queue;
 		this.prefix = prefix;
 		this.maxEntries = maxEntries;
 		this.maxPixels = maxMiB * 1024L * 1024 / 4;
@@ -57,40 +129,29 @@ final class AsyncPsdTextureCache<Spec> {
 
 	ResourceLocation get(Spec spec) {
 		Entry cached = textures.get(spec);
-		if (cached != null) return cached.id();
-		if (UPLOADS.size() >= MAX_PENDING || pending.contains(spec)) return TRANSPARENT;
-		Long retry = retryAfter.get(spec);
-		if (retry != null && System.nanoTime() - retry < 0) return TRANSPARENT;
-		retryAfter.remove(spec);
-		pending.add(spec);
-		ResourceManager manager = Minecraft.getInstance().getResourceManager();
-		CompletableFuture<NativeImage> image = CompletableFuture.supplyAsync(() -> {
-			resources = manager;
-			try {
-				return NativeImageTransfer.copy(compose.apply(spec));
-			} finally {
-				resources = null;
+		if (cached != null && cached.generation() == generation) return cached.id();
+		ResourceLocation fallback = cached == null ? TRANSPARENT : cached.id();
+		for (Upload upload : pending) {
+			if (upload.spec.equals(spec)) {
+				upload.lastSeen = PsdClientResources.frame();
+				return fallback;
 			}
-		}, WORKER);
-		UPLOADS.addLast(new Upload(this, image, result -> register(spec, result)));
-		return TRANSPARENT;
+		}
+		if (queue.uploads.size() >= queue.maxPending) return fallback;
+		Long retry = retryAfter.get(spec);
+		if (retry != null && System.nanoTime() - retry < 0) return fallback;
+		retryAfter.remove(spec);
+		Upload next = new Upload(this, spec, Minecraft.getInstance().getResourceManager());
+		pending.add(next);
+		queue.uploads.addLast(next);
+		return fallback;
 	}
 
 	static void uploadOne() {
-		Upload next = UPLOADS.peekFirst();
-		if (next == null || !next.image().isDone()) return;
-		UPLOADS.removeFirst();
-		NativeImage image = null;
-		try {
-			image = next.image().join();
-		} catch (RuntimeException failure) {
-			LogUtils.getLogger().error("Could not compose {} texture", next.owner().prefix, failure);
-		}
-		next.register().accept(image);
+		SHARED.upload(1);
 	}
 
 	private void register(Spec spec, NativeImage image) {
-		pending.remove(spec);
 		if (image == null) {
 			backoff(spec);
 			return;
@@ -102,14 +163,6 @@ final class AsyncPsdTextureCache<Spec> {
 			return;
 		}
 		var manager = Minecraft.getInstance().getTextureManager();
-		while (textures.size() >= maxEntries || pixels + size > maxPixels) {
-			var oldest = textures.values().iterator();
-			Entry entry = oldest.next();
-			oldest.remove();
-			pixels -= entry.pixels();
-			manager.release(entry.id());
-			freeIds.addLast(entry.id());
-		}
 		ResourceLocation id = freeIds.isEmpty()
 				? new ResourceLocation("hibarirail", "dynamic/" + prefix + nextId++) : freeIds.removeFirst();
 		DynamicTexture texture = null;
@@ -125,8 +178,21 @@ final class AsyncPsdTextureCache<Spec> {
 			LogUtils.getLogger().error("Could not upload {} texture", prefix, failure);
 			return;
 		}
-		textures.put(spec, new Entry(id, size));
+		// Publish first: a failed upload must not evict the last usable image.
+		Entry old = textures.put(spec, new Entry(id, size, generation));
 		pixels += size;
+		if (old != null) release(old);
+		while (textures.size() > maxEntries || pixels > maxPixels) {
+			var oldest = textures.values().iterator();
+			release(oldest.next());
+			oldest.remove();
+		}
+	}
+
+	private void release(Entry entry) {
+		pixels -= entry.pixels();
+		Minecraft.getInstance().getTextureManager().release(entry.id());
+		freeIds.addLast(entry.id());
 	}
 
 	private void backoff(Spec spec) {
@@ -134,15 +200,17 @@ final class AsyncPsdTextureCache<Spec> {
 		retryAfter.put(spec, System.nanoTime() + 30_000_000_000L);
 	}
 
-	void invalidate(Runnable clearAssets) {
-		UPLOADS.removeIf(upload -> {
-			if (upload.owner() != this) return false;
-			upload.image().thenAccept(NativeImage::close);
+	void invalidate(boolean keepTextures, Runnable clearAssets) {
+		generation++;
+		queue.uploads.removeIf(upload -> {
+			if (upload.owner != this) return false;
+			upload.discard();
 			return true;
 		});
-		WORKER.execute(clearAssets);
+		queue.worker.execute(clearAssets);
 		pending.clear();
 		retryAfter.clear();
+		if (keepTextures) return;
 		textures.values().forEach(entry -> Minecraft.getInstance().getTextureManager().release(entry.id()));
 		textures.clear();
 		pixels = 0;

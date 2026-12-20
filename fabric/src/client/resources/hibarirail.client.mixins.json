@@ -12,7 +12,6 @@
     "EditNameColorScreenBaseAccessor",
     "EditRouteScreenMixin",
     "EditStationScreenMixin",
-    "RenderPSDAPGDoorMixin",
     "RenderRouteBaseMixin"
   ],
   "injectors": {

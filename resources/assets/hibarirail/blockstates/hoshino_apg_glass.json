@@ -1,0 +1,17 @@
+{
+  "multipart": [
+    {"when": {"half": "lower", "facing": "south"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_single_full"}},
+    {"when": {"half": "lower", "facing": "west"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_single_full", "y": 90}},
+    {"when": {"half": "lower", "facing": "north"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_single_full", "y": 180}},
+    {"when": {"half": "lower", "facing": "east"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_single_full", "y": 270}},
+    {"when": {"half": "lower", "facing": "south", "side": "left|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_left"}},
+    {"when": {"half": "lower", "facing": "west", "side": "left|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_left", "y": 90}},
+    {"when": {"half": "lower", "facing": "north", "side": "left|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_left", "y": 180}},
+    {"when": {"half": "lower", "facing": "east", "side": "left|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_left", "y": 270}},
+    {"when": {"half": "lower", "facing": "south", "side": "right|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_right"}},
+    {"when": {"half": "lower", "facing": "west", "side": "right|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_right", "y": 90}},
+    {"when": {"half": "lower", "facing": "north", "side": "right|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_right", "y": 180}},
+    {"when": {"half": "lower", "facing": "east", "side": "right|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_right", "y": 270}},
+    {"when": {"half": "upper"}, "apply": {"model": "hibarirail:block/railway/common/mtr_empty"}}
+  ]
+}
