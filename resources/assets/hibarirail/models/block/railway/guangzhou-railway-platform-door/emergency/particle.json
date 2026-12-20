@@ -1,0 +1,6 @@
+{
+  "parent": "hibarirail:block/railway/common/mtr_empty",
+  "textures": {
+    "particle": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_middle"
+  }
+}

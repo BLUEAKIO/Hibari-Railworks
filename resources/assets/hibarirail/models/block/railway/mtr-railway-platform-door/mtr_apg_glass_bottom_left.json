@@ -1,0 +1,10 @@
+{
+	"parent": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_left_base",
+	"textures": {
+		"fronttop": "hibarirail:block/railway/mtr-railway-platform-door/mtr_transparent",
+		"sidetop": "hibarirail:block/railway/mtr-railway-platform-door/mtr_transparent",
+		"frontbottom": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_bottom",
+		"sidebottom": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_side_light",
+		"sidetriangle": "hibarirail:block/railway/mtr-railway-platform-door/mtr_transparent"
+	}
+}

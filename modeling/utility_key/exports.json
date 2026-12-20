@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "source": "utility_key.bbmodel",
+  "exports": [
+    {
+      "group": "utility_key",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/item/utility_key.json",
+      "settings": {
+        "ambientocclusion": false,
+        "gui_light": "front",
+        "textures": {
+          "particle": "#metal",
+          "metal": "hibarirail:item/utility_key"
+        },
+        "display": {
+          "gui": {
+            "rotation": [
+              -24,
+              12,
+              -23
+            ],
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.036,
+              1.036,
+              1.036
+            ]
+          },
+          "ground": {
+            "rotation": [
+              90,
+              0,
+              21
+            ],
+            "translation": [
+              0,
+              2,
+              0
+            ],
+            "scale": [
+              0.48,
+              0.48,
+              0.48
+            ]
+          },
+          "fixed": {
+            "rotation": [
+              0,
+              180,
+              -20
+            ],
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.88,
+              0.88,
+              0.88
+            ]
+          },
+          "head": {
+            "rotation": [
+              0,
+              0,
+              -20
+            ],
+            "translation": [
+              0,
+              13,
+              7
+            ],
+            "scale": [
+              0.5,
+              0.5,
+              0.5
+            ]
+          },
+          "firstperson_righthand": {
+            "rotation": [
+              0,
+              -38,
+              -16
+            ],
+            "translation": [
+              1.4,
+              3.7,
+              1
+            ],
+            "scale": [
+              0.63,
+              0.63,
+              0.63
+            ]
+          },
+          "thirdperson_righthand": {
+            "rotation": [
+              0,
+              -75,
+              10
+            ],
+            "translation": [
+              0,
+              4,
+              1
+            ],
+            "scale": [
+              0.59,
+              0.59,
+              0.59
+            ]
+          },
+          "firstperson_lefthand": {
+            "rotation": [
+              0,
+              38,
+              16
+            ],
+            "translation": [
+              1.4,
+              3.7,
+              1
+            ],
+            "scale": [
+              0.63,
+              0.63,
+              0.63
+            ]
+          },
+          "thirdperson_lefthand": {
+            "rotation": [
+              0,
+              75,
+              -10
+            ],
+            "translation": [
+              0,
+              4,
+              1
+            ],
+            "scale": [
+              0.59,
+              0.59,
+              0.59
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

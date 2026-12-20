@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "source": "emergency_doors.bbmodel",
+  "exports": [
+    {
+      "group": "left",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/mtr-railway-platform-door/apg_emergency/left.json",
+      "preview_offset": [
+        16,
+        0,
+        0
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "textures": {
+          "push_bar": "hibarirail:block/railway/common/emergency_push_bar",
+          "frame": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_side_light",
+          "top": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_single_top",
+          "bottom": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_single_bottom",
+          "edge": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_side_triangle",
+          "particle": "#frame"
+        }
+      }
+    },
+    {
+      "group": "right",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/mtr-railway-platform-door/apg_emergency/right.json",
+      "preview_offset": [
+        0,
+        0,
+        0
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "textures": {
+          "push_bar": "hibarirail:block/railway/common/emergency_push_bar",
+          "frame": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_side_light",
+          "top": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_single_top",
+          "bottom": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_single_bottom",
+          "edge": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_side_triangle",
+          "particle": "#frame"
+        }
+      }
+    },
+    {
+      "group": "wide_left",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/mtr-railway-platform-door/apg_emergency/wide_left.json",
+      "preview_offset": [
+        32,
+        0,
+        30
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "textures": {
+          "push_bar": "hibarirail:block/railway/common/emergency_push_bar",
+          "frame": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_side_light",
+          "top": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_single_top",
+          "bottom": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_single_bottom",
+          "edge": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_side_triangle",
+          "particle": "#frame"
+        }
+      }
+    },
+    {
+      "group": "wide_right",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/mtr-railway-platform-door/apg_emergency/wide_right.json",
+      "preview_offset": [
+        0,
+        0,
+        30
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "textures": {
+          "push_bar": "hibarirail:block/railway/common/emergency_push_bar",
+          "frame": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_side_light",
+          "top": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_single_top",
+          "bottom": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_glass_single_bottom",
+          "edge": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_side_triangle",
+          "particle": "#frame"
+        }
+      }
+    }
+  ]
+}

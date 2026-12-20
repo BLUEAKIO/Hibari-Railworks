@@ -1,0 +1,6 @@
+{
+  "parent": "hibarirail:block/railway/common/mtr_empty",
+  "textures": {
+    "particle": "minecraft:block/iron_block"
+  }
+}

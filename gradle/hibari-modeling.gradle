@@ -4,7 +4,7 @@ def psdPython = providers.gradleProperty('psdPython').orElse(
 
 tasks.register('exportPsdModels', Exec) {
 	group = 'modeling'
-	description = 'Export Blockbench door bodies, waists, fixed notices, adaptive glass and end-glass bands'
+	description = 'Export Hoshino APG, emergency doors, Guangzhou doors and artwork, and the utility key'
 	workingDir rootDir
 	commandLine psdPython.get(), 'scripts/export_psd_models.py'
 }

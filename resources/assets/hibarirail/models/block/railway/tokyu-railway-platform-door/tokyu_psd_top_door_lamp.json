@@ -1,0 +1,24 @@
+{
+  "credit": "Tokyu door lamp",
+  "ambientocclusion": false,
+  "texture_size": [16, 16],
+  "textures": {
+    "particle": "#lamp",
+    "lamp": "hibarirail:block/railway/common/mtr_door_lamp"
+  },
+  "elements": [
+    {
+      "name": "lens",
+      "from": [6.375, 0, 9.5],
+      "to": [9.625, 0.75, 10],
+      "shade": false,
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#lamp", "tintindex": 0},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#lamp", "tintindex": 0},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#lamp", "tintindex": 0},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#lamp", "tintindex": 0},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#lamp", "tintindex": 0}
+      }
+    }
+  ]
+}

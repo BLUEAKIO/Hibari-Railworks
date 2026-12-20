@@ -52,6 +52,19 @@ class PngPixelTest(unittest.TestCase):
             png_pixels(b'not a PNG', 'broken preview')
 
 
+class UtilityKeyExportTest(unittest.TestCase):
+    def test_default_export_includes_a_portable_handheld_model(self):
+        assets = ROOT / 'resources/assets/hibarirail'
+        key = json.loads(generate_all()[assets / 'models/item/utility_key.json'])
+        self.assertTrue({'gui', 'firstperson_righthand', 'firstperson_lefthand',
+                         'thirdperson_righthand', 'thirdperson_lefthand'} <= key['display'].keys())
+        materials = {face['texture'] for cube in key['elements'] for face in cube['faces'].values()}
+        self.assertEqual({'#metal'}, materials)
+        self.assertEqual('hibarirail:item/utility_key', key['textures']['metal'])
+        with Image.open(assets / 'textures/item/utility_key.png') as metal:
+            self.assertEqual((32, 32), metal.size)
+
+
 class PsdModelExportTest(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -330,7 +343,7 @@ class GlassModelExportTest(unittest.TestCase):
         self.assertEqual('hibarirail:textures/psd/guangzhou_2017/waist/glass_warning.png', result['texture'])
         self.assertAlmostEqual(4.5 / 1840, result['background_u'])
         self.assertEqual(1, len(result['geometry']['elements']))
-        self.assertEqual(8, len(generate_all(self.root)))
+        self.assertEqual(8, len(generate_all(self.root, (DEFAULT_MANIFEST, GLASS_MANIFEST, END_MANIFEST))))
 
     def test_end_exports_keep_reference_models_out_of_runtime_geometry(self):
         outputs = generate(self.root, END_MANIFEST)

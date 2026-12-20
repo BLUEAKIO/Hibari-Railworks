@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the linked-texture Blockbench door project without using the block atlas for waist art."""
+"""Export the linked Blockbench door and utility key models, keeping waist art off the block atlas."""
 from __future__ import annotations
 
 import argparse
@@ -23,7 +23,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = "modeling/guangzhou_2017/exports.json"
 GLASS_MANIFEST = "modeling/guangzhou_2017/glass_exports.json"
 END_MANIFEST = "modeling/guangzhou_2017/glass_end_exports.json"
-DEFAULT_MANIFESTS = (DEFAULT_MANIFEST, GLASS_MANIFEST, END_MANIFEST)
+UTILITY_KEY_MANIFEST = "modeling/utility_key/exports.json"
+HOSHINO_EMERGENCY_MANIFEST = "modeling/hoshino_emergency/exports.json"
+TOKYU_EMERGENCY_MANIFEST = "modeling/tokyu_emergency/exports.json"
+DEFAULT_MANIFESTS = (DEFAULT_MANIFEST, GLASS_MANIFEST, END_MANIFEST, UTILITY_KEY_MANIFEST,
+                     "modeling/hoshino_apg/exports.json", HOSHINO_EMERGENCY_MANIFEST, TOKYU_EMERGENCY_MANIFEST,
+                     "modeling/mtr_psd_emergency/exports.json", "modeling/mtr_apg_emergency/exports.json",
+                     "modeling/lanzhou_emergency/exports.json", "modeling/guangzhou_2017_emergency/exports.json")
 DIRECTIONS = ("north", "east", "south", "west", "up", "down")
 
 

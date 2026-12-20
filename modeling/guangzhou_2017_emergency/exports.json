@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "source": "emergency_doors.bbmodel",
+  "exports": [
+    {
+      "group": "left",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/guangzhou-railway-platform-door/emergency/left.json",
+      "preview_offset": [
+        16,
+        0,
+        0
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "textures": {
+          "push_bar": "hibarirail:block/railway/common/emergency_push_bar",
+          "glass": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_middle",
+          "particle": "#glass"
+        }
+      }
+    },
+    {
+      "group": "right",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/guangzhou-railway-platform-door/emergency/right.json",
+      "preview_offset": [
+        0,
+        0,
+        0
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "textures": {
+          "push_bar": "hibarirail:block/railway/common/emergency_push_bar",
+          "glass": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_middle",
+          "particle": "#glass"
+        }
+      }
+    },
+    {
+      "group": "wide_left",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/guangzhou-railway-platform-door/emergency/wide_left.json",
+      "preview_offset": [
+        32,
+        0,
+        30
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "textures": {
+          "push_bar": "hibarirail:block/railway/common/emergency_push_bar",
+          "glass": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_middle",
+          "particle": "#glass"
+        }
+      }
+    },
+    {
+      "group": "wide_right",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/guangzhou-railway-platform-door/emergency/wide_right.json",
+      "preview_offset": [
+        0,
+        0,
+        30
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "textures": {
+          "push_bar": "hibarirail:block/railway/common/emergency_push_bar",
+          "glass": "hibarirail:block/railway/guangzhou-railway-platform-door/guangzhou_psd_glass_middle",
+          "particle": "#glass"
+        }
+      }
+    }
+  ]
+}

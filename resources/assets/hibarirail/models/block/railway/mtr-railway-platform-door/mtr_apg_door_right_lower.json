@@ -1,0 +1,44 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#leaf",
+    "leaf": "hibarirail:block/railway/mtr-railway-platform-door/mtr_apg_door_bottom_right"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 14],
+      "to": [16, 16, 15],
+      "faces": {
+        "north": {"uv": [8.470588, 0.592593, 16, 10.074074], "texture": "#leaf"},
+        "east": {"uv": [8, 0.592593, 8.470588, 10.074074], "texture": "#leaf"},
+        "south": {"uv": [0.470588, 0.592593, 8, 10.074074], "texture": "#leaf"},
+        "west": {"uv": [0, 0.592593, 0.470588, 10.074074], "texture": "#leaf"},
+        "up": {"uv": [0.470588, 0, 8, 0.592593], "texture": "#leaf"},
+        "down": {"uv": [8, 0.592593, 15.529412, 0], "texture": "#leaf"}
+      }
+    }, {
+      "from": [0, 0, 15],
+      "to": [16, 6, 16],
+      "faces": {
+        "north": {"uv": [8.470588, 10.666667, 16, 14.222222], "texture": "#leaf"},
+        "east": {"uv": [8, 10.666667, 8.470588, 14.222222], "texture": "#leaf"},
+        "south": {"uv": [0.470588, 10.666667, 8, 14.222222], "texture": "#leaf"},
+        "west": {"uv": [0, 10.666667, 0.470588, 14.222222], "texture": "#leaf"},
+        "up": {"uv": [0.470588, 10.074074, 8, 10.666667], "texture": "#leaf"},
+        "down": {"uv": [8, 10.666667, 15.529412, 10.074074], "texture": "#leaf"}
+      }
+    }, {
+      "from": [0, 6, 15],
+      "to": [16, 8, 16],
+      "rotation": {"angle": -45, "axis": "x", "origin": [8, 6, 16]},
+      "faces": {
+        "north": {"uv": [8.470588, 14.814815, 16, 16], "texture": "#leaf"},
+        "east": {"uv": [8, 14.814815, 8.470588, 16], "texture": "#leaf"},
+        "south": {"uv": [0.470588, 14.814815, 8, 16], "texture": "#leaf"},
+        "west": {"uv": [0, 14.814815, 0.470588, 16], "texture": "#leaf"},
+        "up": {"uv": [0.470588, 14.222222, 8, 14.814815], "texture": "#leaf"},
+        "down": {"uv": [8, 14.814815, 15.529412, 14.222222], "texture": "#leaf"}
+      }
+    }
+  ]
+}

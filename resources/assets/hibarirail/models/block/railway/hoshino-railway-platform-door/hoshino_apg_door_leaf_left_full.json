@@ -1,0 +1,76 @@
+{
+	"ambientocclusion": false,
+	"texture_size": [32, 32],
+	"textures": {
+		"panel": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_door_leaf_left",
+		"particle": "#panel"
+	},
+	"elements": [
+		{
+			"from": [1, 18, 11.25],
+			"to": [16, 20, 12.75],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 0, 13]},
+			"faces": {
+				"north": {"uv": [0, 0, 15, 2], "texture": "#panel"},
+				"east": {"uv": [14.05, 11.05, 14.95, 13.95], "texture": "#panel"},
+				"south": {"uv": [15, 0, 0, 2], "texture": "#panel"},
+				"up": {"uv": [14.05, 11.05, 14.95, 13.95], "texture": "#panel"},
+				"down": {"uv": [14.05, 11.05, 14.95, 13.95], "texture": "#panel"}
+			}
+		},
+		{
+			"from": [1, 2, 11.25],
+			"to": [16, 4, 12.75],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 0, 13]},
+			"faces": {
+				"north": {"uv": [0, 14, 15, 16], "texture": "#panel"},
+				"east": {"uv": [14.05, 3.05, 14.95, 6.95], "texture": "#panel"},
+				"south": {"uv": [15, 14, 0, 16], "texture": "#panel"},
+				"up": {"uv": [14.05, 3.05, 14.95, 6.95], "texture": "#panel"},
+				"down": {"uv": [14.05, 3.05, 14.95, 6.95], "texture": "#panel"}
+			}
+		},
+		{
+			"from": [15, 4, 11.25],
+			"to": [16, 18, 12.75],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 0, 13]},
+			"faces": {
+				"north": {"uv": [0.05, 2, 0.45, 14], "texture": "#panel"},
+				"east": {"uv": [14.05, 11.05, 14.95, 13.95], "texture": "#panel"},
+				"south": {"uv": [0.45, 2, 0.05, 14], "texture": "#panel"},
+				"west": {"uv": [14.05, 11.05, 14.95, 13.95], "texture": "#panel"}
+			}
+		},
+		{
+			"from": [1, 4, 11.25],
+			"to": [2, 18, 12.75],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 0, 13]},
+			"faces": {
+				"north": {"uv": [13.525, 2, 13.975, 14], "texture": "#panel"},
+				"east": {"uv": [14.05, 11.05, 14.95, 13.95], "texture": "#panel"},
+				"south": {"uv": [13.975, 2, 13.525, 14], "texture": "#panel"}
+			}
+		},
+		{
+			"from": [0, 2, 11.25],
+			"to": [1, 20, 12.75],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 0, 13]},
+			"faces": {
+				"north": {"uv": [15, 0, 16, 16], "texture": "#panel"},
+				"south": {"uv": [16, 0, 15, 16], "texture": "#panel"},
+				"west": {"uv": [14, 7, 15, 11], "texture": "#panel"},
+				"up": {"uv": [14, 7, 15, 11], "texture": "#panel"},
+				"down": {"uv": [14, 7, 15, 11], "texture": "#panel"}
+			}
+		},
+		{
+			"from": [2, 4, 11.5],
+			"to": [15, 18, 12.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 0, 13]},
+			"faces": {
+				"north": {"uv": [0.575, 2.075, 13.425, 13.925], "texture": "#panel"},
+				"south": {"uv": [13.425, 2.075, 0.575, 13.925], "texture": "#panel"}
+			}
+		}
+	]
+}

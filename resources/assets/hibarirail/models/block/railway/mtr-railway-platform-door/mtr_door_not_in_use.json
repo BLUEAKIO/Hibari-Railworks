@@ -1,0 +1,17 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#leaf",
+    "leaf": "hibarirail:block/railway/mtr-railway-platform-door/mtr_door_not_in_use"
+  },
+  "elements": [
+    {
+      "from": [5, 0, 0],
+      "to": [11, 6, 0],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#leaf"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#leaf"}
+      }
+    }
+  ]
+}

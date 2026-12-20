@@ -1,0 +1,6 @@
+{
+  "parent": "hibarirail:block/railway/common/mtr_empty",
+  "textures": {
+    "particle": "hibarirail:block/railway/mtr-railway-platform-door/mtr_psd_side_light"
+  }
+}
