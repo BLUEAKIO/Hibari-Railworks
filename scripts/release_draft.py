@@ -70,8 +70,8 @@ def config(text):
     versions = {key: values["mod_version_" + key] for key in TARGETS if values["mod_version_" + key]}
     for version in versions.values():
         parse_version("v" + version, "1.20.1")
-    if versions.keys() - {"ymtr"}:
-        require(re.fullmatch(r"[0-9a-f]{40}", source), "Pin the original MTR source to a full commit SHA")
+    if "mtr4" in versions:
+        require(re.fullmatch(r"[0-9a-f]{40}", source), "Pin the separate experimental source to a full commit SHA")
     return versions, source
 
 
@@ -155,7 +155,7 @@ def plan():
             return None
         version = versions[targets[0]]
         tag = "v" + version
-    builds = [{"target": key, "sha": sha if key == "ymtr" else source} for key in targets]
+    builds = [{"target": key, "sha": source if key == "mtr4" else sha} for key in targets]
     return {"tag": tag, "version": version, "sha": sha, "versions": versions, "builds": builds}
 
 

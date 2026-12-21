@@ -9,7 +9,7 @@ version = project.mod_version
 base.archivesName = "HibariRail-MTRAddons-${project.name.capitalize()}-${project.minecraft_version}"
 // Add the railway branch to file names only, keeping the mod version and classifiers separate.
 tasks.withType(AbstractArchiveTask).configureEach {
-	archiveVersion = "${rootProject.artifactVersion}-YMTR"
+	archiveVersion = "${rootProject.artifactVersion}-${project.railBranch}"
 }
 
 java {
@@ -17,12 +17,18 @@ java {
 	withSourcesJar()
 }
 
+// Filter translated metadata with the same encoding on Windows and Linux.
+tasks.withType(ProcessResources).configureEach { filteringCharset = 'UTF-8' }
+
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release = 17
 }
 
 sourceSets.main.java.srcDir(rootProject.file('common/src/main/java'))
+sourceSets.main.java.srcDir(rootProject.file("common/src/$minecraft_version/java"))
+sourceSets.main.java.srcDir("src/$minecraft_version/java")
+if (legacyMtr) sourceSets.main.resources.srcDir(rootProject.file('common/src/1.18.2/resources'))
 sourceSets.main.resources.srcDir(rootProject.file('resources'))
 sourceSets.test.java.srcDir(rootProject.file('common/src/test/java'))
 

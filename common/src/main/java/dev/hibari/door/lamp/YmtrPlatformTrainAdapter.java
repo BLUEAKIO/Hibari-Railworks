@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** YMTR 3.6.7.1 adapter. All coordinates below are distances along a directed train path. */
+/** MTR 3 / YMTR adapter. All coordinates below are distances along a directed train path. */
 public final class YmtrPlatformTrainAdapter {
 	private record Run(long platformId, int first, int last, double entry, double exit) { }
 	private static final class Plan {
@@ -42,15 +42,15 @@ public final class YmtrPlatformTrainAdapter {
 		long topology = platforms.hashCode();
 		final Set<Long> seen = new HashSet<>();
 		final List<PlatformWarningTracker.Observation> observations = new ArrayList<>();
-		for (Siding siding : railway.sidings) for (TrainServer train : siding.getTrains()) {
-			if (!seen.add(train.id) || (!train.getIsOnRoute() && !train.isShunting())
+		for (Siding siding : railway.sidings) for (TrainServer train : TrainApi.trains(siding)) {
+			if (!seen.add(train.id) || (!train.getIsOnRoute() && !TrainApi.shunting(train))
 					|| train.path == null || train.path.isEmpty()) continue;
 			double head = train.getRailProgress();
 			double length = (double) train.trainCars * train.spacing;
 			if (!Double.isFinite(head) || length <= 0 || !Float.isFinite(train.getSpeed())) continue;
 			// An asynchronously regenerated/unfinished path must not break the server tick.
 			try {
-				if (!Double.isFinite(train.getDistance(train.path.size() - 1))) continue;
+				if (!Double.isFinite(TrainApi.distance(train, train.path.size() - 1))) continue;
 			} catch (IndexOutOfBoundsException unavailableDistances) { plans.remove(train.id); continue; }
 			Plan plan = plans.computeIfAbsent(train.id, ignored -> new Plan());
 			boolean newPath = plan.path != train.path || plan.size != train.path.size();
@@ -75,12 +75,12 @@ public final class YmtrPlatformTrainAdapter {
 					PathData segment = train.path.get(i);
 					// PathFinder also uses dwellTime=1 for a reversal with no saved platform ID.
 					// That is not a scheduled platform stop, including in manual driving.
-					if (segment.dwellTime <= 0 || segment.savedRailBaseId != run.platformId || train.isShunting()) continue;
+					if (segment.dwellTime <= 0 || segment.savedRailBaseId != run.platformId || TrainApi.shunting(train)) continue;
 					plannedStop = true; // includes stopWithoutOpeningDoors, independently of door state
-					double stop = train.getDistance(i);
+					double stop = TrainApi.distance(train, i);
 					lastStop = stop;
 					atStop |= Math.abs(head - stop) <= (train.isCurrentlyManual() ? 1 : 0.05)
-							&& (train.isCurrentlyManual() || train.getNextStopId() == run.platformId && train.isAtScheduledStop());
+							&& (train.isCurrentlyManual() || TrainApi.stopped(train, run.platformId));
 				}
 				boolean departed = plannedStop && head > lastStop + 0.05;
 				observations.add(new PlatformWarningTracker.Observation(
@@ -98,7 +98,7 @@ public final class YmtrPlatformTrainAdapter {
 			PathData path = train.path.get(i);
 			Long id = platforms.get(path.getRailProduct()); // also matches intermediate savedRailBaseId == 0
 			if (id == null) continue;
-			double entry = train.getDistance(i - 1), exit = train.getDistance(i);
+			double entry = TrainApi.distance(train, i - 1), exit = TrainApi.distance(train, i);
 			if (!Double.isFinite(entry) || !Double.isFinite(exit) || exit <= entry) continue;
 			int lastIndex = result.size() - 1;
 			if (lastIndex >= 0) {
@@ -119,10 +119,9 @@ public final class YmtrPlatformTrainAdapter {
 		for (int i = 0; i < train.path.size(); i++) {
 			PathData segment = train.path.get(i);
 			hash = 31 * hash + segment.startingPos.asLong();
-			hash = 31 * hash + segment.getEndingPos().asLong();
-			hash = 31 * hash + Double.doubleToLongBits(train.getDistance(i));
+			hash = 31 * hash + TrainApi.pathKey(segment);
+			hash = 31 * hash + Double.doubleToLongBits(TrainApi.distance(train, i));
 			hash = 31 * hash + segment.dwellTime;
-			hash = 31 * hash + (segment.stopWithoutOpeningDoors ? 1 : 0);
 		}
 		return hash;
 	}

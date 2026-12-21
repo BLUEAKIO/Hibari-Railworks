@@ -18,17 +18,17 @@ public final class EmergencyDoorRegression {
 		Vec3 center = Vec3.atCenterOf(pos);
 		EmergencyDoorAccess glass = new EmergencyDoorAccess(4);
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
-			Vec3 platform = center.relative(facing, -1);
-			Vec3 rear = center.relative(facing, 1);
-			Vec3 plane = center.relative(facing, 0.25);
+			Vec3 platform = offset(center, facing, -1);
+			Vec3 rear = offset(center, facing, 1);
+			Vec3 plane = offset(center, facing, 0.25);
 			check(glass.decide(pos, facing, false, platform, false) == KEY_REQUIRED, "unkeyed front");
 			check(glass.decide(pos, facing, false, platform, true) == OPEN, "keyed front");
 			check(glass.decide(pos, facing, false, rear, false) == OPEN, "unkeyed rear");
 			check(glass.decide(pos, facing, false, rear, true) == OPEN, "keyed rear");
 			check(glass.decide(pos, facing, false, plane, false) == KEY_REQUIRED, "on the pane");
-			check(glass.decide(pos.above(), facing, false, plane.relative(facing, -0.01), false) == KEY_REQUIRED,
+			check(glass.decide(pos.above(), facing, false, offset(plane, facing, -0.01), false) == KEY_REQUIRED,
 					"upper half must use the pane, not the block center");
-			check(glass.decide(pos, facing, false, plane.relative(facing, 0.01), false) == OPEN, "just behind pane");
+			check(glass.decide(pos, facing, false, offset(plane, facing, 0.01), false) == OPEN, "just behind pane");
 			check(glass.decide(pos, facing, true, rear, false) == CLOSE, "close from rear");
 			check(glass.decide(pos, facing, true, platform, false) == CLOSE, "close without retaining a key");
 			check(glass.decide(pos, facing, true, platform, true) == CLOSE, "key cannot latch door open");
@@ -47,17 +47,17 @@ public final class EmergencyDoorRegression {
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
 			Direction across = facing.getClockWise();
 			Vec3 center = Vec3.atCenterOf(anchor);
-			check(EmergencyDoorPart.endAt(anchor, facing, center.relative(across, 0.25)) == EmergencyDoorPart.END_RIGHT, "right hinge");
-			check(EmergencyDoorPart.endAt(anchor, facing, center.relative(across, -0.25)) == EmergencyDoorPart.END_LEFT, "left hinge");
+			check(EmergencyDoorPart.endAt(anchor, facing, offset(center, across, 0.25)) == EmergencyDoorPart.END_RIGHT, "right hinge");
+			check(EmergencyDoorPart.endAt(anchor, facing, offset(center, across, -0.25)) == EmergencyDoorPart.END_LEFT, "left hinge");
 			for (EmergencyDoorPart first : EmergencyDoorPart.values()) {
 				if (first.column != 0) continue;
 				for (int column = 0; column < first.width; column++) {
 					var part = first.at(column);
 					check(part.anchor(anchor.relative(across, column), facing).equals(anchor), "group across chunk boundary");
 					var closed = shapes.slice(part, facing, 0, false);
-					var plane = Vec3.atCenterOf(BlockPos.ZERO).relative(facing, (8 - shapes.inset) / 16d);
+					var plane = offset(Vec3.atCenterOf(BlockPos.ZERO), facing, (8 - shapes.inset) / 16d);
 					for (double offset : new double[] {-0.49, 0, 0.49}) {
-						check(closed.bounds().contains(plane.relative(across, offset)), "no hole at the closed seam");
+						check(closed.bounds().contains(offset(plane, across, offset)), "no hole at the closed seam");
 					}
 					check(shapes.slice(part, facing, 0, true).isEmpty(), "no closed footprint on platform");
 					if (shapes.inset == 3) {
@@ -79,7 +79,7 @@ public final class EmergencyDoorRegression {
 						check(opened.isEmpty() && tip.isEmpty(), "wide doorway clears completely");
 						continue;
 					}
-					Vec3 edge = Vec3.atCenterOf(BlockPos.ZERO).relative(across, part.right() ? 0.45 : -0.45);
+					Vec3 edge = offset(Vec3.atCenterOf(BlockPos.ZERO), across, part.right() ? 0.45 : -0.45);
 					check(opened.bounds().contains(edge), "correct hinge");
 					check(!opened.bounds().contains(Vec3.atCenterOf(BlockPos.ZERO)), "passage is open");
 					check(!tip.isEmpty(), "open leaf projects onto platform");
@@ -104,5 +104,9 @@ public final class EmergencyDoorRegression {
 
 	private static void check(boolean allowed, String description) {
 		if (!allowed) throw new AssertionError(description);
+	}
+
+	private static Vec3 offset(Vec3 point, Direction direction, double distance) {
+		return point.add(direction.getStepX() * distance, direction.getStepY() * distance, direction.getStepZ() * distance);
 	}
 }

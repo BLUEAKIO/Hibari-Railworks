@@ -24,17 +24,23 @@ repositories {
 	}
 }
 
+def hibariRunDir = legacyMtr ? '../run/1.18.2' : '../run'
+
 loom {
 	splitEnvironmentSourceSets()
 	mixin {
+		add sourceSets.main, 'hibarirail.common.refmap.json'
 		// Keep runtime config references independent of the published JAR filename.
 		add sourceSets.client, 'hibarirail.client.refmap.json'
 	}
 	runs {
-		client { runDir = '../run' }
-		server { runDir = '../run' }
+		client {
+			runDir = hibariRunDir
+		}
+		server {
+			runDir = hibariRunDir
+		}
 	}
-
 	mods {
 		"hibari-railworks" {
 			sourceSet sourceSets.main
@@ -46,6 +52,46 @@ loom {
 
 sourceSets.client.java.srcDir(rootProject.file('common/src/client/java'))
 
+// Use the same archive for Loom's compile classpath and Fabric's development loader.
+// Keep the tracked baseline and any other mods in run/mods untouched.
+def railJarName = "MTR-fabric-${project.railVersion}.jar"
+def railJar = file("local-deps/$railJarName")
+if (!railJar.isFile()) railJar = rootProject.file("run/mods/$railJarName")
+if (!railJar.isFile()) {
+	throw new GradleException("Missing $railJarName in fabric/local-deps or run/mods")
+}
+
+def fabricMetadata = { File jar ->
+	new java.util.zip.ZipFile(jar).withCloseable { zip ->
+		def entry = zip.getEntry('fabric.mod.json')
+		entry == null ? null : new groovy.json.JsonSlurper().parse(zip.getInputStream(entry), 'UTF-8')
+	}
+}
+def railMetadata = fabricMetadata(railJar)
+if (railMetadata?.id != 'mtr' || railMetadata.version != project.railVersion) {
+	throw new GradleException("Expected mtr ${project.railVersion} in $railJar, found ${railMetadata?.id} ${railMetadata?.version}")
+}
+
+if (!legacyMtr) {
+	def modsDir = layout.buildDirectory.dir('ymtr-runtime/mods')
+	def prepareMods = tasks.register('prepareYmtrRuntimeMods', Sync) {
+		group = 'minecraft'
+		description = 'Stage the selected YMTR and other local Fabric mods for development'
+		into modsDir
+		duplicatesStrategy = DuplicatesStrategy.FAIL
+		from railJar
+		from(rootProject.file('run/mods')) {
+			include '*.jar'
+			// Identify MTR by mod id, including renamed copies, without excluding MTR add-ons.
+			exclude { entry -> !entry.directory && (entry.file.hidden || fabricMetadata(entry.file)?.id == 'mtr') }
+		}
+	}
+	tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+		dependsOn prepareMods
+		systemProperty 'fabric.modsFolder', modsDir.get().asFile.absolutePath
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -55,26 +101,20 @@ dependencies {
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
-	modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
-	def ymtrJarName = "MTR-fabric-${project.ymtr_version}.jar"
-	// Additional API snapshots stay outside run/mods to avoid loading two YMTR versions.
-	def ymtrJar = file("local-deps/${ymtrJarName}")
-	if (!ymtrJar.isFile()) ymtrJar = rootProject.file("run/mods/${ymtrJarName}")
-	if (!ymtrJar.isFile()) {
-		throw new GradleException("Missing YMTR ${ymtrJarName} in fabric/local-deps or run/mods")
-	}
-	modCompileOnly files(ymtrJar)
+	if (!legacyMtr) modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
+	if (legacyMtr) modImplementation files(railJar)
+	else modCompileOnly files(railJar)
 	// Sodium 0.5.x compiles chunks through its own BlockRenderContext. This
 	// compile-only dependency is never bundled; the optional mixin config is
 	// disabled when Sodium is absent.
-	modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
+	if (!legacyMtr) modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
 	compileOnly "io.github.llamalad7:mixinextras-fabric:${project.mixinextras_version}"
 	// Keep both APIs on the compile classpath without bundling either mod.
 	def yjcmJar = rootProject.file("run/mods/${project.yjcm_jar}")
 	def anteJar = rootProject.file("run/mods/${project.ante_jar}")
-	if (yjcmJar.isFile()) modCompileOnly files(yjcmJar)
+	if (!legacyMtr && yjcmJar.isFile()) modCompileOnly files(yjcmJar)
 	// ANTE remains an external runtime dependency; keep its compile-only classpath.
-	if (anteJar.isFile()) compileOnly files(anteJar)
+	if (!legacyMtr && anteJar.isFile()) compileOnly files(anteJar)
 
 }
 
@@ -88,6 +128,7 @@ tasks.register("krRegressionTest", JavaExec) {
 	workingDir = layout.buildDirectory.dir("kr-regression-test").get().asFile
 	doFirst { workingDir.mkdirs() }
 }
+
 
 tasks.register("compileGuangzhouBranchRegression", JavaCompile) {
 	group = "verification"
@@ -117,7 +158,26 @@ tasks.named("check") {
 processResources {
 	def version = project.version
 	inputs.property "version", version
+	inputs.property 'minecraft', project.minecraft_version
+	if (legacyMtr) {
+		exclude 'hibarirail.sodium.mixins.json'
+		doLast {
+			def metadata = new File(destinationDir, 'fabric.mod.json')
+			def mod = new groovy.json.JsonSlurper().parse(metadata)
+			mod.description = mod.description.replace('1.20.1', project.minecraft_version)
+			mod.depends.minecraft = '1.18.2'
+			mod.depends.mtr = project.railVersion
+			mod.depends.remove('fabric-api')
+			mod.depends.fabric = '*'
+			mod.remove('suggests')
+			mod.mixins.add('hibarirail.mtr.mixins.json')
+			mod.mixins.removeAll { it instanceof Map && it.config.contains('sodium') }
+			metadata.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mod)), 'UTF-8')
+		}
+	}
 
+	// Fabric API discovers built-in packs under resourcepacks/. Forge uses the shared path directly.
+	filesMatching('hibari-ymtr-font-compat/**') { entry -> entry.path = "resourcepacks/${entry.path}" }
 	filesMatching("fabric.mod.json") {
 		expand "version": version
 	}
@@ -176,3 +236,5 @@ if (project.hasProperty('krRuntimeChecks')) {
 		}
 	}
 }
+
+if (legacyMtr) apply from: '../gradle/hibari-legacy.gradle'

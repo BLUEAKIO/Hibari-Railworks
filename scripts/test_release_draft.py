@@ -51,9 +51,18 @@ class ReleaseDraftTest(unittest.TestCase):
             values = {'ymtr': '1.1.1', target: '1.2.0'}
             spec = self.select(**values)
             self.assertEqual(spec['tag'], 'v1.2.0')
-            self.assertEqual(spec['builds'], [{'target': target, 'sha': SHA if target == 'ymtr' else PIN}])
+            self.assertEqual(spec['builds'], [{'target': target, 'sha': PIN if target == 'mtr4' else SHA}])
         spec = self.select(**dict.fromkeys(draft.TARGETS, '1.2.0'))
         self.assertEqual(len(spec['builds']), len(draft.TARGETS))
+
+    def test_both_main_targets_follow_the_same_commit(self):
+        values = settings(ymtr='1.2.0', mtr3='1.2.0').replace(PIN, '')
+        (self.root / 'gradle.properties').write_text(values, encoding='utf-8')
+        self.assertEqual(draft.plan()['builds'], [{'target': name, 'sha': SHA} for name in ('ymtr', 'mtr3')])
+        self.previous.return_value = values
+        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
+            self.api.side_effect = [{'draft': False, 'tag_name': 'v1.2.0'}, {'object': {'type': 'commit', 'sha': PIN}}]
+            self.assertEqual(draft.plan()['builds'], [{'target': name, 'sha': PIN} for name in ('ymtr', 'mtr3')])
 
     def test_conflict_removal_or_invalid_setting(self):
         for values in [{'ymtr': '1.2.0', 'mtr3': '1.3.0'}, {'ymtr': '1.2.0/invalid'}, {},
@@ -63,7 +72,7 @@ class ReleaseDraftTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             draft.config(settings(ymtr='1.2.0') + '\nmod_version_ymtr=1.2.1')
         with self.assertRaises(ValueError):
-            draft.config(settings(ymtr='1.2.0', mtr3='1.2.0').replace(PIN, 'main'))
+            draft.config(settings(ymtr='1.2.0', mtr4='1.2.0').replace(PIN, 'main'))
 
     def test_legacy_download_and_missing_asset(self):
         old = {'tag_name': '1.20.1-v1.1.1', 'draft': False,

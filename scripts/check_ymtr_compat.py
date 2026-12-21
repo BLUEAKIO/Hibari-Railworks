@@ -115,14 +115,19 @@ def resolve(classes, owner, field, name, descriptor, seen=None):
     return None
 
 
-def check(platform, mod_version):
+def check(platform, legacy, mod_version):
+    baseline = '1.18.2-3.2.2-hotfix-1' if legacy else BASELINE
+    versions = (baseline,) if legacy else VERSIONS
+    output = 'build/1.18.2/libs' if legacy else 'build/libs'
+    game = baseline.split('-', 1)[0]
+    branch = 'MTR' if legacy else 'YMTR'
     apis = {}
-    for version in VERSIONS:
+    for version in versions:
         # Only Fabric's baseline is installed in the default game directory.
         directory = 'run/mods' if platform == 'fabric' and version == BASELINE else f'{platform}/local-deps'
         path = ROOT / directory / f'MTR-{platform}-{version}.jar'
         apis[version] = read_ymtr(path, platform, version)
-    jars = list((ROOT / platform / 'build/libs').glob(f'HibariRail-MTRAddons-{platform.title()}-1.20.1-{mod_version}-YMTR.jar'))
+    jars = list((ROOT / platform / output).glob(f'HibariRail-MTRAddons-{platform.title()}-{game}-{mod_version}-{branch}.jar'))
     assert len(jars) == 1, jars
     references, referenced_classes, targets = set(), set(), set()
     with ZipFile(jars[0]) as jar:
@@ -132,20 +137,27 @@ def check(platform, mod_version):
                 references.update(ref for ref in info.references if ref[1].startswith('mtr/'))
                 referenced_classes.update(c for c in info.classes if c.startswith('mtr/'))
         if platform == 'fabric':
-            assert json.loads(jar.read('fabric.mod.json'))['depends']['mtr'] == '>=' + BASELINE
+            assert json.loads(jar.read('fabric.mod.json'))['depends']['mtr'] == (baseline if legacy else '>=' + baseline)
             configs = json.loads(jar.read('fabric.mod.json'))['mixins']
             config_name = 'hibarirail.client.mixins.json'
             assert any(isinstance(entry, dict) and entry.get('config') == config_name for entry in configs), config_name
         else:
             dependencies = jar.read('META-INF/mods.toml').decode('utf8').split('[[dependencies.hibarirail]]')[1:]
             mtr = [entry for entry in dependencies if 'modId="mtr"' in entry]
-            assert len(mtr) == 1 and 'mandatory=true' in mtr[0] and f'versionRange="[{BASELINE},)"' in mtr[0], mtr
+            required = f'[{baseline}]' if legacy else f'[{baseline},)'
+            assert len(mtr) == 1 and 'mandatory=true' in mtr[0] and f'versionRange="{required}"' in mtr[0], mtr
             config_name = 'hibarirail.forge.mixins.json'
             assert f'MixinConfigs: {config_name}' in jar.read('META-INF/MANIFEST.MF').decode('utf8'), config_name
         config = json.loads(jar.read(config_name))
         editor_mixins = {'EditNameColorScreenBaseAccessor', 'EditStationScreenMixin', 'EditRouteScreenMixin'}
         assert editor_mixins.issubset(config['client']), f'{platform}: missing YMTR editor hooks'
         package = config['package'].replace('.', '/')
+        if legacy:
+            targets.update({(True, 'mtr/data/Siding', 'trains', 'Ljava/util/Set;'),
+                            (True, 'mtr/data/Train', 'distances', 'Ljava/util/List;'),
+                            (True, 'mtr/block/BlockPSDAPGDoorBase$TileEntityPSDAPGDoorBase', 'open', 'I')})
+            assert 'hibarirail.mtr.mixins.json' in jar.namelist()
+            assert 'DoorModelAccessor' in config['client']
         # Tokyu uses baked leaves. No native renderer calls or texture redirects are needed.
         assert 'RenderPSDAPGDoorMixin' not in config['client'], platform
         renderer = 'dev/hibari/client/render/HoshinoPsdDoorRenderer'
@@ -197,14 +209,14 @@ def check(platform, mod_version):
             inherited += 1
             continue
         assert all(found.values()), f'{platform}: incompatible {owner}.{name}{descriptor}: {found}'
-        old_flags = found[BASELINE][1]
+        old_flags = found[baseline][1]
         for version, (_, flags) in found.items():
             assert (old_flags & 0x8) == (flags & 0x8), f'{version}: static changed: {owner}.{name}'
             assert (old_flags & 0x7) == (flags & 0x7), f'{version}: visibility changed: {owner}.{name}'
         checked += 1
-    print(f'{platform}: {len(referenced_classes)} YMTR classes, {checked} member references/Mixin targets match '
-          f'{", ".join(VERSIONS)}; {inherited} Minecraft-inherited references deferred to compilation; '
-          f'minimum {BASELINE}')
+    print(f'{platform}: {len(referenced_classes)} railway classes, {checked} member references/Mixin targets match '
+          f'{", ".join(versions)}; {inherited} Minecraft-inherited references deferred to compilation; '
+          f'baseline {baseline}')
 
 
 if __name__ == '__main__':
@@ -213,6 +225,8 @@ if __name__ == '__main__':
     assert defaults == [BASELINE], f'Expected default YMTR {BASELINE}, got {defaults}'
     parser = argparse.ArgumentParser()
     parser.add_argument('--mod-version', help='Check an explicit version instead of the current build')
-    mod_version = artifact_version(parser.parse_args().mod_version)
+    parser.add_argument('--legacy', action='store_true', help='Verify against original MTR 3 on 1.18.2')
+    args = parser.parse_args()
+    mod_version = artifact_version(args.mod_version)
     for platform in ('fabric', 'forge'):
-        check(platform, mod_version)
+        check(platform, args.legacy, mod_version)

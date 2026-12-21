@@ -1,9 +1,4 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
-
-name: Fabric and Forge build (1.20.1)
+name: Fabric and Forge build
 run-name: '${{ github.head_ref || github.ref_name }}: ${{ github.event.head_commit.message || github.event.pull_request.title }}'
 on: [pull_request, push]
 
@@ -13,6 +8,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - game: '1.20.1'
+            checks: ''
+          - game: '1.18.2'
+            checks: '--legacy'
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -34,11 +37,12 @@ jobs:
 
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: build
-        run: ./gradlew build
-
-      - name: verify distributable jars
-        run: python3 scripts/check_extshape_compat.py
-
-      - name: check YMTR compatibility across supported API snapshots
-        run: python3 scripts/check_ymtr_compat.py
+      - name: Fetch and verify MTR 3.2.2-hotfix-1
+        if: matrix.game == '1.18.2'
+        run: python3 scripts/fetch_mtr_1182.py
+      - name: Build both loaders
+        run: ./gradlew build -Pminecraft_version=${{ matrix.game }}
+      - name: Verify distributable jars and railway API
+        run: |
+          python3 scripts/check_extshape_compat.py ${{ matrix.checks }}
+          python3 scripts/check_ymtr_compat.py ${{ matrix.checks }}

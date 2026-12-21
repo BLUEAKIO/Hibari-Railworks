@@ -1,6 +1,6 @@
 # 开发与构建
 
-Minecraft 1.20.1，Java 17，Fabric 为主要开发端。根目录统一管理两端：
+Minecraft 1.20.1 与 1.18.2，Java 17，Fabric 为主要开发端。根目录统一管理两端：
 
 | 目录 | 内容 |
 | --- | --- |
@@ -13,7 +13,29 @@ Minecraft 1.20.1，Java 17，Fabric 为主要开发端。根目录统一管理�
 
 不建立根目录 src。Fabric 和 Forge 直接打包 resources 中的竖直台阶、横条（上、下）、竖条和竖直楼梯模型，竖直楼梯引用本地父模型 hibarirail:block/vertical_stairs。两端共用带来源声明的形状实现，Fabric 保留竖直台阶和横条按玩家朝向放置的行为。
 
-## 命令
+## 多版本构建
+
+默认目标为 1.20.1 + YMTR；1.18.2 使用原版 MTR 3.2.2-hotfix-1。每次构建选择一个游戏版本，生成 Fabric 和 Forge 两份包。首次构建 1.18.2 时执行以下命令，下载脚本会校验两份外部依赖的 SHA-512；依赖不随模组打包。
+
+~~~powershell
+python scripts/fetch_mtr_1182.py
+.\gradlew.bat "-Pminecraft_version=1.18.2" build
+python scripts/check_extshape_compat.py --legacy
+python scripts/check_ymtr_compat.py --legacy
+~~~
+
+旧版产物在各加载器的 `build/1.18.2/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.18.2-<yyyyMMdd-HHmmss>-MTR.jar`。日常构建检查两个版本，发布时只打包版本号有变动的组合。旧版共用源码由 `scripts/legacy_sources.py` 转换，平台差异放在各模块 `src/1.18.2` 下。请修改源码或转换规则，不直接编辑 `build/1.18.2/generated/legacy`。
+
+| 目标 | Fabric | Forge |
+| --- | --- | --- |
+| 1.18.2 + MTR | `runFabricClient1_18_2` | `runForgeClient1_18_2` |
+| 1.20.1 + YMTR | `runFabricClient1_20_1` | `runForgeClient1_20_1` |
+
+1.18.2 的开发目录为 `run/1.18.2` 与 `forge/run/1.18.2`。1.20.1 继续使用 `run` 与 `forge/run`。可以在根目录用 `gradlew.bat <任务名>` 选择版本。旧版不启用 1.20.1 专用的 Sodium 适配和 YMTR 字体包。
+
+1.18.2 客户端回归可在对应启动任务后添加 `-PkrRuntimeChecks`，并从 `-PkrLineSettingsChecks`（线路、供电、编号及保存）与 `-PkrWaistPowerChecks`（腰线、供电及门体）中选择一项。测试世界单独创建。屏蔽门页按公开物品顺序核对，兰州门通过独立放置用例检查。
+
+## 1.20.1 命令
 
 - `gradlew.bat build`：同时构建 Fabric 和 Forge，运行 Fabric 回归测试。
 - `gradlew.bat runFabricClient`：Fabric 开发客户端，运行目录 run/。
@@ -116,17 +138,16 @@ Hoshino 全高和双轨半高滑门在站台有可用线路、门组完整且未
 
 GitHub Actions、显式传入 `-Pmod_version=<版本>` 或无 `.git` 的源码包使用模组版本命名。两个兼容性检查脚本默认匹配本次提交；检查指定版本时加 `--mod-version <版本>`。
 
-正式包输出到 `fabric/build/libs` 和 `forge/build/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<模组版本>-YMTR.jar`。推送及 PR 工作流构建并检查两端；发布流程只上传验证通过的安装包。
+1.20.1 + YMTR 的正式包输出到 `fabric/build/libs` 和 `forge/build/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<模组版本>-YMTR.jar`。推送及 PR 工作流构建并检查两端；发布流程只上传验证通过的安装包。
 
 ### 发布草稿
 
 在 `1.20.1` 分支的 `gradle.properties` 中只改本次要发布的版本号，不写 v。改一项就发一组，同时更新多组时填写同一个新版本号。普通开发构建仍使用 `mod_version`，不影响发布。
 
 - `mod_version_ymtr`：1.20.1 + YMTR，源码取触发工作流的提交。
-- `mod_version_mtr3`：1.18.2 + MTR 3。
-- `mod_version_mtr4`：1.20.1 + MTR 4。
+- `mod_version_mtr3`：1.18.2 + MTR 3.2.2-hotfix-1，同样使用触发工作流的提交。
 
-原版 MTR 在首次正式发布前留空。发布前核对 `mtr_release_source` 指向本仓库中已验证的多版本源码提交（完整 SHA），只更新源码指针不会产生草稿。
+每个组合首次发布前留空，发布后保留上次版本号。两项一起改成 1.2.0 会生成一份草稿，包含两版各自的 Fabric、Forge 共四个安装包。下次只把 1.18.2 改成 1.2.1 时，只构建这版的两个包；下载区仍会列出 1.20.1 的 1.2.0 下载链接。不要提前清空旧值或复用已发布的版本号。
 
 例如把 `mod_version_ymtr` 改成 `1.2.0` 并推送。Actions 构建并检查双端后准备 `Hibari Railworks v1.2.0` 草稿，标签为 `v1.2.0`。未更新的组合保留历史附件直链。预发布版本（如 `1.2.0-rc.1`）会勾选预发布。维护者在 GitHub Releases 中检查附件、补写日志，再手动发布。不要提前创建同名标签。
 
