@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "source": "door_pair.bbmodel",
+  "exports": [
+    {
+      "group": "body_left",
+      "kind": "block",
+      "preview_offset": [
+        0,
+        0,
+        0
+      ],
+      "output": "resources/assets/hibarirail/models/block/railway/tokyu-railway-platform-door/tokyu_psd_door_leaf_left_full.json",
+      "settings": {
+        "format_version": "26.3",
+        "credit": "Made with Blockbench",
+        "ambientocclusion": false,
+        "texture_size": [
+          32,
+          32
+        ],
+        "textures": {
+          "2": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_door_leaf_left",
+          "particle": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_door_leaf_left"
+        },
+        "display": {
+          "thirdperson_righthand": {
+            "scale": [
+              0.3,
+              0.3,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "group": "body_right",
+      "kind": "block",
+      "preview_offset": [
+        -16,
+        0,
+        0
+      ],
+      "output": "resources/assets/hibarirail/models/block/railway/tokyu-railway-platform-door/tokyu_psd_door_leaf_right_full.json",
+      "settings": {
+        "format_version": "26.3",
+        "credit": "Made with Blockbench",
+        "ambientocclusion": false,
+        "texture_size": [
+          32,
+          32
+        ],
+        "textures": {
+          "2": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_door_leaf_right",
+          "particle": "hibarirail:block/railway/tokyu-railway-platform-door/tokyu_psd_door_leaf_right"
+        },
+        "display": {
+          "thirdperson_righthand": {
+            "scale": [
+              0.3,
+              0.3,
+              0.3
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

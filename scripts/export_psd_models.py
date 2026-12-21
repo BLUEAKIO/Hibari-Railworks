@@ -27,7 +27,8 @@ UTILITY_KEY_MANIFEST = "modeling/utility_key/exports.json"
 HOSHINO_EMERGENCY_MANIFEST = "modeling/hoshino_emergency/exports.json"
 TOKYU_EMERGENCY_MANIFEST = "modeling/tokyu_emergency/exports.json"
 DEFAULT_MANIFESTS = (DEFAULT_MANIFEST, GLASS_MANIFEST, END_MANIFEST, UTILITY_KEY_MANIFEST,
-                     "modeling/hoshino_apg/exports.json", HOSHINO_EMERGENCY_MANIFEST, TOKYU_EMERGENCY_MANIFEST,
+                     "modeling/hoshino_apg/exports.json", "modeling/tokyu/exports.json",
+                     HOSHINO_EMERGENCY_MANIFEST, TOKYU_EMERGENCY_MANIFEST,
                      "modeling/mtr_psd_emergency/exports.json", "modeling/mtr_apg_emergency/exports.json",
                      "modeling/lanzhou_emergency/exports.json", "modeling/guangzhou_2017_emergency/exports.json")
 DIRECTIONS = ("north", "east", "south", "west", "up", "down")

@@ -22,7 +22,7 @@ python -m pip install -r scripts/requirements-modeling.txt
 python scripts/check_extshape_compat.py
 ```
 
-可用 -PpsdPython 指定装好依赖的 Python 解释器。导出任务统一生成 40 份 JSON，包含本页的广州工程及[多功能钥匙、Hoshino 半高门和各款应急门](modeling/README.md)；构建只检查导出一致性，不静默覆盖编辑结果。不要直接修改生成 JSON。
+可用 -PpsdPython 指定装好依赖的 Python 解释器。导出任务统一生成 46 份 JSON，包含本页的广州工程及[多功能钥匙、Hoshino 半高门、Tokyu 双门和各款应急门](modeling/README.md)；构建只检查导出一致性，不静默覆盖编辑结果。不要直接修改生成 JSON。
 
 ## 门扇腰线与固定提示贴纸
 

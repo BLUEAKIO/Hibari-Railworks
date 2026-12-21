@@ -76,9 +76,13 @@ Forge 与 Fabric 尚未达到所有交互和渲染行为完全一致：原生站
 
 2026-12-13 本轮实测：Java 17 下 Fabric 与 Forge 均完成上述交互回归，两个报告的 success 均为 true、stage 均为 14。编号 A01/A02 和外侧 2车3门/2车4门均完成服务端保存、磁盘重读与客户端同步；切换到 YMTR 无编辑权限的冒险模式后拒绝覆盖。测试只使用新建 qa-fixes-* 世界，没有打开原存档。根目录双端 build --offline、令牌桶并发回归、Release 标签回归和发行包检查通过；这不等同于完整旧世界、全部门款画面或正式安装包的全场景验收。
 
-双端通过 PsdLampRenderer 绘制独立门灯，亮灯满亮：Hoshino 全高 #FFFF00、Tokyu #FF8000、广州 2017 #FF8C00、兰州 #FF8800。Hoshino 双轨半高门的灯位于固定门箱，外侧编号随左扇进入对应轨道。公开版不包含列车预警。
+双端通过 PsdLampRenderer 绘制独立门灯，亮灯满亮：Hoshino 全高 #FFFF00、Tokyu #FF8000、广州 2017 #FF8C00、兰州 #FF8800。Hoshino 双轨半高门的灯位于固定门箱，共箱两侧按各自门组独立控制。全开时胶条外露 1/16 格，空槽按实际收纳轨道封闭。外侧编号与左扇共用本帧位移。
 
-默认全高、默认半高、Hoshino 全高、Tokyu、兰州、广州 2017 具有标准、加宽和单扇端部应急门。标准双扇占两格，加宽双扇占三格，端门占一格。站台侧开门需要多功能钥匙，轨道侧可直接开启。碰撞箱在开合过半时切换，选取框跟随转动。实体不触发防夹暂停，门扇外伸不能覆盖已有方块。兰州沿用只注册、不在创造模式页列出的规则。
+Hoshino 全高和双轨半高滑门在站台有可用线路、门组完整且未锁定、未被红石接管时，按 YMTR 列车的实际路径触发黄色门灯预警。预警距离取当前速度下约 5 秒的行程，限制在 50～200 格。计划停靠的列车确认到站停稳后解除预警，离站时不重复触发；通过列车须等车尾越过站台末端 2 格并确认净空。预警期间黄灯亮 10 刻、灭 10 刻，其余时间按门扇开度显示。预警只控制门灯，不发出开关门指令。
+
+门灯逻辑回归随根构建执行。独立世界验收使用客户端任务加 -PkrRuntimeChecks -PkrLampChecks。
+
+默认全高、默认半高、Hoshino 全高、Tokyu、兰州、广州 2017 具有标准、加宽和单扇端部应急门。标准双扇占两格，加宽双扇占三格，端门占一格。站台侧开门需要多功能钥匙，轨道侧可直接开启。碰撞箱在开合过半时切换，选取框跟随转动。实体不触发防夹暂停，门扇外伸不能覆盖已有方块。兰州沿用只注册、不在创造模式页列出的规则。广州三种应急门也暂时隐藏，原存档可继续使用。
 
 2026-12-13 门灯同步验证：两端根构建 build --offline 与发行包检查通过。KR 两端已在独立新建测试世界完成昼夜亮灭专项检查；Hibari 本轮未单独启动客户端验收门灯，不将 KR 的实测结果视为 Hibari 的实机验收。
 
@@ -96,7 +100,7 @@ Forge 与 Fabric 尚未达到所有交互和渲染行为完全一致：原生站
 
 自动回归覆盖供电默认值、实际磁盘保存、混合／隐藏线路、六对交替、四朝向、完整／不完整扫描、增删及布局重读。专项客户端测试入口使用 `-PkrRuntimeChecks -PkrLineSettingsChecks` 或 `-PkrRuntimeChecks -PkrWaistPowerChecks`；后者加 `-I scripts/guangzhou-waist-power-runtime.gradle` 时使用独立运行目录和全新 QA 世界。启动前仍须取得本次许可，报告必须为本次运行产生。
 
-本轮移植尚未启动 Hibari 客户端。KR 的双端实测结果不等同于 Hibari 的实机验收；Hibari 的选择器、供电联动、门扇随动及重载后显示仍待单独验收。没有同步 KR 内部 docs、Figma 标识、Hoshino 专用预警或 KR 独有注册。
+本轮移植尚未启动 Hibari 客户端。KR 的双端实测结果不等同于 Hibari 的实机验收；Hibari 的选择器、供电联动、门扇随动及重载后显示仍待单独验收。没有同步 KR 内部 docs、Figma 标识或 KR 独有注册。
 
 本轮根目录 `exportPsdModels build --offline` 通过 Fabric、Forge 构建、29 项导出测试、供电与门排持久化回归；两端发行包与 YMTR 3.6.7.1／3.6.7.2 接口兼容检查通过，最低版本不变。检查覆盖 603 项共有资源、Hibari 元数据、LGPL 与第三方许可、Mixin 映射表及测试代码隔离；构建和发布工作流继续从根目录构建、检查两端。日志位于 `build/kr-power-sync-checks/build-offline.log` 与 `artifact-checks.log`，均为本地生成文件，不代表已完成上述实机项目。
 
@@ -106,7 +110,7 @@ Forge 与 Fabric 尚未达到所有交互和渲染行为完全一致：原生站
 
 同时补齐 Fabric 的 Tokyu 单格玻璃盖板空白规则，使其与 KR 和现有 Forge 行为一致。公开编辑工程只保留纹理相对路径，清理旧本机绝对路径；几何、UV、内嵌预览像素和独立 PNG 不变。两份历史贴图脚本的注释也清除内部设计文件和节点标识，注明当前应使用 Blockbench 导出流程。
 
-腰线游戏内验证入口为 `gradlew.bat runFabricClient -PkrRuntimeChecks -PkrWaistChecks --offline` 和对应的 `runForgeClient`，仍需先取得启动许可。测试仅创建独立 qa-guangzhou-waist-* 世界；测试代码与编辑工程不进入发行包。本次同步未启动客户端，门扇开合、正反面、玻璃长短段、端部接缝和资源重载仍待 Hibari 独立实机验收。Hoshino 专用列车预警不属于此次共有功能同步。
+腰线游戏内验证入口为 `gradlew.bat runFabricClient -PkrRuntimeChecks -PkrWaistChecks --offline` 和对应的 `runForgeClient`，仍需先取得启动许可。测试仅创建独立 qa-guangzhou-waist-* 世界；测试代码与编辑工程不进入发行包。本次同步未启动客户端，门扇开合、正反面、玻璃长短段、端部接缝和资源重载仍待 Hibari 独立实机验收。
 
 本地运行 `gradlew.bat build` 时，两端 JAR 的文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<yyyyMMdd-HHmmss>-YMTR.jar`。时间取自 Git HEAD 的提交时间（`%ct`，统一为 UTC+8），同一提交重复构建或仅修改工作区时文件名相同。包内版本仍为 `mod_version`。
 
