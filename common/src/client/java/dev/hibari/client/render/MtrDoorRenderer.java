@@ -99,7 +99,7 @@ final class MtrDoorRenderer<T extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBa
 			}
 			poses.popPose();
 		}
-		OutsideDoorNumberRenderer.render(entity, poses, buffers, light);
+		OutsideDoorNumberRenderer.render(entity, poses, buffers, light, open, 0);
 		GroundGuideRenderer.render(entity, poses, buffers, light, overlay);
 	}
 

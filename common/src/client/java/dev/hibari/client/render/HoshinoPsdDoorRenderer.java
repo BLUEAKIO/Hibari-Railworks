@@ -136,7 +136,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 
 		parts.render(entity, level, poseStack, buffers, light, overlay, guangzhou, facing);
 		poseStack.popPose();
-		OutsideDoorNumberRenderer.render(entity, poseStack, buffers, light);
+		OutsideDoorNumberRenderer.render(entity, poseStack, buffers, light, slide, track);
 		GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
 	}
 

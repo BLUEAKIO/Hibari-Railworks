@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.hibari.client.network.DoorNumberCache;
 import dev.hibari.door.HoshinoApgDoorBlock;
-import dev.hibari.door.HoshinoApgTracks;
 import dev.hibari.door.MainApgDoorBlockEntity;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.BlockPSDTop;
@@ -22,7 +21,7 @@ final class OutsideDoorNumberRenderer {
 	private OutsideDoorNumberRenderer() { }
 
 	static void render(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity, PoseStack pose,
-			MultiBufferSource buffers, int light) {
+			MultiBufferSource buffers, int light, float slide, double track) {
 		if (!(entity.getLevel() instanceof ClientLevel level)) return;
 		var state = entity.getBlockState();
 		if (state.getValue(BlockPSDAPGDoorBase.SIDE) != EnumSide.LEFT) return;
@@ -38,7 +37,7 @@ final class OutsideDoorNumberRenderer {
 		double depth = (camera.x - pos.getX() - 0.5) * facing.getStepX()
 				+ (camera.z - pos.getZ() - 0.5) * facing.getStepZ();
 		// Hoshino's top rail runs from Y=18 to 20, with the outer surface at Z=12.75.
-		double face = hoshinoGate ? (4.75 + HoshinoApgTracks.offset(state.getValue(HoshinoApgDoorBlock.REAR_TRACK))) / 16
+		double face = hoshinoGate ? 4.75 / 16 + track
 				: mainGate ? 7F / 16 : 0.5F;
 		if (depth <= face + OFFSET) return;
 		String label = DoorNumberCache.outsideAt(level, mainGate ? pos.below() : pos);
@@ -49,9 +48,8 @@ final class OutsideDoorNumberRenderer {
 		int width = font.width(label);
 		if (width == 0) return;
 		float scale = Math.min(gate ? 0.012F : 0.024F, (gate ? 0.78F : 1.62F) / (width + 2));
-		// YMTR has already advanced the gate animation. Zero delta samples the same frame.
-		float x = gate ? Math.min(entity.getOpen(0), 1) : -0.5F;
-		if (hoshinoGate) x = HoshinoApgTracks.slide(true, x);
+		// Reuse the leaf transform from this frame, including the selected Hoshino track.
+		float x = gate ? slide : -0.5F;
 		pose.pushPose();
 		pose.translate(0.5, 0, 0.5);
 		pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
