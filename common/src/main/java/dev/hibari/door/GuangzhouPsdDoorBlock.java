@@ -61,9 +61,6 @@ public final class GuangzhouPsdDoorBlock extends BlockPSDDoor {
 	@Override
 	public <T extends BlockEntityMapper> void tick(Level level, BlockPos pos, T blockEntity) {
 		super.tick(level, pos, blockEntity);
-		if (level instanceof ServerLevel serverLevel && blockEntity instanceof GuangzhouPsdDoorBlockEntity door) door.tickWaist(serverLevel);
-		if (level instanceof ServerLevel serverLevel && RedstoneDoorSupport.shouldUpdate(serverLevel, pos, blockEntity.getBlockState())) {
-			RedstoneDoorSupport.update(serverLevel, pos);
-		}
+		if (blockEntity instanceof RedstoneControllableDoor door) door.redstoneTick();
 	}
 }

@@ -34,15 +34,6 @@ def translate(name, src, loader):
         })
     for before, after in replacements.items():
         src = src.replace(before, after)
-    if name in ('GuangzhouPsdDoorBlockEntity', 'HoshinoPsdDoorBlockEntity'):
-        # Original MTR invokes the block ticker only. Both blocks already handle this tick.
-        src, count = re.subn(r'\t@Override\s+public void redstoneTick\(\) \{.*?\n\t\}\n', '', src, flags=re.S)
-        assert count == 1, name
-    if name == 'TokyuPsdDoorBlockEntity':
-        # MTR 3.2.2 does not invoke YMTR's redstoneTick. Restore the cover from the block tick.
-        src = src.replace('\t@Override\n\tpublic void redstoneTick() {\n\t\tsuper.redstoneTick();', '\tvoid checkCover() {')
-    if name == 'TokyuPsdDoorBlock':
-        src = src.replace('super.tick(level, pos, blockEntity);', 'super.tick(level, pos, blockEntity);\n\t\tif (blockEntity instanceof TokyuPsdDoorBlockEntity door) door.checkCover();')
     if name == 'EmergencyDoorBlock':
         src = src.replace('user.serverLevel()', 'user.getLevel()')
     if name == 'SwingEmergencyDoorBlock':

@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -77,5 +78,11 @@ public final class HoshinoApgDoorBlock extends BlockAPGDoor {
 		BlockState cabinet = level.getBlockState(pos);
 		return cabinet.getBlock() instanceof HoshinoApgGlassBlock && cabinet.getValue(FACING) == door.getValue(FACING)
 				&& cabinet.getValue(HALF) == door.getValue(HALF) && cabinet.getValue(SIDE_EXTENDED) == EnumSide.MIDDLE;
+	}
+
+	@Override
+	public <T extends BlockEntityMapper> void tick(Level level, BlockPos pos, T blockEntity) {
+		super.tick(level, pos, blockEntity);
+		if (blockEntity instanceof RedstoneControllableDoor door) door.redstoneTick();
 	}
 }

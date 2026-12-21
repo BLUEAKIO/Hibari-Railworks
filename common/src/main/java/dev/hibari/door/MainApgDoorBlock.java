@@ -3,7 +3,6 @@ package dev.hibari.door;
 import mtr.block.BlockAPGDoor;
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -31,8 +30,6 @@ public final class MainApgDoorBlock extends BlockAPGDoor {
 	@Override
 	public <T extends BlockEntityMapper> void tick(Level level, BlockPos pos, T blockEntity) {
 		super.tick(level, pos, blockEntity);
-		if (level instanceof ServerLevel serverLevel && RedstoneDoorSupport.shouldUpdate(serverLevel, pos, blockEntity.getBlockState())) {
-			RedstoneDoorSupport.update(serverLevel, pos);
-		}
+		if (blockEntity instanceof RedstoneControllableDoor door) door.redstoneTick();
 	}
 }

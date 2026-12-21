@@ -10,9 +10,7 @@ import dev.hibari.station.LinePowerSupply;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Records manual redstone control without overriding YMTR train integration. */
-public final class GuangzhouPsdDoorBlockEntity extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase implements RedstoneControllableDoor {
-	private boolean openedByRedstone;
-	private int doorOpenValue;
+public final class GuangzhouPsdDoorBlockEntity extends RedstoneDoorBlockEntity {
 	private GuangzhouDoorWaist.Selection waistSelection = GuangzhouDoorWaist.DEFAULT_SELECTION;
 	private long waistTick = Long.MIN_VALUE;
 
@@ -44,27 +42,8 @@ public final class GuangzhouPsdDoorBlockEntity extends BlockPSDAPGDoorBase.TileE
 	}
 
 	@Override
-	public void setRedstoneOpen(boolean powered) {
-		if (openedByRedstone == powered) return;
-		openedByRedstone = powered;
-		setOpen(powered ? BlockPSDAPGDoorBase.MAX_OPEN_VALUE : 0);
-	}
-
-	@Override
-	public void setOpen(int open) {
-		doorOpenValue = openedByRedstone ? BlockPSDAPGDoorBase.MAX_OPEN_VALUE : open;
-		super.setOpen(doorOpenValue);
-	}
-
-	public int getDoorOpenValue() {
-		return doorOpenValue;
-	}
-
-	@Override
 	public void readCompoundTag(CompoundTag tag) {
 		super.readCompoundTag(tag);
-		openedByRedstone = tag.getBoolean("redstone_open");
-		doorOpenValue = tag.getInt("open");
 		CompoundTag waist = tag.getCompound("kr_waist");
 		waistSelection = new GuangzhouDoorWaist.Selection(waist.getLong("platform"),
 				LinePowerSupply.byId(waist.getString("supply")).orElse(LinePowerSupply.DEFAULT),
@@ -74,7 +53,6 @@ public final class GuangzhouPsdDoorBlockEntity extends BlockPSDAPGDoorBase.TileE
 	@Override
 	public void writeCompoundTag(CompoundTag tag) {
 		super.writeCompoundTag(tag);
-		tag.putBoolean("redstone_open", openedByRedstone);
 		CompoundTag waist = new CompoundTag();
 		waist.putLong("platform", waistSelection.platformId()); waist.putString("supply", waistSelection.supply().id());
 		waist.putInt("index", waistSelection.index()); waist.putLong("version", waistSelection.layoutVersion());
