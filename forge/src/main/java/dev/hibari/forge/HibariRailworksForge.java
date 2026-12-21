@@ -2,6 +2,7 @@ package dev.hibari.forge;
 
 import dev.hibari.door.HibariRailworksFacilities;
 import dev.hibari.forge.blocks.ForgeBuildingBlocks;
+import dev.hibari.forge.network.ForgeDoorLampNetwork;
 import dev.hibari.forge.network.ForgeDisplayNetwork;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.ModList;
@@ -20,6 +21,7 @@ public final class HibariRailworksForge {
 		HibariRailworksFacilities.register(bus);
 		ForgeCreativeTabs.register(bus);
 		ForgeDisplayNetwork.register();
+		ForgeDoorLampNetwork.register();
 		bus.addListener(ForgeYmtrFontPack::addPack);
 		MinecraftForge.EVENT_BUS.addListener(LegacyExtshapeRecipeMigration::onServerAboutToStart);
 	}

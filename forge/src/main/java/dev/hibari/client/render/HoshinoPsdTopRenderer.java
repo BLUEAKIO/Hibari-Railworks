@@ -1,10 +1,8 @@
 package dev.hibari.client.render;
 
-import mtr.MTRClient;
-import dev.hibari.door.HoshinoPsdDoorBlockEntity;
-import net.minecraft.world.level.Level;
 import dev.hibari.door.HoshinoPsdDoorBlock;
 import dev.hibari.door.HibariRailworksFacilities;
+import dev.hibari.client.network.DoorLampClient;
 import dev.hibari.door.HoshinoPsdGlassBlock;
 import dev.hibari.door.HoshinoPsdGlassEndBlock;
 import dev.hibari.door.HoshinoPsdTopBlockEntity;
@@ -30,6 +28,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -84,7 +83,7 @@ public final class HoshinoPsdTopRenderer extends BlockEntityRendererMapper<Hoshi
 		final int signLight = LightTexture.pack(level.getBrightness(LightLayer.BLOCK, signFront),
 				level.getBrightness(LightLayer.SKY, signFront));
 		if (door) {
-			boolean lit = spec != null && lampLit(level, pos.below(2), facing);
+			boolean lit = spec != null && DoorLampClient.lit(level, pos.below(2));
 			PsdLampRenderer.HOSHINO.render(facing, lit, matrices, buffers, signLight, overlay);
 		}
 		if (spec == null) return;
@@ -237,16 +236,5 @@ public final class HoshinoPsdTopRenderer extends BlockEntityRendererMapper<Hoshi
 	@Override
 	public boolean shouldRenderOffScreen(HoshinoPsdTopBlockEntity entity) {
 		return true;
-	}
-
-	private static boolean lampLit(Level level, BlockPos anchor, Direction facing) {
-		if (!(level.getBlockEntity(anchor) instanceof HoshinoPsdDoorBlockEntity left)) return false;
-		long frame = PsdClientResources.frame();
-		float elapsed = MTRClient.getLastFrameDuration();
-		float first = left.getOpenForRender(frame, elapsed);
-		BlockPos other = anchor.relative(facing.getClockWise());
-		float second = level.hasChunkAt(other) && level.getBlockEntity(other) instanceof HoshinoPsdDoorBlockEntity right
-				? right.getOpenForRender(frame, elapsed) : first;
-		return PsdLampRenderer.hoshinoLit(first, second, level.getGameTime());
 	}
 }

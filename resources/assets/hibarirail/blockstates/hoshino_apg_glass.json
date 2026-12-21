@@ -12,6 +12,14 @@
     {"when": {"half": "lower", "facing": "west", "side": "right|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_right", "y": 90}},
     {"when": {"half": "lower", "facing": "north", "side": "right|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_right", "y": 180}},
     {"when": {"half": "lower", "facing": "east", "side": "right|middle"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_lamp_right", "y": 270}},
+    {"when": {"half": "lower", "facing": "south", "side": "single|right"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_cap_left"}},
+    {"when": {"half": "lower", "facing": "west", "side": "single|right"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_cap_left", "y": 90}},
+    {"when": {"half": "lower", "facing": "north", "side": "single|right"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_cap_left", "y": 180}},
+    {"when": {"half": "lower", "facing": "east", "side": "single|right"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_cap_left", "y": 270}},
+    {"when": {"half": "lower", "facing": "south", "side": "single|left"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_cap_right"}},
+    {"when": {"half": "lower", "facing": "west", "side": "single|left"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_cap_right", "y": 90}},
+    {"when": {"half": "lower", "facing": "north", "side": "single|left"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_cap_right", "y": 180}},
+    {"when": {"half": "lower", "facing": "east", "side": "single|left"}, "apply": {"model": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_cap_right", "y": 270}},
     {"when": {"half": "upper"}, "apply": {"model": "hibarirail:block/railway/common/mtr_empty"}}
   ]
 }

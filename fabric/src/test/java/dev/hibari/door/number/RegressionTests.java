@@ -24,6 +24,7 @@ public final class RegressionTests {
 		dev.hibari.testing.LinePowerSupplyRegression.run();
 		dev.hibari.client.render.PsdRouteIndexRegression.run();
 		dev.hibari.door.EmergencyDoorRegression.run();
+		dev.hibari.door.lamp.DoorLampRegression.run();
 		dev.hibari.door.HoshinoApgRegression.run();
 		dev.hibari.client.render.LanzhouGlassRegression.run();
 		dev.hibari.client.render.PsdGlassRowsRegression.run();

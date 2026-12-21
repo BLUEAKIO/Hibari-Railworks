@@ -22,14 +22,21 @@ public final class HoshinoApgRegression {
 				double b = 12 + HoshinoApgTracks.offset(HoshinoApgTracks.rear(next, facing, true));
 				check(Math.min(a, b) - 0.75 > 11.125 && Math.min(a, b) + 0.75 < 12.875, "front clearance");
 				check(Math.max(a, b) - 0.75 > 13.125 && Math.max(a, b) + 0.75 < 14.875, "rear clearance");
-				check(second.relative(along, -(int) HoshinoApgTracks.slide(false, 31.9F / 32)).equals(cabinet), "right stows flush");
-				check(next.relative(along, -(int) HoshinoApgTracks.slide(true, 31.9F / 32)).equals(cabinet), "left stows flush");
+				// Check both leading edges against the two mouths of the shared pocket.
+				int sign = along.getAxisDirection().getStep();
+				int center = cabinet.get(along.getAxis());
+				for (float open : new float[]{31.9F / 32, 1}) {
+					float right = second.get(along.getAxis()) - sign * HoshinoApgTracks.slide(false, open);
+					float left = next.get(along.getAxis()) - sign * HoshinoApgTracks.slide(true, open);
+					check((center - right) * sign == 1F / 16, "right gasket exposed");
+					check((left - center) * sign == 1F / 16, "left gasket exposed");
+				}
 			}
 		}
 		for (float target : new float[]{0, 0.25F, 0.75F, 0.5F, 1, 0.75F, 0}) {
 			float left = HoshinoApgTracks.slide(true, target);
 			float right = HoshinoApgTracks.slide(false, target);
-			check(left + right == 0 && left - right == target * 2, "symmetric travel after reversal");
+			check(left + right == 0 && left - right == target * 30 / 16, "symmetric travel after reversal");
 		}
 		System.out.println("Hoshino APG: four facings, shared cabinet, track clearance and travel passed");
 	}

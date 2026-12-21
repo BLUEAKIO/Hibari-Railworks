@@ -22,6 +22,7 @@ minecraft {
 					property 'kr.lineSettingsChecks', 'true'
 					property 'kr.runtimeChecksOutput', project.rootProject.file('build/line-power-supply/runtime/forge').absolutePath
 				}
+				if (project.hasProperty('krLampChecks')) property 'kr.lampChecks', 'true'
 				if (project.hasProperty('krWaistChecks')) property 'kr.waistChecks', 'true'
 				mods { kr_runtime_checks { source sourceSets.test } }
 			}

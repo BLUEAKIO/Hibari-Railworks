@@ -1,8 +1,10 @@
 package dev.hibari.forge.network;
 
+import dev.hibari.client.network.DoorLampClient;
 import dev.hibari.client.network.DoorNumberCache;
 import dev.hibari.client.network.StationCodeClient;
 import dev.hibari.client.screen.DoorNumberPreviewScreen;
+import dev.hibari.door.lamp.DoorLampPackets;
 import dev.hibari.door.number.DoorNumberService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +17,10 @@ final class ForgeClientPackets {
 	private ForgeClientPackets() { }
 
 	static void stationSnapshot(CompoundTag snapshot) { if (snapshot != null) StationCodeClient.apply(snapshot); }
+
+	static void lampSnapshot(DoorLampPackets.Snapshot snapshot) {
+		DoorLampClient.receive(snapshot);
+	}
 
 	static void doorNumbers(ResourceLocation dimension, List<DoorNumberService.Entry> entries) {
 		DoorNumberCache.receive(dimension, entries);

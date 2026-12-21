@@ -37,11 +37,6 @@ enum PsdLampRenderer {
 		for (var lamp : values()) if (lamp.model != null) register.accept(lamp.model);
 	}
 
-	static boolean hoshinoLit(float first, float second, long gameTime) {
-		if (first >= 0.995F && second >= 0.995F) return true;
-		return (first > 0.001F || second > 0.001F) && Math.floorMod(gameTime, 20) < 10;
-	}
-
 	static boolean lit(int open) {
 		return open >= BlockPSDAPGDoorBase.MAX_OPEN_VALUE || open > 0 && (System.currentTimeMillis() / 500) % 2 == 0;
 	}

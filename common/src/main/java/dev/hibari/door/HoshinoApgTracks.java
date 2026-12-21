@@ -9,7 +9,7 @@ public final class HoshinoApgTracks {
 
 	private HoshinoApgTracks() { }
 
-	static BlockPos leftLeaf(BlockPos pos, Direction facing, boolean left) {
+	public static BlockPos leftLeaf(BlockPos pos, Direction facing, boolean left) {
 		return left ? pos : pos.relative(facing.getCounterClockWise());
 	}
 
@@ -25,8 +25,8 @@ public final class HoshinoApgTracks {
 	}
 
 	public static float slide(boolean left, float open) {
-		// YMTR deliberately stops just short of 1. Seat the seal flush in the pocket.
-		float travel = open >= 0.995F ? 1 : Math.max(0, open);
+		// YMTR stops just short of 1. Leave the one-pixel meeting gasket outside the cabinet.
+		float travel = (open >= 0.995F ? 1 : Math.max(0, open)) * (15F / 16);
 		return left ? travel : -travel;
 	}
 }

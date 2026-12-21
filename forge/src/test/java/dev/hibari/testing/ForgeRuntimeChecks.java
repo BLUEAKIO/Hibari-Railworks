@@ -86,6 +86,11 @@ public final class ForgeRuntimeChecks {
 			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) waist.tick(); });
 			return;
 		}
+		if (Boolean.getBoolean("kr.lampChecks")) {
+			var lamps = new HoshinoLampRuntimeChecks(output);
+			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) lamps.tick(); });
+			return;
+		}
 		if (Boolean.getBoolean("kr.runtimeChecks")) MinecraftForge.EVENT_BUS.addListener(this::clientTick);
 	}
 

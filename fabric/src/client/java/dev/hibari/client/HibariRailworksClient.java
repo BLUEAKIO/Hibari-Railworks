@@ -1,5 +1,6 @@
 package dev.hibari.client;
 
+import dev.hibari.client.network.DoorLampClient;
 import dev.hibari.client.network.DoorNumberClient;
 import dev.hibari.client.render.YmtrClientInitializer;
 
@@ -15,6 +16,7 @@ public final class HibariRailworksClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		DoorNumberClient.register();
+		DoorLampClient.register();
 		ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
 			final ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
 			if (!HibariRailworksMod.MOD_ID.equals(id.getNamespace())) return;

@@ -1,0 +1,19 @@
+{
+	"ambientocclusion": false,
+	"texture_size": [32, 32],
+	"textures": {
+		"panel": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_middle",
+		"particle": "#panel"
+	},
+	"elements": [
+		{
+			"from": [0, 1.875, 13.125],
+			"to": [0.25, 20.125, 14.875],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 0, 13]},
+			"faces": {
+				"east": {"uv": [0.5, 13.5625, 7.5, 13.9375], "texture": "#panel"},
+				"west": {"uv": [0.5, 12.5625, 7.5, 12.9375], "texture": "#panel"}
+			}
+		}
+	]
+}

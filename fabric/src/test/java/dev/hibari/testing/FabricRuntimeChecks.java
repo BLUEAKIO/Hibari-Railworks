@@ -82,6 +82,11 @@ public final class FabricRuntimeChecks implements ClientModInitializer {
 			ClientTickEvents.END_CLIENT_TICK.register(client -> waist.tick());
 			return;
 		}
+		if (Boolean.getBoolean("kr.lampChecks")) {
+			var lamps = new HoshinoLampRuntimeChecks(output);
+			ClientTickEvents.END_CLIENT_TICK.register(client -> lamps.tick());
+			return;
+		}
 		if (Boolean.getBoolean("kr.runtimeChecks")) ClientTickEvents.END_CLIENT_TICK.register(client -> clientTick());
 	}
 

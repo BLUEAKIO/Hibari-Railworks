@@ -6,11 +6,14 @@ import mtr.MTRClient;
 import dev.hibari.door.HoshinoApgDoorBlock;
 import dev.hibari.door.HoshinoApgTracks;
 import dev.hibari.door.HoshinoApgGlassBlock;
+import dev.hibari.door.lamp.HoshinoLampGroupAdapter;
+import mtr.client.ClientData;
 import mtr.data.IGui;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.inventory.InventoryMenu;
 import java.util.function.Consumer;
 import dev.hibari.door.HoshinoPsdDoorBlockEntity;
+import dev.hibari.client.network.DoorLampClient;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock.EnumSide;
 import net.minecraft.client.Minecraft;
@@ -38,6 +41,8 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_left_full");
 	private static final ResourceLocation GUANGZHOU_RIGHT_MODEL = new ResourceLocation("hibarirail",
 			"block/railway/guangzhou-railway-platform-door/guangzhou_psd_door_leaf_right_full");
+	private static final ResourceLocation APG_PLUG_LEFT = model("hoshino_apg_plug_left");
+	private static final ResourceLocation APG_PLUG_RIGHT = model("hoshino_apg_plug_right");
 	private static final ResourceLocation APG_LIT_LEFT = model("hoshino_apg_lamp_lit_left");
 	private static final ResourceLocation APG_LIT_RIGHT = model("hoshino_apg_lamp_lit_right");
 	private final boolean guangzhou;
@@ -77,6 +82,8 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		register.accept(GUANGZHOU_RIGHT_MODEL);
 		register.accept(APG_LEFT_MODEL);
 		register.accept(APG_RIGHT_MODEL);
+		register.accept(APG_PLUG_LEFT);
+		register.accept(APG_PLUG_RIGHT);
 		register.accept(APG_LIT_LEFT);
 		register.accept(APG_LIT_RIGHT);
 	}
@@ -101,7 +108,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		final Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING);
 		final EnumSide side = state.getValue(BlockPSDAPGDoorBase.SIDE);
 		final float open = entity instanceof HoshinoPsdDoorBlockEntity hoshino
-				? hoshino.getOpenForRender(PsdClientResources.frame(), MTRClient.getLastFrameDuration())
+				? DoorLampClient.open(hoshino)
 				: Math.min(entity.getOpen(MTRClient.getLastFrameDuration()), 1);
 		if (!PsdRenderBatch.visible(buffers, PsdRenderBounds.leaf(entity.getBlockPos(), facing, side == EnumSide.LEFT, 2))) {
 			GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
@@ -131,7 +138,7 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		// JSON blockstate Y rotations use the opposite sign of PoseStack rotations.
 		poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
 		poseStack.translate(-0.5, 0, -0.5);
-		if (apg && open > 0) renderCabinetLight(entity, facing, side, open, poseStack, buffers, overlay);
+		if (apg) renderCabinetEnd(entity, facing, side, track, poseStack, buffers, light, overlay);
 		poseStack.translate(slide, 0, track);
 
 		parts.render(entity, level, poseStack, buffers, light, overlay, guangzhou, facing);
@@ -140,12 +147,12 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		GroundGuideRenderer.render(entity, poseStack, buffers, light, overlay);
 	}
 
-	// The lamp stays on the cabinet, before the moving leaf's X and Z translations.
-	private static void renderCabinetLight(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity, Direction facing,
-			EnumSide side, float open, PoseStack poses, MultiBufferSource buffers, int overlay) {
+	// Unconnected ends are capped by the cabinet blockstate. On a connected end only
+	// the adjacent leaf knows which slot is free, even in worlds saved before this change.
+	private static void renderCabinetEnd(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity, Direction facing,
+			EnumSide side, double track, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
 		Level level = entity.getLevel();
 		if (level == null) return;
-		if (!PsdLampRenderer.hoshinoLit(open, open, level.getGameTime())) return;
 		boolean left = side == EnumSide.LEFT;
 		var pos = entity.getBlockPos().relative(left ? facing.getCounterClockWise() : facing.getClockWise());
 		if (!level.hasChunkAt(pos)) return;
@@ -155,11 +162,22 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		EnumSide connection = cabinet.getValue(HoshinoApgGlassBlock.SIDE_EXTENDED);
 		if (connection != side && connection != EnumSide.MIDDLE) return;
 		Minecraft mc = Minecraft.getInstance();
+		var renderer = mc.getBlockRenderer().getModelRenderer();
+		var buffer = PsdRenderBatch.buffer(buffers, RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
 		poses.pushPose();
 		poses.translate(left ? 1 : -1, 0, 0);
-		mc.getBlockRenderer().getModelRenderer().renderModel(poses.last(),
-				PsdRenderBatch.buffer(buffers, RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS)), null,
-				mc.getModelManager().getModel(left ? APG_LIT_LEFT : APG_LIT_RIGHT), 1, 1, 1, IGui.MAX_LIGHT_GLOWING, overlay);
+		// Even on a shared cabinet, each end follows its own pair's lower left leaf.
+		var anchor = HoshinoApgTracks.leftLeaf(entity.getBlockPos(), facing, left);
+		if (level.hasChunkAt(anchor) && PsdRouteVisibility.hasRoute(HoshinoLampGroupAdapter.apgPlatformId(
+				anchor, ClientData.PLATFORMS, ClientData.DATA_CACHE)) && DoorLampClient.lit(level, anchor)) {
+			renderer.renderModel(poses.last(), buffer, null, mc.getModelManager().getModel(left ? APG_LIT_LEFT : APG_LIT_RIGHT),
+					1, 1, 1, IGui.MAX_LIGHT_GLOWING, overlay);
+		}
+		// Both plugs are authored in the rear slot. A rear-track leaf needs the front slot covered.
+		poses.translate(0, 0, -track);
+		float shade = level.getShade(facing.getClockWise(), true);
+		renderer.renderModel(poses.last(), buffer, null, mc.getModelManager().getModel(left ? APG_PLUG_LEFT : APG_PLUG_RIGHT),
+				shade, shade, shade, light, overlay);
 		poses.popPose();
 	}
 

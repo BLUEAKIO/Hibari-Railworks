@@ -3,6 +3,7 @@ package dev.hibari;
 import dev.hibari.blocks.HibariRailworksBlocks;
 import dev.hibari.compat.OldDoorItemMigration;
 import dev.hibari.door.HibariRailworksFacilities;
+import dev.hibari.door.lamp.DoorLampNetworking;
 import dev.hibari.door.number.DoorNumberNetworking;
 import dev.hibari.station.StationCodeNetworking;
 
@@ -18,6 +19,7 @@ public class HibariRailworksMod implements ModInitializer {
 	public void onInitialize() {
 		StationCodeNetworking.register();
 		DoorNumberNetworking.register();
+		DoorLampNetworking.register();
 		HibariRailworksBlocks.registerAll();
 		HibariRailworksFacilities.registerAll();
 		OldDoorItemMigration.register();

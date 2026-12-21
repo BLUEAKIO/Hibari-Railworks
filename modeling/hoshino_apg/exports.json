@@ -157,6 +157,90 @@
           "particle": "#panel"
         }
       }
+    },
+    {
+      "group": "cap_left",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/hoshino-railway-platform-door/hoshino_apg_cap_left.json",
+      "preview_offset": [
+        0,
+        0,
+        0
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "texture_size": [
+          32,
+          32
+        ],
+        "textures": {
+          "panel": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_middle",
+          "particle": "#panel"
+        }
+      }
+    },
+    {
+      "group": "plug_left",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/hoshino-railway-platform-door/hoshino_apg_plug_left.json",
+      "preview_offset": [
+        48,
+        0,
+        0
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "texture_size": [
+          32,
+          32
+        ],
+        "textures": {
+          "panel": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_middle",
+          "particle": "#panel"
+        }
+      }
+    },
+    {
+      "group": "cap_right",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/hoshino-railway-platform-door/hoshino_apg_cap_right.json",
+      "preview_offset": [
+        48,
+        0,
+        0
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "texture_size": [
+          32,
+          32
+        ],
+        "textures": {
+          "panel": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_middle",
+          "particle": "#panel"
+        }
+      }
+    },
+    {
+      "group": "plug_right",
+      "kind": "block",
+      "output": "resources/assets/hibarirail/models/block/railway/hoshino-railway-platform-door/hoshino_apg_plug_right.json",
+      "preview_offset": [
+        0,
+        0,
+        0
+      ],
+      "settings": {
+        "ambientocclusion": false,
+        "texture_size": [
+          32,
+          32
+        ],
+        "textures": {
+          "panel": "hibarirail:block/railway/hoshino-railway-platform-door/hoshino_apg_glass_middle",
+          "particle": "#panel"
+        }
+      }
     }
   ],
   "reference_groups": [

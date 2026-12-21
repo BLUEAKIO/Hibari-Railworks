@@ -155,6 +155,7 @@ if (project.hasProperty('krRuntimeChecks')) {
 				vmArg '-Dkr.lineSettingsChecks=true'
 				vmArg "-Dkr.runtimeChecksOutput=${project.rootProject.file('build/line-power-supply/runtime/fabric').absolutePath}"
 			}
+			if (project.hasProperty('krLampChecks')) vmArg '-Dkr.lampChecks=true'
 			if (project.hasProperty('krWaistChecks')) vmArg '-Dkr.waistChecks=true'
 		} }
 	}
