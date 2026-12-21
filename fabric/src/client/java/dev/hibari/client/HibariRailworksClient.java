@@ -21,9 +21,7 @@ public final class HibariRailworksClient implements ClientModInitializer {
 			final ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
 			if (!HibariRailworksMod.MOD_ID.equals(id.getNamespace())) return;
 			if (switch (id.getPath()) {
-				case "lanzhou_psd_door", "lanzhou_psd_glass", "lanzhou_psd_glass_end",
-						"guangzhou_psd_door_2017", "guangzhou_psd_glass_2017", "guangzhou_psd_glass_end_2017",
-						"guangzhou_psd_glass_color_strip_2017" -> true;
+				case "lanzhou_psd_door", "lanzhou_psd_glass", "lanzhou_psd_glass_end" -> true;
 				default -> false;
 			}) lines.add(Component.translatable("tooltip." + HibariRailworksMod.MOD_ID + ".experimental")
 					.withStyle(ChatFormatting.GOLD));
