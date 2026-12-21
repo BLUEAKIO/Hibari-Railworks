@@ -38,9 +38,11 @@ public final class HibariRailworksFacilities {
 	public static PsdItem MAIN_PSD_GLASS_COLOR_STRIP;
 	public static HoshinoApgDoorBlock HOSHINO_APG_DOOR_BLOCK;
 	public static HoshinoApgGlassBlock HOSHINO_APG_GLASS_BLOCK;
+	public static HoshinoApgGlassEndBlock HOSHINO_APG_GLASS_END_BLOCK;
 	public static BlockEntityType<HoshinoPsdDoorBlockEntity> HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE;
 	public static PsdItem HOSHINO_APG_DOOR;
 	public static PsdItem HOSHINO_APG_GLASS;
+	public static PsdItem HOSHINO_APG_GLASS_END;
 	public static HoshinoPsdDoorBlock HOSHINO_PSD_DOOR_BLOCK;
 	public static HoshinoPsdGlassBlock HOSHINO_PSD_GLASS_BLOCK;
 	public static HoshinoPsdGlassEndBlock HOSHINO_PSD_GLASS_END_BLOCK;
@@ -133,6 +135,7 @@ public final class HibariRailworksFacilities {
 		MAIN_PSD_EMERGENCY_BLOCK = new EmergencyDoorSet(PSD_GLASS_COLOR_STRIP_TOP_BLOCK, EmergencyDoorShapes.INSET_3).body;
 		HOSHINO_APG_DOOR_BLOCK = new HoshinoApgDoorBlock();
 		HOSHINO_APG_GLASS_BLOCK = new HoshinoApgGlassBlock();
+		HOSHINO_APG_GLASS_END_BLOCK = new HoshinoApgGlassEndBlock();
 		HOSHINO_PSD_DOOR_BLOCK = new HoshinoPsdDoorBlock();
 		HOSHINO_PSD_GLASS_BLOCK = new HoshinoPsdGlassBlock();
 		HOSHINO_PSD_GLASS_END_BLOCK = new HoshinoPsdGlassEndBlock();
@@ -190,6 +193,7 @@ public final class HibariRailworksFacilities {
 		MAIN_PSD_GLASS_COLOR_STRIP = new PsdItem(PSD_GLASS_COLOR_STRIP_BLOCK, false, true, PSD_GLASS_COLOR_STRIP_TOP_BLOCK);
 		HOSHINO_APG_DOOR = PsdItem.halfHeight(HOSHINO_APG_DOOR_BLOCK);
 		HOSHINO_APG_GLASS = PsdItem.halfHeight(HOSHINO_APG_GLASS_BLOCK);
+		HOSHINO_APG_GLASS_END = PsdItem.halfHeight(HOSHINO_APG_GLASS_END_BLOCK);
 		HOSHINO_PSD_DOOR = new PsdItem(HOSHINO_PSD_DOOR_BLOCK, true, true, HOSHINO_PSD_TOP_BLOCK);
 		HOSHINO_PSD_GLASS = new PsdItem(HOSHINO_PSD_GLASS_BLOCK, false, true, HOSHINO_PSD_TOP_BLOCK);
 		HOSHINO_PSD_GLASS_END = new PsdItem(HOSHINO_PSD_GLASS_END_BLOCK, false, true, HOSHINO_PSD_TOP_BLOCK);
@@ -425,9 +429,11 @@ public final class HibariRailworksFacilities {
 		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "mtr_emergency_half_end"), MAIN_APG_EMERGENCY_END);
 		defer(BuiltInRegistries.BLOCK, new ResourceLocation("hibarirail", "hoshino_apg_door"), HOSHINO_APG_DOOR_BLOCK);
 		defer(BuiltInRegistries.BLOCK, new ResourceLocation("hibarirail", "hoshino_apg_glass"), HOSHINO_APG_GLASS_BLOCK);
+		defer(BuiltInRegistries.BLOCK, new ResourceLocation("hibarirail", "hoshino_apg_glass_end"), HOSHINO_APG_GLASS_END_BLOCK);
 		defer(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "hoshino_apg_door"), HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE);
 		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "hoshino_apg_door"), HOSHINO_APG_DOOR);
 		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "hoshino_apg_glass"), HOSHINO_APG_GLASS);
+		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "hoshino_apg_glass_end"), HOSHINO_APG_GLASS_END);
 		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "utility_key"), UTILITY_KEY);
 	}
 
@@ -467,5 +473,6 @@ public final class HibariRailworksFacilities {
 		output.accept(MAIN_APG_EMERGENCY_END);
 		output.accept(HOSHINO_APG_DOOR);
 		output.accept(HOSHINO_APG_GLASS);
+		output.accept(HOSHINO_APG_GLASS_END);
 	}
 }

@@ -1,6 +1,7 @@
 package dev.hibari.client.render;
 
 import dev.hibari.client.render.GroundGuideRows.Cell;
+import dev.hibari.door.HoshinoApgGlassBlock;
 import dev.hibari.door.HibariRailworksFacilities;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -108,7 +109,7 @@ final class GroundGuideRenderer {
 		if (next.getBlock() instanceof BlockPSDAPGDoorBase) return false;
 		// A shared cabinet has one floor cell. Only the right leaf paints it.
 		return !left || !HibariRailworksFacilities.matches(door.getBlock(), HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK)
-				|| !HibariRailworksFacilities.matches(next.getBlock(), HibariRailworksFacilities.HOSHINO_APG_GLASS_BLOCK)
+				|| !(next.getBlock() instanceof HoshinoApgGlassBlock)
 				|| next.getValue(BlockPSDAPGDoorBase.SIDE_EXTENDED) != EnumSide.MIDDLE;
 	}
 

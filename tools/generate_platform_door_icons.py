@@ -31,13 +31,16 @@ def original(style, part, half=False):
 
 def hoshino_apg(part):
     icon = original('mtr', part, half=True)
-    # Continue the untouched row above D/G through the letter, including the door seam.
-    row = icon.crop((27, 28, 37, 29))
-    icon.paste(row.resize((10, 14), Image.Resampling.NEAREST), (27, 29))
+    # Extend the untouched row through the letter, retaining the door seam or solid end panel.
+    left, top, right, bottom = (12, 19, 40, 55) if part == 'glass_end' else (27, 29, 37, 43)
+    row = icon.crop((left, top - 1, right, top))
+    icon.paste(row.resize((right - left, bottom - top), Image.Resampling.NEAREST), (left, top))
     logo = original('hoshino', 'glass').crop((3, 2, 61, 58))
     logo = logo.crop(logo.getbbox())
-    logo.thumbnail((36, 36), Image.Resampling.LANCZOS)
-    icon.alpha_composite(logo, (32 - logo.width // 2, 36 - logo.height // 2))
+    # Keep the solid end panel visible; center the mark in the remaining opening.
+    center, size = (26, 26) if part == 'glass_end' else (32, 36)
+    logo.thumbnail((size, size), Image.Resampling.LANCZOS)
+    icon.alpha_composite(logo, (center - logo.width // 2, 36 - logo.height // 2))
     return icon
 
 
@@ -70,7 +73,7 @@ def emergency(style, variant, half):
 
 def variants(style):
     if style == 'hoshino':
-        for part in ('door', 'glass'):
+        for part in ('door', 'glass', 'glass_end'):
             yield f'hoshino_apg_{part}', hoshino_apg(part)
     year = '_2017' if style == 'guangzhou' else ''
     if style in ('mtr', 'tokyu', 'guangzhou'):

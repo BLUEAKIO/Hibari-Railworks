@@ -40,10 +40,12 @@ public final class HibariRailworksFacilities {
 	public static final PsdItem MAIN_PSD_GLASS_COLOR_STRIP = new PsdItem(PSD_GLASS_COLOR_STRIP_BLOCK, false, true, PSD_GLASS_COLOR_STRIP_TOP_BLOCK);
 	public static final HoshinoApgDoorBlock HOSHINO_APG_DOOR_BLOCK = new HoshinoApgDoorBlock();
 	public static final HoshinoApgGlassBlock HOSHINO_APG_GLASS_BLOCK = new HoshinoApgGlassBlock();
+	public static final HoshinoApgGlassEndBlock HOSHINO_APG_GLASS_END_BLOCK = new HoshinoApgGlassEndBlock();
 	public static final BlockEntityType<HoshinoPsdDoorBlockEntity> HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE =
 			BlockEntityType.Builder.of(HoshinoPsdDoorBlockEntity::new, HOSHINO_APG_DOOR_BLOCK).build(null);
 	public static final PsdItem HOSHINO_APG_DOOR = PsdItem.halfHeight(HOSHINO_APG_DOOR_BLOCK);
 	public static final PsdItem HOSHINO_APG_GLASS = PsdItem.halfHeight(HOSHINO_APG_GLASS_BLOCK);
+	public static final PsdItem HOSHINO_APG_GLASS_END = PsdItem.halfHeight(HOSHINO_APG_GLASS_END_BLOCK);
 
 	public static final HoshinoPsdDoorBlock HOSHINO_PSD_DOOR_BLOCK = new HoshinoPsdDoorBlock();
 	public static final HoshinoPsdGlassBlock HOSHINO_PSD_GLASS_BLOCK = new HoshinoPsdGlassBlock();
@@ -304,9 +306,11 @@ public final class HibariRailworksFacilities {
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "mtr_emergency_half_end"), MAIN_APG_EMERGENCY_END);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_door"), HOSHINO_APG_DOOR_BLOCK);
 		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_glass"), HOSHINO_APG_GLASS_BLOCK);
+		Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_glass_end"), HOSHINO_APG_GLASS_END_BLOCK);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_door"), HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE);
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_door"), HOSHINO_APG_DOOR);
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_glass"), HOSHINO_APG_GLASS);
+		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "hoshino_apg_glass_end"), HOSHINO_APG_GLASS_END);
 		Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(HibariRailworksMod.MOD_ID, "utility_key"), UTILITY_KEY);
 	}
 
@@ -346,5 +350,6 @@ public final class HibariRailworksFacilities {
 		output.accept(MAIN_APG_EMERGENCY_END);
 		output.accept(HOSHINO_APG_DOOR);
 		output.accept(HOSHINO_APG_GLASS);
+		output.accept(HOSHINO_APG_GLASS_END);
 	}
 }

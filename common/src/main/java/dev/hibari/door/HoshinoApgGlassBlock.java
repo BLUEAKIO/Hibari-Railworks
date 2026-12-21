@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A stationary, two-block cabinet. The side property describes the openings it serves. */
-public final class HoshinoApgGlassBlock extends BlockPSDAPGGlassBase {
+public class HoshinoApgGlassBlock extends BlockPSDAPGGlassBase {
 	public HoshinoApgGlassBlock() {
 		registerDefaultState(defaultBlockState().setValue(SIDE_EXTENDED, EnumSide.SINGLE));
 	}
@@ -47,19 +47,33 @@ public final class HoshinoApgGlassBlock extends BlockPSDAPGGlassBase {
 				? connected(updated, level, pos) : updated;
 	}
 
-	static BlockState connected(BlockState state, LevelAccessor level, BlockPos pos) {
+	BlockState connected(BlockState state, LevelAccessor level, BlockPos pos) {
 		Direction right = state.getValue(FACING).getClockWise();
+		BlockState onRight = neighbor(level, pos.relative(right));
+		BlockState onLeft = neighbor(level, pos.relative(right.getOpposite()));
+		return withConnections(state, onRight, onLeft);
+	}
+
+	// An unloaded neighbor must keep its saved connection, unlike an air block.
+	private static BlockState neighbor(LevelAccessor level, BlockPos pos) {
+		return level.hasChunkAt(pos) ? level.getBlockState(pos) : null;
+	}
+
+	protected BlockState withConnections(BlockState state, BlockState onRight, BlockState onLeft) {
 		EnumSide before = state.getValue(SIDE_EXTENDED);
-		boolean leftLeaf = accepts(state, level, pos.relative(right), EnumSide.LEFT, before);
-		boolean rightLeaf = accepts(state, level, pos.relative(right.getOpposite()), EnumSide.RIGHT, before);
+		boolean leftLeaf = accepts(state, onRight, EnumSide.LEFT, before);
+		boolean rightLeaf = accepts(state, onLeft, EnumSide.RIGHT, before);
 		return state.setValue(SIDE_EXTENDED, leftLeaf ? (rightLeaf ? EnumSide.MIDDLE : EnumSide.LEFT)
 				: (rightLeaf ? EnumSide.RIGHT : EnumSide.SINGLE));
 	}
 
-	private static boolean accepts(BlockState cabinet, LevelAccessor level, BlockPos pos, EnumSide side, EnumSide before) {
-		if (!level.hasChunkAt(pos)) return before == EnumSide.MIDDLE || before == side;
-		BlockState door = level.getBlockState(pos);
+	private static boolean accepts(BlockState cabinet, BlockState door, EnumSide side, EnumSide before) {
+		if (door == null) return before == EnumSide.MIDDLE || before == side;
 		return door.getBlock() instanceof HoshinoApgDoorBlock && door.getValue(BlockPSDAPGDoorBase.SIDE) == side
-				&& door.getValue(FACING) == cabinet.getValue(FACING) && door.getValue(HALF) == cabinet.getValue(HALF);
+				&& aligned(cabinet, door);
+	}
+
+	protected static boolean aligned(BlockState cabinet, BlockState other) {
+		return other.getValue(FACING) == cabinet.getValue(FACING) && other.getValue(HALF) == cabinet.getValue(HALF);
 	}
 }

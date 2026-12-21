@@ -97,7 +97,12 @@ public final class PsdItem extends Item {
 					state = door ? state.setValue(BlockPSDAPGDoorBase.SIDE, x == 0 ? EnumSide.LEFT : EnumSide.RIGHT)
 							: state.setValue(BlockPSDAPGBase.SIDE_EXTENDED, EnumSide.SINGLE);
 					BlockPos target = column.above(y);
-					if (block instanceof HoshinoApgGlassBlock) state = HoshinoApgGlassBlock.connected(state, level, target);
+					if (block instanceof HoshinoApgGlassBlock cabinet) {
+						if (cabinet instanceof HoshinoApgGlassEndBlock) {
+							state = HoshinoApgGlassEndBlock.initialEnd(state, target, context.getClickLocation());
+						}
+						state = cabinet.connected(state, level, target);
+					}
 					if (block instanceof HoshinoApgDoorBlock) state = HoshinoApgDoorBlock.selectTrack(state, level, target);
 					level.setBlockAndUpdate(target, state);
 				}
