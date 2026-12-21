@@ -1,0 +1,244 @@
+"""Plan a version bump and attach checked jars to a GitHub draft. Never publish it."""
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+from urllib.parse import quote
+from zipfile import ZipFile
+
+from release_version import ROOT, parse_version
+
+REPO = "BLUEAKIO/Hibari-Railworks"
+NAME = "Hibari Railworks"
+PREFIX = "HibariRail-MTRAddons"
+LEGACY_PREFIX = "Hibari-Railworks"
+MOD_ID = "hibarirail"
+TARGETS = {
+    "ymtr": ("1.20.1", "YMTR", "YMTR"),
+    "mtr3": ("1.18.2", "MTR", "MTR 3"),
+    "mtr4": ("1.20.1", "MTR4", "MTR 4"),
+}
+LOADERS = ("Fabric", "Forge")
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def api(path, *, data=None, upload=None, pages=False):
+    """Only two writes are needed: create a draft and add a missing file by release ID."""
+    cmd = ["gh", "api"]
+    if upload:
+        path = f"https://uploads.github.com/repos/{REPO}/{path}?name={quote(upload.name)}"
+        cmd += ["--method", "POST", "--input", str(upload), "-H", "Content-Type: application/java-archive"]
+    else:
+        path = f"repos/{REPO}/{path}"
+    if data:
+        require(path.endswith("/releases") and data.get("draft") is True, "Only drafts may be created")
+        cmd += ["--method", "POST", "--input", "-"]
+    if pages:
+        cmd += ["--paginate", "--slurp"]
+    value = json.loads(subprocess.check_output([*cmd, path], input=json.dumps(data).encode() if data else None))
+    return [item for page in value for item in page] if pages else value
+
+
+def properties_at(sha):
+    require(re.fullmatch(r"[0-9a-f]{40}", sha), "Invalid source revision")
+    obj = api(f"contents/gradle.properties?ref={sha}")
+    return base64.b64decode(obj["content"], validate=False).decode("utf-8")
+
+
+def config(text):
+    values = {}
+    for line in text.splitlines():
+        key, sep, value = line.partition("=")
+        key = key.strip()
+        if not (key.startswith("mod_version_") or key == "mtr_release_source"):
+            continue
+        require(sep and key not in values, f"Invalid or repeated setting: {key}")
+        values[key] = value.strip()
+    source = values.pop("mtr_release_source", "")
+    if not values:  # Initial migration from the last Minecraft-prefixed release.
+        return {"ymtr": "1.1.1"}, None
+    expected = {"mod_version_" + key for key in TARGETS}
+    require(values.keys() == expected, f"Missing or unknown targets: {sorted(expected ^ values.keys())}")
+    versions = {key: values["mod_version_" + key] for key in TARGETS if values["mod_version_" + key]}
+    for version in versions.values():
+        parse_version("v" + version, "1.20.1")
+    if versions.keys() - {"ymtr"}:
+        require(re.fullmatch(r"[0-9a-f]{40}", source), "Pin the original MTR source to a full commit SHA")
+    return versions, source
+
+
+def changed(previous, current):
+    require(previous.keys() <= current.keys(), "Do not silently remove an existing download")
+    targets = [key for key, value in current.items() if previous.get(key) != value]
+    if targets:
+        version = current[targets[0]]
+        require(all(current[key] == version for key in targets), "One push must use one new version")
+        require(version not in previous.values(), "Use a fresh version for a new release")
+    return targets
+
+
+def jar_name(key, loader, version):
+    mc, branch, _ = TARGETS[key]
+    return f"{PREFIX}-{loader}-{mc}-{version}-{branch}.jar"
+
+
+def old_name(loader, version):
+    return f"{LEGACY_PREFIX}-{loader}-1.20.1-{version}.jar"
+
+
+def available(release):
+    return {a["name"] for a in release["assets"] if a["state"] == "uploaded" and a["size"] > 0}
+
+def published_files(releases, key, version):
+    mc = TARGETS[key][0]
+    for tag in ("v" + version, f"{mc}-v{version}", f"{mc}-{version}"):
+        for release in releases:
+            if release["draft"] or release["tag_name"] != tag:
+                continue
+            names = available(release)
+            for files in ([jar_name(key, loader, version) for loader in LOADERS],
+                          [old_name(loader, version) for loader in LOADERS] if key == "ymtr" else []):
+                if files and set(files) <= names:
+                    return tag, files
+    raise ValueError(f"Missing published Fabric/Forge pair: {key} {version}")
+
+
+def notes(releases, versions, targets, tag):
+    rows = ["## 下载", ""]
+    for key, version in versions.items():
+        mc, _, rail = TARGETS[key]
+        if key in targets:
+            source, files = tag, [jar_name(key, loader, version) for loader in LOADERS]
+            status = "本次更新"
+        else:
+            source, files = published_files(releases, key, version)
+            status = "本次未变"
+        base = f"https://github.com/{REPO}/releases/download/{quote(source)}/"
+        links = [f"[{loader}]({base}{quote(file)})" for loader, file in zip(LOADERS, files)]
+        rows.append(f"- **{mc} + {rail}** · v{version}（{status}） · " + " / ".join(links))
+    return "\n".join(rows) + "\n\n## 更新内容\n\n<!-- 在此填写更新日志 -->\n"
+
+
+def plan():
+    sha = os.environ["GITHUB_SHA"]
+    tag = os.environ.get("REPAIR_TAG", "")
+    if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+        # Manual recovery always reads the published tag, never the current branch tip.
+        version = parse_version(tag, "1.20.1")
+        release = api("releases/tags/" + quote(tag))
+        require(not release["draft"] and release["tag_name"] == tag, "Expected a published release")
+        obj = api("git/ref/tags/" + quote(tag))["object"]
+        if obj["type"] == "tag":
+            obj = api("git/tags/" + obj["sha"])["object"]
+        require(obj["type"] == "commit", "Expected a tag pointing to a commit")
+        sha = obj["sha"]
+        if tag.startswith("1.20.1-"):
+            versions, source = {"ymtr": version}, None
+        else:
+            versions, source = config(properties_at(sha))
+        targets = [key for key, value in versions.items() if value == version]
+        require(targets, "No target matches this tag")
+    else:
+        require(os.environ["GITHUB_EVENT_NAME"] == "push" and not tag, "Unexpected event")
+        previous, _ = config(properties_at(os.environ["BEFORE"]))
+        versions, source = config((ROOT / "gradle.properties").read_text(encoding="utf-8"))
+        targets = changed(previous, versions)
+        if not targets:
+            return None
+        version = versions[targets[0]]
+        tag = "v" + version
+    builds = [{"target": key, "sha": sha if key == "ymtr" else source} for key in targets]
+    return {"tag": tag, "version": version, "sha": sha, "versions": versions, "builds": builds}
+
+
+def verify_jar(path, loader, version):
+    require(path.is_file() and not path.is_symlink(), f"Missing jar: {path}")
+    with ZipFile(path) as jar:
+        if loader == "Fabric":
+            meta = json.loads(jar.read("fabric.mod.json"))
+            identity = meta["id"], meta["version"]
+        else:
+            meta = tomllib.loads(jar.read("META-INF/mods.toml").decode("utf-8"))["mods"][0]
+            identity = meta["modId"], meta["version"]
+        require(identity == (MOD_ID, version), f"Wrong mod/version in {path}: {identity}")
+
+def destination(spec):
+    tag = spec["tag"]
+    version = spec["version"]
+    if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+        release = api("releases/tags/" + quote(tag))
+        require(not release["draft"] and release["tag_name"] == tag, "Not a published release")
+        return release
+
+    releases = api("releases?per_page=100", pages=True)
+    matches = [r for r in releases if r["tag_name"] == tag]
+    require(len(matches) <= 1, "Multiple drafts for this tag")
+    if matches:
+        draft = matches[0]
+        require(draft["draft"] and draft["target_commitish"] == spec["sha"],
+                "This tag already belongs to a published release or another commit")
+        return draft  # Never replace edited release notes, title or existing assets on retry.
+    refs = api("git/matching-refs/tags/" + quote(tag))
+    require(not any(ref["ref"] == "refs/tags/" + tag for ref in refs), "Tag already exists")
+    targets = [row["target"] for row in spec["builds"]]
+    body = notes(releases, spec["versions"], targets, tag)
+    return api("releases", data={
+        "draft": True, "prerelease": "-" in version.split("+")[0],
+        "name": f"{NAME} {tag}", "tag_name": tag, "target_commitish": spec["sha"], "body": body,
+    })
+
+
+def attach(spec, directory):
+    version = spec["version"]
+    repair = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+    files = {}
+    for row in spec["builds"]:
+        for loader in LOADERS:
+            name = jar_name(row["target"], loader, version)
+            path = directory / name
+            verify_jar(path, loader, version)
+            files[name] = old_name(loader, version) if row["target"] == "ymtr" else None
+    require(set(files) == {p.name for p in directory.iterdir()}, "Unexpected files in release staging")
+    release = destination(spec)
+    endpoint = f'releases/{release["id"]}'
+    for name, legacy in files.items():
+        current = api(endpoint)
+        require(current["tag_name"] == spec["tag"] and current["draft"] != repair,
+                "Release state changed during upload")
+        present = available(current)
+        if name in present or (repair and legacy in present):
+            continue
+        result = api(endpoint + "/assets", upload=directory / name)
+        require(result["name"] == name and result["state"] == "uploaded" and
+                result["size"] == (directory / name).stat().st_size, f"Incomplete upload: {name}")
+    print(f'Release: {release["html_url"]}')
+
+
+def main():
+    require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_REF"] == "refs/heads/1.20.1",
+            "Run this workflow only on the official release branch")
+    spec = plan()
+    if sys.argv[1:] == ["plan"]:
+        if spec is None:
+            print("No release version changed")
+            return
+        print(spec)
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            print("spec=" + json.dumps(spec, separators=(",", ":")), file=out)
+    elif sys.argv[1:] == ["attach"]:
+        require(spec and spec == json.loads(os.environ["BUILD_SPEC"]), "Source changed after build")
+        attach(spec, Path(os.environ["RUNNER_TEMP"]) / "release-jars")
+    else:
+        raise SystemExit("usage: release_draft.py plan|attach")
+
+
+if __name__ == "__main__":
+    main()

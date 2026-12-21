@@ -1,111 +1,163 @@
 name: Build release jars
-run-name: Build release ${{ github.event.release.tag_name || inputs.tag }}
+run-name: "${{ inputs.tag && format('Repair {0}', inputs.tag) || 'Prepare release draft' }}"
 
 on:
-  release:
-    types: [published]
+  push:
+    branches: ['1.20.1']
+    paths: ['gradle.properties']
   workflow_dispatch:
     inputs:
       tag:
-        description: '已发布的 Release 标签，例如 1.20.1-v1.1.0'
+        description: '只补传已发布版本缺少的附件。填写完整 Tag，例如 v1.2.0 或 1.20.1-v1.1.1'
         required: true
         type: string
 
-env:
-  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-
-concurrency:
-  group: release-${{ github.event.release.tag_name || inputs.tag }}
-
-# Upload the verified distributable jars to the published release.
 permissions:
-  contents: write
+  contents: read
+
+env:
+  BEFORE: ${{ github.event.before }}
+  REPAIR_TAG: ${{ inputs.tag }}
 
 jobs:
-  build:
+  plan:
+    if: github.repository == 'BLUEAKIO/Hibari-Railworks' && !github.event.repository.fork && github.ref == 'refs/heads/1.20.1'
     runs-on: ubuntu-24.04
+    outputs:
+      spec: ${{ steps.plan.outputs.spec }}
     steps:
-      - name: check published release before rebuilding
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git check-ref-format "refs/tags/$RELEASE_TAG"
-          published=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName,isDraft \
-            --jq 'select(.isDraft == false) | .tagName' -- "$RELEASE_TAG")
-          test "$published" = "$RELEASE_TAG"
-
-      - name: checkout release source
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'release' && github.sha || format('refs/tags/{0}', inputs.tag) }}
           persist-credentials: false
-
-      - name: validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v6
-
-      - name: setup jdk
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'microsoft'
-
-      - name: setup python
-        uses: actions/setup-python@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-
-      - name: install modeling dependencies
-        run: python3 -m pip install -r scripts/requirements-modeling.txt
-
-      - name: test release version validation
-        run: python3 -m unittest discover -s scripts -p test_release_version.py
-
-      - name: make gradle wrapper executable
-        run: chmod +x ./gradlew
-
-      - name: resolve mod version from release tag
-        id: version
-        run: python3 scripts/release_version.py
-
-      # Existing tags may still point Loom at the truncated BMCLAPI version manifest.
-      - name: restore Loom's default manifest for older tags
-        if: github.event_name == 'workflow_dispatch'
-        run: sed -i '/^loom_version_manifests=https:\/\/bmclapi2\.bangbang93\.com\//d' gradle.properties
-
-      - name: build Fabric and Forge
-        env:
-          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
-        run: ./gradlew build "-Pmod_version=$MOD_VERSION"
-
-      - name: verify distributable jars
-        run: python3 scripts/check_extshape_compat.py
-
-      - name: check YMTR compatibility across supported API snapshots
-        run: python3 scripts/check_ymtr_compat.py
-
-      - name: upload missing jars to the existing release
+      - run: python3 -m unittest discover -s scripts -p 'test_release*.py'
+      - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
+        run: python3 scripts/release_draft.py plan
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.spec != ''
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.spec).builds }}
+    env:
+      TARGET: ${{ matrix.target }}
+      MOD_VERSION: ${{ fromJSON(needs.plan.outputs.spec).version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
+        if: matrix.target == 'mtr4'
+        id: jdk21
+        with:
+          java-version: '21'
+          distribution: microsoft
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: microsoft
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r scripts/requirements-modeling.txt
+      - name: Build and verify both loaders
         run: |
-          existing=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[]?.name')
-          for loader in Fabric Forge; do
-            dir="${loader,,}/build/libs"
-            jar="$dir/HibariRail-MTRAddons-${loader}-1.20.1-${MOD_VERSION}-YMTR.jar"
-            # Manual rebuilds check out the tag, which may predate the new archive names.
-            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && ! -f "$jar" ]]; then
-              old="$dir/Hibari-Railworks-${loader}-1.20.1-${MOD_VERSION}.jar"
-              if grep -Fxq "${old##*/}" <<< "$existing"; then
-                echo "Already uploaded: $old"
-                continue
+          set -euo pipefail
+          chmod +x ./gradlew
+          gradle_args=("-Pmod_version=$MOD_VERSION")
+          checks=()
+          api_check=scripts/check_ymtr_compat.py
+          case "$TARGET" in
+            ymtr)
+              output=build/libs
+              suffix=YMTR
+              game=1.20.1
+              if [[ "$REPAIR_TAG" == 1.20.1-* ]]; then
+                sed -i '/^loom_version_manifests=https:\/\/bmclapi2\.bangbang93\.com\//d' gradle.properties
+                export RELEASE_TAG="$REPAIR_TAG"
               fi
-              mv -- "$old" "$jar"
+              ;;
+            mtr3)
+              python3 scripts/fetch_mtr_1182.py
+              output=build/1.18.2/libs
+              suffix=MTR
+              game=1.18.2
+              gradle_args+=("-Pminecraft_version=$game")
+              checks+=(--legacy)
+              ;;
+            mtr4)
+              python3 scripts/prepare_mtr4.py --jdk21 "${{ steps.jdk21.outputs.path }}"
+              output=build/1.20.1-mtr4/libs
+              suffix=MTR4
+              game=1.20.1
+              gradle_args+=(-Prailway=MTR4)
+              checks+=(--mtr4)
+              api_check=scripts/check_mtr4.py
+              ;;
+            *) exit 1 ;;
+          esac
+          ./gradlew build "${gradle_args[@]}"
+          if [[ "$REPAIR_TAG" != 1.20.1-* ]]; then
+            checks+=(--mod-version "$MOD_VERSION")
+          fi
+          python3 scripts/check_extshape_compat.py "${checks[@]}"
+          if [[ "$TARGET" == mtr4 ]]; then
+            python3 "$api_check" --mod-version "$MOD_VERSION"
+          else
+            python3 "$api_check" "${checks[@]}"
+          fi
+          mkdir -p "$RUNNER_TEMP/release-jars"
+          for loader in Fabric Forge; do
+            dir="${loader,,}/$output"
+            name="HibariRail-MTRAddons-${loader}-$game-$MOD_VERSION-$suffix.jar"
+            jar="$dir/$name"
+            if [[ "$REPAIR_TAG" == 1.20.1-* && ! -f "$jar" ]]; then
+              jar="$dir/Hibari-Railworks-${loader}-1.20.1-$MOD_VERSION.jar"
             fi
-            test -f "$jar"
-            if grep -Fxq "${jar##*/}" <<< "$existing"; then
-              echo "Already uploaded: $jar"
-            else
-              gh release upload "$RELEASE_TAG" "$jar"
-            fi
+            cp "$jar" "$RUNNER_TEMP/release-jars/$name"
           done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.target }}
+          path: ${{ runner.temp }}/release-jars/*.jar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  attach:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ fromJSON(needs.plan.outputs.spec).tag }}
+      cancel-in-progress: false
+    steps:
+      # Only execute the trusted release scripts, never code from the build artifacts or an older tag.
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: ${{ runner.temp }}/release-jars
+          merge-multiple: true
+      - name: Prepare draft or repair explicitly requested release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SPEC: ${{ needs.plan.outputs.spec }}
+        run: python3 scripts/release_draft.py attach

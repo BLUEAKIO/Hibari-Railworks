@@ -1,0 +1,136 @@
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import release_draft as draft
+
+
+SHA = 'a' * 40
+PIN = 'b' * 40
+
+
+def settings(**values):
+    return '\n'.join([f'mtr_release_source={PIN}'] +
+                     [f'mod_version_{k}={values.get(k, "")}' for k in draft.TARGETS])
+
+
+def asset(name, size=1):
+    return {'name': name, 'state': 'uploaded', 'size': size}
+
+
+class ReleaseDraftTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.enterContext(patch.object(draft, 'ROOT', self.root))
+        self.enterContext(patch.dict(os.environ, GITHUB_EVENT_NAME='push', GITHUB_SHA=SHA,
+                                     REPAIR_TAG='', BEFORE='c' * 40, GITHUB_REPOSITORY=draft.REPO,
+                                     GITHUB_REF='refs/heads/1.20.1'))
+        self.previous = self.enterContext(patch.object(draft, 'properties_at', return_value=settings(ymtr='1.1.1')))
+        self.api = self.enterContext(patch.object(draft, 'api'))
+        self.assets = self.root / 'jars'
+        self.assets.mkdir()
+
+    def select(self, **versions):
+        (self.root / 'gradle.properties').write_text(settings(**versions), encoding='utf-8')
+        return draft.plan()
+
+    def test_initial_install_and_unrelated_change(self):
+        self.previous.return_value = 'mod_version=1.0.0'
+        self.assertIsNone(self.select(ymtr='1.1.1'))
+        self.previous.return_value = settings(ymtr='1.1.1') + '\nforge_version=47.0.0'
+        self.assertIsNone(self.select(ymtr='1.1.1'))
+
+    def test_single_target_or_shared_tag(self):
+        for target in draft.TARGETS:
+            values = {'ymtr': '1.1.1', target: '1.2.0'}
+            spec = self.select(**values)
+            self.assertEqual(spec['tag'], 'v1.2.0')
+            self.assertEqual(spec['builds'], [{'target': target, 'sha': SHA if target == 'ymtr' else PIN}])
+        spec = self.select(**dict.fromkeys(draft.TARGETS, '1.2.0'))
+        self.assertEqual(len(spec['builds']), len(draft.TARGETS))
+
+    def test_conflict_removal_or_invalid_setting(self):
+        for values in [{'ymtr': '1.2.0', 'mtr3': '1.3.0'}, {'ymtr': '1.2.0/invalid'}, {},
+                       {'ymtr': '1.1.1', 'mtr3': '1.1.1'}]:
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                self.select(**values)
+        with self.assertRaises(ValueError):
+            draft.config(settings(ymtr='1.2.0') + '\nmod_version_ymtr=1.2.1')
+        with self.assertRaises(ValueError):
+            draft.config(settings(ymtr='1.2.0', mtr3='1.2.0').replace(PIN, 'main'))
+
+    def test_legacy_download_and_missing_asset(self):
+        old = {'tag_name': '1.20.1-v1.1.1', 'draft': False,
+               'assets': [asset(draft.jar_name('ymtr', loader, '1.1.1')) for loader in draft.LOADERS]}
+        spec = self.select(ymtr='1.1.1', mtr3='1.2.0')
+        self.api.side_effect = [[old], [], {'id': 1}]
+        draft.destination(spec)
+        body = self.api.call_args.kwargs['data']['body']
+        self.assertEqual(body.count('/download/1.20.1-v1.1.1/'), 2)
+        self.assertEqual(body.count('/download/v1.2.0/'), 2)
+        old['assets'].pop()
+        self.api.side_effect = [[old], []]
+        with self.assertRaises(ValueError):
+            draft.destination(spec)
+
+    def test_draft_only_and_retry_preserves_notes(self):
+        version = '1.2.0-rc.1'
+        spec = self.select(ymtr=version)
+        files = [draft.jar_name('ymtr', loader, version) for loader in draft.LOADERS]
+        with ZipFile(self.assets / files[0], 'w') as jar:
+            jar.writestr('fabric.mod.json', json.dumps({'id': draft.MOD_ID, 'version': version}))
+        with self.assertRaises(ValueError):
+            draft.attach(spec, self.assets)
+        self.api.assert_not_called()
+        with ZipFile(self.assets / files[1], 'w') as jar:
+            jar.writestr('META-INF/mods.toml', f'[[mods]]\nmodId="{draft.MOD_ID}"\nversion="{version}"')
+        releases = []
+
+        def github(path, *, data=None, upload=None, pages=False):
+            if path.startswith('releases?'):
+                return releases
+            if path.startswith('git/matching-refs/'):
+                return []
+            if data:
+                self.assertEqual(path, 'releases')
+                self.assertTrue(data['draft'] and data['prerelease'])
+                self.assertEqual(data['tag_name'], 'v' + version)
+                self.assertEqual(data['target_commitish'], SHA)
+                releases.append(dict(data, assets=[], id=15, html_url='mock'))
+            if upload:
+                self.assertEqual(path, 'releases/15/assets')
+                releases[0]['assets'].append(asset(upload.name, upload.stat().st_size))
+                return releases[0]['assets'][-1]
+            return releases[0]
+
+        self.api.side_effect = github
+        draft.attach(spec, self.assets)
+        releases[0]['body'] = 'typed by maintainer'
+        releases[0]['assets'].pop()
+        draft.attach(spec, self.assets)
+        self.assertEqual(len(releases), 1)
+        self.assertEqual([a['name'] for a in releases[0]['assets']], files)
+        self.assertEqual(releases[0]['body'], 'typed by maintainer')
+        releases[0]['draft'] = False
+        with self.assertRaises(ValueError):
+            draft.attach(spec, self.assets)
+
+    def test_refuse_taken_tag_and_fork(self):
+        spec = self.select(ymtr='1.2.0')
+        self.api.side_effect = [[], [{'ref': 'refs/tags/v1.2.0'}]]
+        with self.assertRaises(ValueError):
+            draft.destination(spec)
+        with patch.dict(os.environ, GITHUB_REPOSITORY='other/fork'), self.assertRaises(ValueError):
+            draft.main()
+
+    def test_repair_uses_original_tag_commit(self):
+        tag = '1.20.1-v1.1.1'
+        self.api.side_effect = [{'draft': False, 'tag_name': tag}, {'object': {'type': 'commit', 'sha': PIN}}]
+        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG=tag):
+            self.assertEqual(draft.plan()['builds'], [{'target': 'ymtr', 'sha': PIN}])

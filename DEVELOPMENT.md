@@ -116,6 +116,18 @@ Hoshino 全高和双轨半高滑门在站台有可用线路、门组完整且未
 
 GitHub Actions、显式传入 `-Pmod_version=<版本>` 或无 `.git` 的源码包使用模组版本命名。两个兼容性检查脚本默认匹配本次提交；检查指定版本时加 `--mod-version <版本>`。
 
-正式包输出到 `fabric/build/libs` 和 `forge/build/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<模组版本>-YMTR.jar`。推送及 PR 工作流构建并检查两端；发布工作流从 1.20.1-v<版本> 标签解析版本，只上传校验后的两份正式包，不上传 sources 或开发依赖。
+正式包输出到 `fabric/build/libs` 和 `forge/build/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<模组版本>-YMTR.jar`。推送及 PR 工作流构建并检查两端；发布流程只上传验证通过的安装包。
 
-发布后如需补传，在 Actions → Build release jars → Run workflow 选择 `1.20.1` 分支，填写已发布的完整标签（如 `1.20.1-v1.1.0`）。工作流从该标签取源码，在构建目录中去掉旧的 BMCLAPI 版本清单配置，检查双端发行包后只补传缺少的 JAR，保留原标签和已有附件。
+### 发布草稿
+
+在 `1.20.1` 分支的 `gradle.properties` 中只改本次要发布的版本号，不写 v。改一项就发一组，同时更新多组时填写同一个新版本号。普通开发构建仍使用 `mod_version`，不影响发布。
+
+- `mod_version_ymtr`：1.20.1 + YMTR，源码取触发工作流的提交。
+- `mod_version_mtr3`：1.18.2 + MTR 3。
+- `mod_version_mtr4`：1.20.1 + MTR 4。
+
+原版 MTR 在首次正式发布前留空。发布前核对 `mtr_release_source` 指向本仓库中已验证的多版本源码提交（完整 SHA），只更新源码指针不会产生草稿。
+
+例如把 `mod_version_ymtr` 改成 `1.2.0` 并推送。Actions 构建并检查双端后准备 `Hibari Railworks v1.2.0` 草稿，标签为 `v1.2.0`。未更新的组合保留历史附件直链。预发布版本（如 `1.2.0-rc.1`）会勾选预发布。维护者在 GitHub Releases 中检查附件、补写日志，再手动发布。不要提前创建同名标签。
+
+构建或上传中断时重跑原工作流；同一提交已有草稿时不覆盖标题、正文或附件。若要给已发布版本补包，进入 Actions → Build release jars → Run workflow，选择 `1.20.1`，填写完整标签（也支持 `1.20.1-v1.1.1`）。手动补传只上传缺少的 JAR。

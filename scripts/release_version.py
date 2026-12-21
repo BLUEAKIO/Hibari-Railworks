@@ -8,9 +8,12 @@ from pathlib import Path
 
 def parse_version(tag: str, minecraft_version: str) -> str:
     prefix = minecraft_version + "-"
-    if not tag.startswith(prefix):
-        raise ValueError("Release tag must begin with " + prefix)
-    version = tag[len(prefix):].removeprefix("v")
+    if tag.startswith(prefix):
+        version = tag[len(prefix):].removeprefix("v")
+    elif tag.startswith("v"):
+        version = tag[1:]
+    else:
+        raise ValueError(f"Expected v<version> or a legacy {prefix} tag")
     if not re.fullmatch(
         r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?"
         r"(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?", version
