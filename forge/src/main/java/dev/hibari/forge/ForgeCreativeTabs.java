@@ -20,9 +20,9 @@ public final class ForgeCreativeTabs {
 				.title(Component.translatable("itemGroup.hibarirail.kr_minecraft_building_blocks"))
 				.displayItems((parameters, output) -> ForgeBuildingBlocks.appendBuildingItems(output))
 				.build());
-		TABS.register("kr_minecraft_railway_facilities", () -> CreativeModeTab.builder()
+		TABS.register("kr_minecraft_platform_screen_doors", () -> CreativeModeTab.builder()
 				.icon(() -> new ItemStack(HibariRailworksFacilities.MAIN_PSD_DOOR))
-				.title(Component.translatable("itemGroup.hibarirail.kr_minecraft_railway_facilities"))
+				.title(Component.translatable("itemGroup.hibarirail.kr_minecraft_platform_screen_doors"))
 				.displayItems((parameters, output) -> HibariRailworksFacilities.appendItems(output))
 				.build());
 	}

@@ -1,6 +1,6 @@
 {
   "tooltip.hibarirail.experimental": "This item is not a final release. Use with caution",
-  "itemGroup.hibarirail.kr_minecraft_railway_facilities": "Hibari Railworks | Railway Facilities",
+  "itemGroup.hibarirail.kr_minecraft_platform_screen_doors": "Hibari Railworks | Platform Screen Doors",
   "block.hibarirail.kr_main_psd_door": "MTR Default Platform Screen Door",
   "block.hibarirail.mtr_psd_glass_end_top": "MTR Default Platform Screen Door End Cover",
   "block.hibarirail.hoshino_apg_door": "Hoshino Half-height Gate · Sliding Pair (2 blocks)",

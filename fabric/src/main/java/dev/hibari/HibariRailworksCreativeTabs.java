@@ -20,7 +20,7 @@ public final class HibariRailworksCreativeTabs {
 
 	public static void registerAll() {
 		register("kr_minecraft_building_blocks", "itemGroup.hibarirail.kr_minecraft_building_blocks", HibariRailworksBlocks.buildingBlocksIconBlock().asItem(), HibariRailworksBlocks::appendBuildingItems);
-		register("kr_minecraft_railway_facilities", "itemGroup.hibarirail.kr_minecraft_railway_facilities", HibariRailworksFacilities.MAIN_PSD_DOOR, HibariRailworksFacilities::appendItems);
+		register("kr_minecraft_platform_screen_doors", "itemGroup.hibarirail.kr_minecraft_platform_screen_doors", HibariRailworksFacilities.MAIN_PSD_DOOR, HibariRailworksFacilities::appendItems);
 	}
 
 	private static void register(String id, String translationKey, Item icon, java.util.function.Consumer<CreativeModeTab.Output> items) {
