@@ -13,6 +13,7 @@
     "homepage": "https://github.com/BLUEAKIO/Hibari-Railworks",
     "sources": "https://github.com/BLUEAKIO/Hibari-Railworks"
   },
+  "icon": "assets/hibarirail/icon.png",
   "license": "LGPL-3.0-or-later",
   "entrypoints": {
     "main": [

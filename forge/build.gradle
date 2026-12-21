@@ -105,8 +105,12 @@ tasks.named('compileJava', JavaCompile) {
 
 tasks.named('processResources', ProcessResources) {
 	inputs.property 'mod_version', project.mod_version
+	// Forge 40 reads the logo as a root resource and rejects directory separators.
+	def icon = 'assets/hibarirail/icon.png'
+	def logoFile = legacyMtr ? 'hibarirail.png' : icon
+	if (legacyMtr) filesMatching(icon) { details -> details.path = logoFile }
 	filesMatching('META-INF/mods.toml') {
-		expand mod_version: project.mod_version, minecraft: project.minecraft_version, loader: legacyMtr ? '40' : '47',
+		expand mod_version: project.mod_version, logo_file: logoFile, minecraft: project.minecraft_version, loader: legacyMtr ? '40' : '47',
 				mc_range: legacyMtr ? '[1.18.2,1.19)' : '[1.20.1,1.20.2)',
 				rail_range: legacyMtr ? "[$railVersion]" : '[1.20.1-3.6.7.1,)'
 	}

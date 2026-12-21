@@ -6,6 +6,7 @@ license="LGPL-3.0-or-later"
 modId="hibarirail"
 version="${mod_version}"
 displayName="Hibari Railworks 云雀铁道制作所"
+logoFile="${logo_file}"
 displayURL="https://github.com/BLUEAKIO/Hibari-Railworks"
 authors="MisakaAkio, IF-chan, yiranxiaoxiong"
 description='''Railway facilities and platform doors for Minecraft ${minecraft}.'''

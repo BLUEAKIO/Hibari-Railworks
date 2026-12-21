@@ -194,9 +194,17 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     assert ("fabric" if args.legacy else "fabric-api") in fabric_deps
     shared = {n for n in fabric.namelist() if n.startswith(("assets/", "data/")) and not n.endswith("/")}
     font_notices = {"assets/hibarirail/font/" + n for n in ("OFL.txt", "README.md", "SOURCE_HAN_SANS_LICENSE.txt")}
+    icon = json.loads(fabric.read("fabric.mod.json"))["icon"]
+    logo = metadata["mods"][0]["logoFile"]
+    assert icon == "assets/hibarirail/icon.png" and icon in shared
+    # Forge 40 only accepts a filename in the JAR root, not a path under assets/.
+    if args.legacy:
+        assert "/" not in logo and "\\" not in logo, f"Invalid Forge 40 logo path: {logo}"
+    assert fabric.read(icon) == (Path(__file__).resolve().parents[1] / "resources" / icon).read_bytes()
     for name in shared - font_notices:
-        assert name in forge_names, f"Missing shared Forge resource: {name}"
-        assert fabric.read(name) == forge.read(name), f"Unexpected loader resource difference: {name}"
+        forge_name = logo if name == icon else name
+        assert forge_name in forge_names, f"Missing shared Forge resource: {forge_name}"
+        assert fabric.read(name) == forge.read(forge_name), f"Unexpected loader resource difference: {name}"
     assert fabric.read("hibari-public-ids.txt") == forge.read("hibari-public-ids.txt")
 
 print(f"Checked Forge metadata, licenses, font compatibility and {len(shared)} shared resources in {forge_jars[0]}")
