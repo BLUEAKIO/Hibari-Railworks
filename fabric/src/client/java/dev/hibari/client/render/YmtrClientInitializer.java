@@ -2,6 +2,7 @@ package dev.hibari.client.render;
 
 import dev.hibari.client.network.StationCodeClient;
 
+import dev.hibari.door.EmergencyDoorTopBlockEntity;
 import dev.hibari.door.HibariRailworksFacilities;
 import dev.hibari.HibariRailworksMod;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
@@ -29,6 +30,11 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlock(block, layer);
 		final Block old = HibariRailworksFacilities.oldBlock(block);
 		if (old != null) BlockRenderLayerMap.INSTANCE.putBlock(old, layer);
+	}
+
+	private static <T extends EmergencyDoorTopBlockEntity> void registerSignRenderer(BlockEntityType<T> type,
+			BlockEntityRendererProvider<T> provider) {
+		registerRenderer(type, context -> new PairedPsdTopRenderer<>(type, provider.create(context)));
 	}
 
 	private static <T extends BlockEntity> void registerRenderer(BlockEntityType<T> type,
@@ -117,21 +123,21 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 				context -> new RenderPSDTop(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.HOSHINO_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> new HoshinoPsdDoorRenderer<>());
-		registerRenderer(HibariRailworksFacilities.HOSHINO_PSD_TOP_BLOCK_ENTITY_TYPE,
+		registerSignRenderer(HibariRailworksFacilities.HOSHINO_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new HoshinoPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> new LanzhouPsdDoorRenderer());
-		registerRenderer(HibariRailworksFacilities.LANZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
+		registerSignRenderer(HibariRailworksFacilities.LANZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new LanzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.LANZHOU_PSD_END_TOP_BLOCK_ENTITY_TYPE,
 				context -> new LanzhouPsdEndTopRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> HoshinoPsdDoorRenderer.tokyu());
-		registerRenderer(HibariRailworksFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
+		registerSignRenderer(HibariRailworksFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new TokyuPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> HoshinoPsdDoorRenderer.guangzhou());
-		registerRenderer(HibariRailworksFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
+		registerSignRenderer(HibariRailworksFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
 				context -> new GuangzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE,
 				context -> HoshinoPsdDoorRenderer.halfHeight());

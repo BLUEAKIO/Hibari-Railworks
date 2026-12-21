@@ -1,5 +1,6 @@
 package dev.hibari.client.render;
 
+import dev.hibari.door.EmergencyDoorTopBlockEntity;
 import dev.hibari.door.HibariRailworksFacilities;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -103,15 +104,15 @@ public final class ForgeDoorClient {
 					context -> new MtrEmergencyRenderer(context.getBlockEntityRenderDispatcher()));
 			render(event, HibariRailworksFacilities.MAIN_PSD_GLASS_END_TOP_BLOCK_ENTITY_TYPE,
 					context -> new PsdGlassEndTopRenderer(context.getBlockEntityRenderDispatcher()));
-			render(event, HibariRailworksFacilities.HOSHINO_PSD_TOP_BLOCK_ENTITY_TYPE,
+			renderSign(event, HibariRailworksFacilities.HOSHINO_PSD_TOP_BLOCK_ENTITY_TYPE,
 					context -> new HoshinoPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
-			render(event, HibariRailworksFacilities.LANZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
+			renderSign(event, HibariRailworksFacilities.LANZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
 					context -> new LanzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 			render(event, HibariRailworksFacilities.LANZHOU_PSD_END_TOP_BLOCK_ENTITY_TYPE,
 					context -> new LanzhouPsdEndTopRenderer(context.getBlockEntityRenderDispatcher()));
-			render(event, HibariRailworksFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
+			renderSign(event, HibariRailworksFacilities.TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE,
 					context -> new TokyuPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
-			render(event, HibariRailworksFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
+			renderSign(event, HibariRailworksFacilities.GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE,
 					context -> new GuangzhouPsdTopRenderer(context.getBlockEntityRenderDispatcher()));
 	}
 
@@ -140,6 +141,11 @@ public final class ForgeDoorClient {
 		for (Block alias : HibariRailworksFacilities.aliasBlocks(block)) {
 			ItemBlockRenderTypes.setRenderLayer(alias, layer);
 		}
+	}
+
+	private static <T extends EmergencyDoorTopBlockEntity> void renderSign(EntityRenderersEvent.RegisterRenderers event,
+			BlockEntityType<T> type, BlockEntityRendererProvider<T> provider) {
+		render(event, type, context -> new PairedPsdTopRenderer<>(type, provider.create(context)));
 	}
 
 	private static <T extends BlockEntity> void render(EntityRenderersEvent.RegisterRenderers event, BlockEntityType<T> type, BlockEntityRendererProvider<T> provider) {
