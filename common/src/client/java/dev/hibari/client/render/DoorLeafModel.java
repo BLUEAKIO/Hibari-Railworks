@@ -61,6 +61,10 @@ final class DoorLeafModel implements BakedModel {
 	}
 
 	private boolean isPane(BakedQuad quad) {
+		return isPane(quad, lanzhou, upper);
+	}
+
+	static boolean isPane(BakedQuad quad, boolean lanzhou, boolean upper) {
 		return lanzhou ? lanzhouPane(quad, upper) : hoshinoPane(quad);
 	}
 

@@ -67,16 +67,7 @@ public final class ForgeDoorClient {
 					HibariRailworksFacilities.APG_DOOR_BLOCK,
 					HibariRailworksFacilities.APG_GLASS_BLOCK,
 					HibariRailworksFacilities.APG_GLASS_END_BLOCK);
-			translucent(HibariRailworksFacilities.HOSHINO_PSD_GLASS_BLOCK,
-					HibariRailworksFacilities.HOSHINO_PSD_GLASS_END_BLOCK,
-					HibariRailworksFacilities.TOKYU_PSD_GLASS_BLOCK,
-					HibariRailworksFacilities.TOKYU_PSD_GLASS_END_BLOCK,
-					HibariRailworksFacilities.TOKYU_PSD_GLASS_COLOR_STRIP_BLOCK,
-					HibariRailworksFacilities.LANZHOU_PSD_GLASS_BLOCK,
-					HibariRailworksFacilities.LANZHOU_PSD_GLASS_END_BLOCK,
-					HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_BLOCK,
-					HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_END_BLOCK,
-					HibariRailworksFacilities.GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK);
+			DoorModelLayers.forEachGlass(ForgeDoorModels::setGlassLayers);
 
 		});
 	}
@@ -130,10 +121,6 @@ public final class ForgeDoorClient {
 
 	private static void cutout(Block... blocks) {
 		for (Block block : blocks) layer(block, RenderType.cutout());
-	}
-
-	private static void translucent(Block... blocks) {
-		for (Block block : blocks) layer(block, RenderType.translucent());
 	}
 
 	private static void layer(Block block, RenderType layer) {
