@@ -157,5 +157,9 @@
   "gui.hibarirail.power_supply": "供電方式",
   "gui.hibarirail.power_supply.third_rail": "第三軌",
   "gui.hibarirail.power_supply.overhead": "接觸網",
-  "gui.hibarirail.power_supply_hint": "選擇後立即儲存，供後續月台門顯示使用。"
+  "gui.hibarirail.power_supply_hint": "選擇後立即儲存，供後續月台門顯示使用。",
+  "gui.hibarirail.branch_main": "主線方向 · %s",
+  "gui.hibarirail.branch_auto": "自動（往%s）",
+  "gui.hibarirail.branch_via": "往%s（經%s）",
+  "gui.hibarirail.branch_hint": "%s\n點擊切換，往返共用，立即儲存。只影響廣州月台門路線圖和方向指示。"
 }

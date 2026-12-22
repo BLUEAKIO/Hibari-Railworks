@@ -1,6 +1,7 @@
 package dev.hibari.client.render;
 
 import dev.hibari.client.network.StationCodeClient;
+import dev.hibari.station.BranchTopology;
 import dev.hibari.station.LinePowerSupply;
 import dev.hibari.station.StationCodes;
 import net.minecraft.nbt.CompoundTag;
@@ -20,6 +21,7 @@ public final class PsdRouteIndexRegression {
 	public static void run() {
 		checkRefresh();
 		checkSelectiveRefresh();
+		checkBranchSelection();
 		checkTokyuTransfers();
 		Station a = new Station(101), b = new Station(102), c = new Station(103);
 		Map<Long, Station> stations = Map.of(1L, a, 2L, a, 3L, b, 4L, c);
@@ -51,6 +53,48 @@ public final class PsdRouteIndexRegression {
 		check(index.atPlatform(1).isEmpty() && index.forLanzhou(1) == null, "no usable service after deletion");
 		check(PsdRouteIndex.forGuangzhou(index.atPlatform(1), stations) == null, "no stale Guangzhou service");
 		System.out.println("PSD route index: transfers, platform selection, loops, terminals and removal passed");
+	}
+
+	private static void checkBranchSelection() {
+		var stations = new java.util.HashMap<Long, Station>();
+		for (long id = 1; id <= 10; id++) stations.put(id, new Station(id));
+		stations.put(11L, stations.get(2L)); // The second platform at the junction is still one stop.
+		Route shortArm = route(1, 14, 1, 2, 11, 3, 4), longArm = route(2, 14, 1, 2, 5, 6, 7);
+		Route backA = route(4, 14, 4, 3, 11, 1), backB = route(3, 14, 7, 6, 5, 2, 1);
+		var routes = List.of(shortArm, longArm, backB, backA);
+		var key = new BranchTopology.Key(14, 2, 1, 3, 5);
+		for (Route route : routes) for (boolean mirror : List.of(false, true)) {
+			var fork = BranchTopology.find(route, routes, stations, mirror);
+			check(fork.editable() && fork.key().equals(key), "same fork from both arms, both directions and mirrors");
+			check(fork.main(null).terminal() == 7 && fork.main(3L).terminal() == 4, "shorter manual main / reverse destination");
+		}
+		Route third = route(5, 14, 8, 2, 1);
+		check(!BranchTopology.find(shortArm, List.of(longArm, third), stations, false).editable(), "third return arm");
+		third.isHidden = true;
+		check(BranchTopology.find(shortArm, List.of(longArm, third), stations, false).editable(), "hidden service");
+		check(BranchTopology.find(shortArm, List.of(route(8, 14, 1, 2, 4), route(9, 14, 1, 2)), stations, false) == null,
+				"skip-stop and short turn");
+		var extended = BranchTopology.find(shortArm, List.of(route(6, 14, 1, 2, 5, 6, 7, 9)), stations, true);
+		check(extended.key().equals(key) && extended.main(3L).terminal() == 4, "extension preserves preference");
+		var codes = StationCodes.load(new CompoundTag());
+		StationCodeClient.apply(codes.displaySnapshot());
+		var revisions = new PsdDisplayCache.Revisions();
+		var branches = new PsdDisplayCache<BranchTopology.Key, Long>(PsdDisplayCache.Scope.NUMBERED_SIGNS, 2, PsdDisplayCache::mainArm);
+		var signs = new PsdDisplayCache<BranchTopology.Key, Object>(PsdDisplayCache.Scope.NUMBERED_SIGNS, 2,
+				k -> { branches.get(k, revisions); return new Object(); });
+		var other = new BranchTopology.Key(14, 2, 1, 3, 9);
+		Object automatic = signs.get(key, revisions), unrelated = signs.get(other, revisions);
+		codes.setBranch(key, 3L);
+		var restored = StationCodes.load(codes.save(new CompoundTag()));
+		StationCodeClient.apply(restored.displaySnapshot());
+		Object manual = signs.get(key, revisions);
+		check(manual != automatic && branches.get(key, revisions) == 3L, "persisted edit refreshes nested cached signs");
+		check(signs.get(other, revisions) == unrelated && branches.get(other, revisions) == null, "different junction topology");
+		restored.setBranch(key, null);
+		StationCodeClient.apply(restored.displaySnapshot());
+		check(signs.get(key, revisions) != manual && branches.get(key, revisions) == null, "restoring automatic mode");
+		StationCodeClient.apply(null);
+		System.out.println("Guangzhou: paired direction, manual arm, third arm, persistence and selective refresh passed");
 	}
 
 	private static void checkTokyuTransfers() {

@@ -21,6 +21,7 @@ import java.util.function.BiConsumer;
 public final class StationCodeService {
 	private final Map<UUID, UpdateWindow> updates = new ConcurrentHashMap<>();
 	private final Map<UUID, UpdateWindow> batches = new ConcurrentHashMap<>();
+	private final Map<UUID, UpdateWindow> branches = new ConcurrentHashMap<>();
 	private final Set<ResourceKey<Level>> dirtyLevels = new HashSet<>();
 
 	public boolean allowUpdate(UUID player) {
@@ -31,15 +32,36 @@ public final class StationCodeService {
 		return batches.computeIfAbsent(player, id -> new UpdateWindow(2)).allow(System.nanoTime());
 	}
 
+	public boolean allowBranch(UUID player) {
+		return branches.computeIfAbsent(player, id -> new UpdateWindow(4)).allow(System.nanoTime());
+	}
+
 	public void forget(UUID player) {
+		branches.remove(player);
 		updates.remove(player);
 		batches.remove(player);
 	}
 
 	public void clear() {
+		branches.clear();
 		updates.clear();
 		batches.clear();
 		dirtyLevels.clear();
+	}
+
+	public boolean updateBranch(ServerPlayer player, BranchEdit edit) {
+		if (player.isRemoved() || RailwayData.hasNoPermission(player)
+				|| edit.main() != null && !edit.key().contains(edit.main())) return false;
+		ServerLevel level = player.serverLevel();
+		RailwayData railway = RailwayData.getInstance(level);
+		if (railway == null) return false;
+		Route route = railway.routes.stream().filter(r -> r.id == edit.routeId()).findFirst().orElse(null);
+		if (route == null || route.color != edit.key().color()) return false;
+		var fork = BranchTopology.find(route, railway.routes, railway.dataCache.platformIdToStation, false);
+		if (fork == null || !fork.editable() || !fork.key().equals(edit.key())) return false;
+		StationCodes.get(level).setBranch(fork.key(), edit.main());
+		markDirty(level);
+		return true;
 	}
 
 	public void updateBatch(ServerPlayer player, long routeId, int color, Map<Long, String> changes) {

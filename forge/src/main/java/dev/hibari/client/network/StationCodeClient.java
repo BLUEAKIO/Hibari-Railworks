@@ -1,6 +1,7 @@
 package dev.hibari.client.network;
 
 import dev.hibari.forge.network.ForgeDisplayNetwork;
+import dev.hibari.station.BranchEdit;
 import dev.hibari.station.LinePowerSupply;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.api.distmarker.Dist;
@@ -29,6 +30,11 @@ public final class StationCodeClient {
 
 	public static LinePowerSupply powerSupply(long routeId) {
 		return CODES.powerSupply(routeId);
+	}
+
+	public static boolean canEditBranch() { return CODES.isReady(); }
+	public static void updateBranch(BranchEdit edit) {
+		if (canEditBranch()) ForgeDisplayNetwork.updateBranch(edit);
 	}
 
 	public static boolean canEditPowerSupply() { return CODES.isReady(); }

@@ -30,7 +30,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Composes the four Guangzhou sign layouts from current YMTR and Hibari data. */
+/** Composes the four Guangzhou sign layouts from route and station data. */
 final class GuangzhouPsdTextureCache {
 	// Keep each panel at Figma's native 640 × 640 resolution.
 	private static final int PANEL_WIDTH = 640;
@@ -56,7 +56,7 @@ final class GuangzhouPsdTextureCache {
 	private static final TextureIds TILES = new TextureIds("guangzhou_psd_");
 	private static long tick;
 	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
-		final Thread thread = new Thread(task, "Hibari Guangzhou PSD textures");
+		final Thread thread = new Thread(task, "Guangzhou PSD textures");
 		thread.setDaemon(true);
 		return thread;
 	});
@@ -535,116 +535,51 @@ final class GuangzhouPsdTextureCache {
 
 	private static void drawBranchRoute(Graphics2D g, SignSpec s, int localWidth, Color line) {
 		final BranchSpec branch = s.branch();
-		if (branch.rightSide()) {
-			drawRightBranchRoute(g, s, localWidth, line);
+		final boolean right = branch.rightSide();
+		final int totalWidth = s.routePanels() * PANEL_WIDTH;
+		final int offset = s.routeSegmentStart() * PANEL_WIDTH;
+		final List<Stop> main = displayStops(s.stops(), s.leftward());
+		final List<Stop> arm = displayStops(branch.branchStops(), s.leftward());
+		final int junction = branch.junctionMainIndex();
+		if (junction < 1 || junction >= main.size() - 1 || arm.isEmpty()) return;
+		final GuangzhouBranchLayout layout = GuangzhouBranchLayout.of(77, totalWidth - 142D,
+				main.size(), junction, arm.size(), right);
+		final int first = right ? 0 : arm.size() - 1;
+		final var fork = layout.main().get(junction);
+		final var entry = layout.branch().get(first);
+		final int mainY = right ? 366 : 514;
+		final int armY = right ? 514 : 366;
+		final Graphics2D map = (Graphics2D) g.create();
+		map.translate(-offset, 0);
+		drawBranchLines(map, main, layout.main(), s.lineCode(), mainY, line);
+		drawBranchLines(map, arm, layout.branch(), s.lineCode(), armY, line);
+		final boolean gray = grayBranchSection(main.get(junction), arm.get(first));
+		drawBranchConnector(map, fork.x(), mainY, entry.x(), armY,
+				badgeClearance(arm.get(first), s.lineCode(), entry.scale()),
+				badgeHeight(main.get(junction), s.lineCode(), fork.scale()), gray ? PASSED_STATION_GRAY : line, gray);
+		// Compute these in whole-map coordinates so a badge on the next tile also protects its space.
+		final List<Rectangle2D> transfers = right ? upperTransfers(main, layout.main(), junction)
+				: upperTransfers(arm, layout.branch(), -1);
+		drawBranchStops(map, main, layout.main(), s.lineCode(), mainY, line, junction, fork.x(), offset, localWidth,
+				right ? List.of() : transfers);
+		drawBranchStops(map, arm, layout.branch(), s.lineCode(), armY, line, -1, fork.x(), offset, localWidth,
+				right ? transfers : List.of());
+		map.dispose();
+
+		if (!right) {
+			if (s.leftward() && branch.sharedCurrent()) {
+				drawLeftBranchDirections(g, branch, totalWidth, offset);
+			} else {
+				drawLeftBranchSingleDirection(g, s.destination(), s.leftward(), totalWidth, offset);
+			}
+			final Graphics2D label = (Graphics2D) g.create();
+			label.translate(0, 87);
+			drawRouteLabel(label, s, totalWidth - 123 - offset, line);
+			label.dispose();
 			return;
 		}
-		final int totalWidth = Math.max(1, s.routePanels()) * 640;
-		final int offset = s.routeSegmentStart() * 640;
-		final double start = 77;
-		final double end = Math.max(start, totalWidth - 142D);
-		final List<Stop> main = displayStops(s.stops(), s.leftward());
-		final List<Stop> arm = displayStops(branch.branchStops(), s.leftward());
-		if (main.size() < 2 || arm.isEmpty()) return;
-		final double mainSpacing = (end - start) / (main.size() - 1);
-		final double junction = start + Math.min(branch.junctionMainIndex(), main.size() - 1) * mainSpacing;
-		// Keep room for every branch stop when a short glass run compresses the map.
-		final double armEnd = junction - Math.min(92, (junction - start) / 2);
-		final double armSpacing = arm.size() < 2 ? 0 : (armEnd - start) / (arm.size() - 1);
-		final double mainScale = Math.min(1, mainSpacing / 76D);
-		final double armScale = arm.size() < 2 ? 1 : Math.min(1, armSpacing / 76D);
-		for (int i = 0; i < main.size() - 1; i++) {
-			final Stop first = main.get(i);
-			final Stop second = main.get(i + 1);
-			final boolean gray = grayBranchSection(first, second);
-			drawRouteLine(g,
-					start + i * mainSpacing + badgeClearance(main.get(i), s.lineCode(), mainScale) - offset,
-					start + (i + 1) * mainSpacing - badgeClearance(main.get(i + 1), s.lineCode(), mainScale) - offset,
-					514, gray ? PASSED_STATION_GRAY : line, gray);
-		}
-		for (int i = 0; i < arm.size() - 1; i++) {
-			final Stop first = arm.get(i);
-			final Stop second = arm.get(i + 1);
-			final boolean gray = grayBranchSection(first, second);
-			drawRouteLine(g,
-					start + i * armSpacing + badgeClearance(arm.get(i), s.lineCode(), armScale) - offset,
-					start + (i + 1) * armSpacing - badgeClearance(arm.get(i + 1), s.lineCode(), armScale) - offset,
-					366, gray ? PASSED_STATION_GRAY : line, gray);
-		}
-		final Stop armEndStop = arm.get(arm.size() - 1);
-		final Stop junctionStop = main.get(Math.min(branch.junctionMainIndex(), main.size() - 1));
-		final boolean connectorGray = grayBranchSection(armEndStop, junctionStop);
-		if (arm.size() == 1) {
-			drawRouteLine(g, start + badgeClearance(arm.get(0), s.lineCode(), armScale) - offset,
-					armEnd - offset, 366,
-					connectorGray ? PASSED_STATION_GRAY : line, connectorGray);
-		}
-		drawBranchConnector(g, armEnd - offset, junction - offset,
-				// A single arm stop is at "start", not at "armEnd". Its straight
-				// segment already reaches armEnd, so no badge gap belongs here.
-				arm.size() == 1 ? 0 : badgeClearance(arm.get(arm.size() - 1), s.lineCode(), armScale),
-				connectorGray ? PASSED_STATION_GRAY : line, connectorGray);
-		drawBranchStops(g, main, s.lineCode(), start, mainSpacing, 514, offset,
-				localWidth, line, branch.junctionMainIndex(), false);
-		drawBranchStops(g, arm, s.lineCode(), start, armSpacing, 366, offset,
-				localWidth, line, -1, false);
-		if (s.leftward() && branch.sharedCurrent()) {
-			drawLeftBranchDirections(g, branch, totalWidth, offset);
-		} else {
-			drawLeftBranchSingleDirection(g, s.destination(), s.leftward(), totalWidth, offset);
-		}
-		final Graphics2D label = (Graphics2D) g.create();
-		label.translate(0, 87);
-		drawRouteLabel(label, s, totalWidth - 123 - offset, line);
-		label.dispose();
-	}
-
-	private static void drawRightBranchRoute(Graphics2D g, SignSpec s, int localWidth, Color line) {
-		final BranchSpec branch = s.branch();
-		final int totalWidth = Math.max(1, s.routePanels()) * 640;
-		final int offset = s.routeSegmentStart() * 640;
-		final double start = 77;
-		final double end = Math.max(start, totalWidth - 142D);
-		final List<Stop> main = displayStops(s.stops(), s.leftward());
-		final List<Stop> arm = displayStops(branch.branchStops(), s.leftward());
-		if (main.size() < 2 || arm.isEmpty()) return;
-		final double mainSpacing = (end - start) / (main.size() - 1);
-		final double junction = start + Math.min(branch.junctionMainIndex(), main.size() - 1) * mainSpacing;
-		final double armStart = arm.size() == 1 ? end
-				: junction + Math.min(92, (end - junction) / 2);
-		final double armSpacing = arm.size() < 2 ? 0 : (end - armStart) / (arm.size() - 1);
-		final double mainScale = Math.min(1, mainSpacing / 76D);
-		final double armScale = arm.size() < 2 ? 1 : Math.min(1, armSpacing / 76D);
 		final boolean onBranchArm = main.get(main.size() - 1).inactive() && !arm.get(0).inactive();
 		final boolean onMainArm = arm.get(0).inactive() && !main.get(main.size() - 1).inactive();
-		for (int i = 0; i < main.size() - 1; i++) {
-			final Stop first = main.get(i);
-			final Stop second = main.get(i + 1);
-			final boolean gray = grayBranchSection(first, second);
-			drawRouteLine(g,
-					start + i * mainSpacing + badgeClearance(first, s.lineCode(), mainScale) - offset,
-					start + (i + 1) * mainSpacing - badgeClearance(second, s.lineCode(), mainScale) - offset,
-					366, gray ? PASSED_STATION_GRAY : line, gray);
-		}
-		for (int i = 0; i < arm.size() - 1; i++) {
-			final Stop first = arm.get(i);
-			final Stop second = arm.get(i + 1);
-			final boolean gray = grayBranchSection(first, second);
-			drawRouteLine(g,
-					armStart + i * armSpacing + badgeClearance(first, s.lineCode(), armScale) - offset,
-					armStart + (i + 1) * armSpacing - badgeClearance(second, s.lineCode(), armScale) - offset,
-					514, gray ? PASSED_STATION_GRAY : line, gray);
-		}
-		final Stop junctionStop = main.get(Math.min(branch.junctionMainIndex(), main.size() - 1));
-		final Stop armStartStop = arm.get(0);
-		final boolean connectorGray = grayBranchSection(junctionStop, armStartStop);
-		drawRightBranchConnector(g, junction - offset, armStart - offset,
-				badgeClearance(armStartStop, s.lineCode(), armScale),
-				connectorGray ? PASSED_STATION_GRAY : line, connectorGray);
-		drawBranchStops(g, main, s.lineCode(), start, mainSpacing, 366, offset,
-				localWidth, line, branch.junctionMainIndex(), true);
-		drawBranchStops(g, arm, s.lineCode(), armStart, armSpacing, 514, offset,
-				localWidth, line, -1, false);
 		if (!s.leftward() && branch.sharedCurrent()) {
 			drawRightBranchDirections(g, branch, offset);
 		} else {
@@ -657,7 +592,7 @@ final class GuangzhouPsdTextureCache {
 		topLabel.dispose();
 		final Graphics2D lowerLabel = (Graphics2D) g.create();
 		lowerLabel.translate(0, 87);
-		drawRouteLabel(lowerLabel, s, totalWidth - 118 - offset,
+		drawRouteLabel(lowerLabel, s, layout.branch().get(arm.size() - 1).x() + 24 - offset,
 				(onMainArm || branch.sharedCurrent() && s.leftward()) ? PASSED_STATION_GRAY : line);
 		lowerLabel.dispose();
 	}
@@ -685,20 +620,33 @@ final class GuangzhouPsdTextureCache {
 		drawDirectionArrow(g, arrowX, top, arrowWidth, 40, !leftward);
 	}
 
-	private static void drawRightBranchConnector(Graphics2D g, double from, double to,
-			double endClearance, Color color, boolean dotted) {
+	private static void drawBranchLines(Graphics2D g, List<Stop> stops, List<GuangzhouBranchLayout.Point> points,
+			String lineCode, int y, Color line) {
+		for (int i = 1; i < stops.size(); i++) {
+			final Stop first = stops.get(i - 1);
+			final Stop second = stops.get(i);
+			final var from = points.get(i - 1);
+			final var to = points.get(i);
+			final boolean gray = grayBranchSection(first, second);
+			drawRouteLine(g, from.x() + badgeClearance(first, lineCode, from.scale()),
+					to.x() - badgeClearance(second, lineCode, to.scale()), y,
+					gray ? PASSED_STATION_GRAY : line, gray);
+		}
+	}
+
+	private static void drawBranchConnector(Graphics2D g, double x, int y, double firstX, int firstY,
+			double endClearance, double junctionClearance, Color color, boolean dotted) {
 		final Graphics2D connector = (Graphics2D) g.create();
 		connector.setColor(color);
-		connector.setStroke(dotted
-				? new BasicStroke(4F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10F, new float[]{0.1F, 6F}, 0)
-				: new BasicStroke(4F));
+		connector.setStroke(routeStroke(dotted));
+		final double direction = Math.signum(firstX - x);
+		final double end = firstX - direction * endClearance;
+		final double bend = direction * Math.min(40, Math.abs(end - x));
 		final Path2D path = new Path2D.Double();
-		final double end = Math.max(from, to - endClearance);
-		final double bend = Math.min(40, end - from);
-		path.moveTo(from, 378);
-		path.lineTo(from, 474);
-		path.curveTo(from, 496, from + bend * 0.45, 514, from + bend, 514);
-		path.lineTo(end, 514);
+		path.moveTo(x, y + direction * junctionClearance);
+		path.lineTo(x, firstY - direction * 40);
+		path.curveTo(x, firstY - direction * 18, x + bend * 0.45, firstY, x + bend, firstY);
+		path.lineTo(end, firstY);
 		connector.draw(path);
 		connector.dispose();
 	}
@@ -747,50 +695,82 @@ final class GuangzhouPsdTextureCache {
 		return (lineCode.isBlank() && stop.code().isBlank() ? 6 : 20) * scaleX + 2;
 	}
 
-	private static void drawBranchStops(Graphics2D g, List<Stop> stops, String lineCode,
-			double start, double spacing, double y, int offset, int localWidth,
-			Color line, int junctionIndex, boolean rightJunction) {
-		final double scaleX = stops.size() < 2 ? 1 : Math.min(1, spacing / 76D);
+	private static double badgeHeight(Stop stop, String lineCode, double scale) {
+		return (lineCode.isBlank() && stop.code().isBlank() ? 5 : 10) * scale + 2;
+	}
+
+	private static final double UPPER_TRANSFER_HEIGHT = 48;
+
+	private static List<Rectangle2D> upperTransfers(List<Stop> stops, List<GuangzhouBranchLayout.Point> points, int junction) {
+		final List<Rectangle2D> boxes = new java.util.ArrayList<>();
 		for (int i = 0; i < stops.size(); i++) {
-			final double x = start + i * spacing - offset;
-			if (x < -250 || x > localWidth + 250) continue;
+			final int count = stops.get(i).transfers().size();
+			// The right-hand junction puts its transfers above the upper rail.
+			if (count == 0 || i == junction) continue;
+			final var point = points.get(i);
+			final double scale = Math.min(1, UPPER_TRANSFER_HEIGHT / (count * 28D));
+			final double halfWidth = Math.max(count * 2D, 22 * scale) * point.scale();
+			final double height = (23 + (count * 28 - 4) * scale) * point.scale();
+			boxes.add(new Rectangle2D.Double(point.x() - halfWidth, 366, 2 * halfWidth, height));
+		}
+		return boxes;
+	}
+
+	private static void drawBranchStops(Graphics2D g, List<Stop> stops, List<GuangzhouBranchLayout.Point> points,
+			String lineCode, int y, Color line, int junction, double forkX, int offset, int localWidth,
+			List<Rectangle2D> upperTransfers) {
+		// Stop before the vertical connector below, or the raised transfer stack above a right fork.
+		final double beforeFork = y == 514 ? forkX - 6
+				: junction >= 0 && !stops.get(junction).transfers().isEmpty()
+				? forkX - 22 * points.get(junction).scale() - 4 : Double.POSITIVE_INFINITY;
+		for (int i = 0; i < stops.size(); i++) {
+			final var point = points.get(i);
+			final double x = point.x();
+			if (x < offset - 250 || x > offset + localWidth + 250) continue;
 			final Stop stop = stops.get(i);
+			final double scale = point.scale();
 			final Graphics2D station = (Graphics2D) g.create();
-			station.translate(x, y - 426);
-			station.scale(scaleX, 1);
-			station.translate(-x, 0);
-			if (rightJunction && i == junctionIndex && !stop.transfers().isEmpty()) {
-				drawRightJunctionTransferStop(station, stop, lineCode, x, line);
+			station.translate(x, y);
+			station.scale(scale, scale);
+			station.translate(0, -426);
+			if (y == 366 && i == junction && !stop.transfers().isEmpty()) {
+				final double gap = (x - points.get(i - 1).x()) / scale;
+				drawRightJunctionTransferStop(station, stop, lineCode, 0, line, gap);
 			} else {
-				// The left junction offsets only the name; its badge stays centered.
-				drawRouteStop(station, stop, lineCode, x, line,
-						rightJunction ? 0 : i == junctionIndex ? 22 : 0);
+				// Keep the left fork's label beyond the vertical stroke, even at small scales.
+				final double shift = y == 514 && i == junction ? 24 + 4 / scale : 0;
+				final double lift = shift == 0 ? 0 : Math.max(0, 64 + shift - (points.get(i + 1).x() - x) / scale);
+				final double right = x < forkX ? beforeFork : Double.POSITIVE_INFINITY;
+				final NameRoom room = new NameRoom(x + (shift - 24) * scale, y - (51 + lift) * scale,
+						scale, y == 366 ? 241 : 381, right, upperTransfers);
+				drawRouteStop(station, stop, lineCode, 0, line, shift, lift, room, y == 366 ? UPPER_TRANSFER_HEIGHT : 66);
 			}
 			station.dispose();
 		}
 	}
 
 	private static void drawRightJunctionTransferStop(Graphics2D g, Stop stop,
-			String lineCode, double x, Color line) {
+			String lineCode, double x, Color line, double gap) {
 		final boolean muted = stop.passed() || stop.inactive();
 		final Color nameColor = muted ? PASSED_STATION_GRAY
 				: stop.current() ? CURRENT_STATION_RED : Color.BLACK;
 		final Font chineseFont = regular().deriveFont(18F);
 		final Font englishFont = latin(12);
-		final double nameWidth = Math.max(inkWidth(g, chineseFont, stop.name().cjk()),
-				inkWidth(g, englishFont, stop.name().latin()));
+		final Graphics2D name = stationNameGraphics(g);
+		// Keep both lines together in narrow columns; reserve 22 px for the previous transfer badge.
+		final double maxWidth = Math.max(72, Math.min(128, (gap - 60) * Math.sqrt(2)));
+		final double nameWidth = Math.min(maxWidth, Math.max(inkWidth(name, chineseFont, stop.name().cjk()),
+				inkWidth(name, englishFont, stop.name().latin())));
 		final double diagonal = nameWidth / Math.sqrt(2);
-		final Graphics2D name = (Graphics2D) g.create();
 		// Figma 2638:6768 places this name left and below the badge. The
 		// station transform shifts the upper route 60 px upward.
-		name.translate(x - 37 - diagonal, 430 + diagonal);
+		final double nameScale = Math.min(1, (gap - 23) / (37 + diagonal));
+		name.translate(x, 430);
+		name.scale(nameScale, nameScale);
+		name.translate(-37 - diagonal, diagonal);
 		name.rotate(-Math.PI / 4);
-		fit(name, stop.name().cjk(), chineseFont, nameColor,
-				nameWidth - inkWidth(g, chineseFont, stop.name().cjk()), 0,
-				inkWidth(g, chineseFont, stop.name().cjk()), 27, Align.LEFT);
-		fit(name, stop.name().latin(), englishFont, nameColor,
-				nameWidth - inkWidth(g, englishFont, stop.name().latin()), 27,
-				inkWidth(g, englishFont, stop.name().latin()), 18, Align.LEFT);
+		fit(name, stop.name().cjk(), chineseFont, nameColor, 0, 0, nameWidth, 27, Align.RIGHT);
+		drawStationEnglish(name, stop.name().latin(), nameColor, Align.RIGHT, nameWidth, nameWidth, nameWidth);
 		name.dispose();
 		if (lineCode.isBlank() && stop.code().isBlank()) {
 			g.setColor(muted ? PASSED_STATION_GRAY : line);
@@ -814,24 +794,6 @@ final class GuangzhouPsdTextureCache {
 			drawTransfer(badge, transfers.get(i), muted);
 			badge.dispose();
 		}
-	}
-
-	private static void drawBranchConnector(Graphics2D g, double from, double to,
-			double startClearance, Color color, boolean dotted) {
-		final Graphics2D connector = (Graphics2D) g.create();
-		connector.setColor(color);
-		connector.setStroke(dotted
-				? new BasicStroke(4F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10F, new float[]{0.1F, 6F}, 0)
-				: new BasicStroke(4F));
-		final java.awt.geom.Path2D path = new java.awt.geom.Path2D.Double();
-		final double startX = Math.min(to, from + startClearance);
-		final double bend = Math.min(40, to - startX);
-		path.moveTo(startX, 366);
-		path.lineTo(to - bend, 366);
-		path.curveTo(to - bend * 0.45, 366, to, 384, to, 406);
-		path.lineTo(to, 502);
-		connector.draw(path);
-		connector.dispose();
 	}
 
 	private static void drawLeftBranchDirections(Graphics2D g, BranchSpec branch,
@@ -882,26 +844,58 @@ final class GuangzhouPsdTextureCache {
 		if (to <= from) return;
 		final Graphics2D segment = (Graphics2D) g.create();
 		segment.setColor(color);
-		segment.setStroke(dotted
-				? new BasicStroke(4F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10F, new float[]{0.1F, 6F}, 0)
-				: new BasicStroke(4F));
+		segment.setStroke(routeStroke(dotted));
 		segment.draw(new java.awt.geom.Line2D.Double(from, y, to, y));
 		segment.dispose();
 	}
 
+	private static BasicStroke routeStroke(boolean dotted) {
+		return dotted ? new BasicStroke(4F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+				10F, new float[]{0.1F, 6F}, 0) : new BasicStroke(4F);
+	}
+
+	// Local text coordinates (u,v) rotate to (u+v, v-u)/sqrt(2) around (x,y).
+	// Test the actual band of each line, including the two different English baselines.
+	private record NameRoom(double x, double y, double scale, double top, double right, List<Rectangle2D> badges) {
+		double width(double first, double last) {
+			final double k = Math.sqrt(2) / scale;
+			double limit = Math.min(170, Math.min((y - top) * k + first, (right - x) * k - last));
+			for (Rectangle2D badge : badges) {
+				// At its bottom edge the label may already be entirely to the right of the badge.
+				final double up = (y - badge.getMaxY() - 4) * k;
+				if ((badge.getMaxX() + 4 - x) * k < up + 2 * first) continue;
+				final double across = (badge.getMinX() - 4 - x) * k;
+				if (across - last >= limit) break; // badges are ordered by station X
+				// First contact with the bottom, left edge, or bottom-left corner respectively.
+				limit = Math.min(limit, Math.max(Math.max(up + first, across - last), (up + across) / 2));
+			}
+			return limit;
+		}
+	}
+
+	private static Graphics2D stationNameGraphics(Graphics2D g) {
+		final Graphics2D name = (Graphics2D) g.create();
+		// Per-glyph rounding after shrinking can push a long word beyond its measured bounds.
+		name.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+		return name;
+	}
+
 	private static void drawRouteStop(Graphics2D g, Stop stop, String lineCode, double x, Color line) {
-		drawRouteStop(g, stop, lineCode, x, line, 0);
+		drawRouteStop(g, stop, lineCode, x, line, 0, 0,
+				new NameRoom(x - 24, 375, 1, 241, Double.POSITIVE_INFINITY, List.of()), 150);
 	}
 
 	private static void drawRouteStop(Graphics2D g, Stop stop, String lineCode,
-			double x, Color line, double nameOffsetX) {
-		final Graphics2D name = (Graphics2D) g.create();
-		name.translate(x - 24 + nameOffsetX, 375);
+			double x, Color line, double nameOffsetX, double lift, NameRoom room, double transferHeight) {
+		final Graphics2D name = stationNameGraphics(g);
+		name.translate(x - 24 + nameOffsetX, 375 - lift);
 		name.rotate(-Math.PI / 4);
 		final Color nameColor = stop.passed() || stop.inactive() ? PASSED_STATION_GRAY
 				: stop.current() ? CURRENT_STATION_RED : Color.BLACK;
-		fit(name, stop.name().cjk(), regular().deriveFont(18F), nameColor, 0, 0, 170, 27, Align.LEFT);
-		fit(name, stop.name().latin(), latin(12), nameColor, 0, 27, 170, 18, Align.LEFT);
+		fit(name, stop.name().cjk(), regular().deriveFont(18F), nameColor,
+				0, 0, room.width(0, 27), 27, Align.LEFT);
+		drawStationEnglish(name, stop.name().latin(), nameColor, Align.LEFT,
+				room.width(27, 45), room.width(24, 34), room.width(35, 45));
 		if (stop.express()) {
 			final double labelX = Math.max(40, Math.min(95, stop.name().cjk().codePointCount(0,
 					stop.name().cjk().length()) * 18D + 4));
@@ -919,18 +913,49 @@ final class GuangzhouPsdTextureCache {
 		}
 		final List<Transfer> transfers = stop.transfers();
 		if (!transfers.isEmpty()) {
-			final double scale = Math.min(1, 150D / (transfers.size() * 28D));
+			final double scale = Math.min(1, transferHeight / (transfers.size() * 28D));
 			for (int i = 0; i < transfers.size(); i++) {
 				g.setColor(stop.passed() || stop.inactive() ? PASSED_STATION_GRAY
 						: new Color(transfers.get(i).color() & 0xFFFFFF));
 				g.fill(new Rectangle2D.Double(x - transfers.size() * 2D + i * 4D, 438, 4, 11));
 				final Graphics2D badge = (Graphics2D) g.create();
-				badge.translate(x - 22, 449 + i * 28D * scale);
+				badge.translate(x - 22 * scale, 449 + i * 28D * scale);
 				badge.scale(scale, scale);
 				drawTransfer(badge, transfers.get(i), stop.passed() || stop.inactive());
 				badge.dispose();
 			}
 		}
+	}
+
+	private static void drawStationEnglish(Graphics2D g, String text, Color color, Align align,
+			double single, double upper, double lower) {
+		if (text.isBlank()) return;
+		final Font font = latin(12);
+		final double width = inkWidth(g, font, text);
+		if (width > single) {
+			// A break is useful only if both lines can be larger than the one-line fallback.
+			final Font small = latin(11);
+			double best = single / width * 12 / 11;
+			int split = -1;
+			for (int i = 1; i < text.length() - 1; i++) {
+				if (text.charAt(i) != ' ' || text.charAt(i - 1) == ' ') continue;
+				final double first = inkWidth(g, small, text.substring(0, i));
+				final double second = inkWidth(g, small, text.substring(i + 1).stripLeading());
+				if (first == 0 || second == 0) continue;
+				final double score = Math.min(upper / first, lower / second);
+				if (score > best) {
+					best = score;
+					split = i;
+				}
+			}
+			if (split > 0) {
+				final Font wrapped = small.deriveFont((float) (11 * Math.min(1, best)));
+				fit(g, text.substring(0, split), wrapped, color, 0, 24, upper, 10, align);
+				fit(g, text.substring(split + 1).stripLeading(), wrapped, color, 0, 35, lower, 10, align);
+				return;
+			}
+		}
+		fit(g, text, font, color, 0, 27, single, 18, align);
 	}
 
 	private static void drawTransfer(Graphics2D g, Transfer transfer, boolean passed) {

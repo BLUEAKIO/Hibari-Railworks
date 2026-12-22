@@ -2,7 +2,9 @@ package dev.hibari.client.mixin;
 
 import dev.hibari.client.network.StationCodeClient;
 import dev.hibari.client.render.RouteStationNumberRow;
+import dev.hibari.client.screen.BranchPreferenceControl;
 import dev.hibari.client.screen.LinePowerSupplyControl;
+import dev.hibari.station.BranchTopology;
 import mtr.client.ClientData;
 import mtr.data.Route;
 import mtr.data.Station;
@@ -26,6 +28,7 @@ import java.util.Map;
 public abstract class EditRouteScreenMixin extends Screen {
 	@Unique private EditBox hibarirail$lineCode;
 	@Unique private LinePowerSupplyControl hibarirail$powerSupply;
+	@Unique private BranchPreferenceControl hibarirail$branch;
 	@Unique private String hibarirail$initialCode;
 	@Unique private int hibarirail$initialColor;
 	@Unique private int hibarirail$revision;
@@ -61,6 +64,10 @@ public abstract class EditRouteScreenMixin extends Screen {
 		hibarirail$powerSupply = new LinePowerSupplyControl(route.id, supplyX, 104,
 				Math.max(80, width - supplyX - 20));
 		addRenderableWidget(hibarirail$powerSupply.button());
+		var fork = BranchTopology.find(route, ClientData.ROUTES, ClientData.DATA_CACHE.platformIdToStation, false);
+		hibarirail$branch = fork != null && fork.editable()
+				? new BranchPreferenceControl(fork, supplyX, STATION_ROW_START - 28, Math.max(80, width - supplyX - 20)) : null;
+		if (hibarirail$branch != null) addRenderableWidget(hibarirail$branch.button());
 		if (hibarirail$stationRows == null) {
 			final Map<Long, Station> stations = new LinkedHashMap<>();
 			for (final var platform : route.platformIds) {
@@ -88,6 +95,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 	@Inject(method = "render", at = @At("HEAD"))
 	private void hibarirail$syncCode(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 		if (hibarirail$powerSupply != null) hibarirail$powerSupply.refresh();
+		if (hibarirail$branch != null) hibarirail$branch.refresh();
 		if (hibarirail$lineCode != null && StationCodeClient.isReady() &&
 				hibarirail$revision != StationCodeClient.revision()) {
 			final Route route = (Route) ((EditNameColorScreenBaseAccessor) this).hibarirail$getData();
@@ -120,10 +128,10 @@ public abstract class EditRouteScreenMixin extends Screen {
 		final int left = hibarirail$stationPanelLeft();
 		final String header = Component.translatable("gui.hibarirail.route_station_numbers").getString();
 		graphics.drawString(font, font.plainSubstrByWidth(header, width - left - 16),
-				left, STATION_ROW_START - 18, 0xFFFFFFFF);
+				left, hibarirail$stationStart() - 18, 0xFFFFFFFF);
 		if (hibarirail$stationRows.isEmpty()) {
 			graphics.drawString(font, Component.translatable("gui.hibarirail.no_route_stations"),
-					left, STATION_ROW_START, 0xFFAAAAAA);
+					left, hibarirail$stationStart(), 0xFFAAAAAA);
 		}
 		for (int i = 0; i < hibarirail$stationRows.size(); i++) {
 			final RouteStationNumberRow row = hibarirail$stationRows.get(i);
@@ -144,7 +152,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
 		if (hibarirail$stationRows != null && mouseX >= hibarirail$stationPanelLeft()
-				&& mouseY >= STATION_ROW_START && mouseY < height - 20) {
+				&& mouseY >= hibarirail$stationStart() && mouseY < height - 20) {
 			hibarirail$stationScroll -= (int) Math.signum(amount);
 			hibarirail$layoutStationRows();
 			return true;
@@ -164,7 +172,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 				Math.min(hibarirail$stationScroll, Math.max(0, hibarirail$stationRows.size() - visible)));
 		for (int i = 0; i < hibarirail$stationRows.size(); i++) {
 			final EditBox field = hibarirail$stationRows.get(i).field;
-			field.setY(STATION_ROW_START + (i - hibarirail$stationScroll) * STATION_ROW_HEIGHT);
+			field.setY(hibarirail$stationStart() + (i - hibarirail$stationScroll) * STATION_ROW_HEIGHT);
 			field.visible = i >= hibarirail$stationScroll && i < hibarirail$stationScroll + visible;
 			if (!field.visible) field.setFocused(false);
 		}
@@ -172,7 +180,12 @@ public abstract class EditRouteScreenMixin extends Screen {
 
 	@Unique
 	private int hibarirail$visibleStationRows() {
-		return Math.max(1, (height - STATION_ROW_START - 24) / STATION_ROW_HEIGHT);
+		return Math.max(1, (height - hibarirail$stationStart() - 24) / STATION_ROW_HEIGHT);
+	}
+
+	@Unique
+	private int hibarirail$stationStart() {
+		return STATION_ROW_START + (hibarirail$branch == null ? 0 : STATION_ROW_HEIGHT);
 	}
 
 	@Inject(method = "saveData", at = @At("TAIL"), remap = false)

@@ -1,5 +1,6 @@
 package dev.hibari.client.network;
 
+import dev.hibari.station.BranchEdit;
 import dev.hibari.station.StationCodeEdit;
 import dev.hibari.station.StationCodeNetworking;
 import dev.hibari.station.LinePowerSupply;
@@ -55,6 +56,17 @@ public final class StationCodeClient {
 	/** Read by route ID when resolving future Guangzhou door content. */
 	public static LinePowerSupply powerSupply(long routeId) {
 		return CODES.powerSupply(routeId);
+	}
+
+	public static boolean canEditBranch() {
+		return CODES.isReady() && ClientPlayNetworking.canSend(StationCodeNetworking.BRANCH_UPDATE);
+	}
+
+	public static void updateBranch(BranchEdit edit) {
+		if (!canEditBranch()) return;
+		FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
+		edit.write(packet);
+		ClientPlayNetworking.send(StationCodeNetworking.BRANCH_UPDATE, packet);
 	}
 
 	public static boolean canEditPowerSupply() {

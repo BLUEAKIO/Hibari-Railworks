@@ -157,5 +157,9 @@
   "gui.hibarirail.power_supply": "Power Supply",
   "gui.hibarirail.power_supply.third_rail": "Third Rail",
   "gui.hibarirail.power_supply.overhead": "Overhead Catenary",
-  "gui.hibarirail.power_supply_hint": "Saved immediately for future platform screen door displays."
+  "gui.hibarirail.power_supply_hint": "Saved immediately for future platform screen door displays.",
+  "gui.hibarirail.branch_main": "Main line at %s",
+  "gui.hibarirail.branch_auto": "Automatic (towards %s)",
+  "gui.hibarirail.branch_via": "%s via %s",
+  "gui.hibarirail.branch_hint": "%s\nClick to switch. Saved immediately for both directions. Only affects Guangzhou platform door maps and direction signs."
 }

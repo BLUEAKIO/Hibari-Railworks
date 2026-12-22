@@ -1,5 +1,7 @@
 package dev.hibari.client.network;
 
+import dev.hibari.station.BranchTopology;
+import dev.hibari.station.StationCodes;
 import dev.hibari.station.LinePowerSupply;
 import net.minecraft.nbt.CompoundTag;
 
@@ -11,6 +13,8 @@ public final class StationCodeSnapshot {
 	private Map<Integer, String> lines = Map.of();
 	private Map<Long, Map<Integer, String>> stations = Map.of();
 	private Map<Long, LinePowerSupply> supplies = Map.of();
+	private Map<BranchTopology.Key, Long> branches = Map.of();
+	private int branchRevision;
 	private int revision, lineRevision, stationRevision, powerRevision, receipt;
 	private boolean ready;
 
@@ -19,6 +23,8 @@ public final class StationCodeSnapshot {
 	public int lineRevision() { return lineRevision; }
 	public int stationRevision() { return stationRevision; }
 	public int powerRevision() { return powerRevision; }
+	public int branchRevision() { return branchRevision; }
+	public Long mainArm(BranchTopology.Key key) { return branches.get(key); }
 	public int receipt() { return receipt; }
 
 	public String lineCode(int color) { return lines.getOrDefault(color, ""); }
@@ -54,6 +60,12 @@ public final class StationCodeSnapshot {
 		}
 		receipt++;
 		boolean changed = ready != (snapshot != null);
+		Map<BranchTopology.Key, Long> newBranches = snapshot == null ? Map.of() : StationCodes.readBranches(snapshot);
+		if (!branches.equals(newBranches)) {
+			branches = newBranches;
+			branchRevision++;
+			changed = true;
+		}
 		if (!lines.equals(newLines)) {
 			lines = newLines;
 			lineRevision++;

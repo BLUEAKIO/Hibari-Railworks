@@ -157,5 +157,9 @@
   "gui.hibarirail.power_supply": "供电方式",
   "gui.hibarirail.power_supply.third_rail": "第三轨",
   "gui.hibarirail.power_supply.overhead": "接触网",
-  "gui.hibarirail.power_supply_hint": "选择后立即保存，供后续屏蔽门显示使用。"
+  "gui.hibarirail.power_supply_hint": "选择后立即保存，供后续屏蔽门显示使用。",
+  "gui.hibarirail.branch_main": "主线方向 · %s",
+  "gui.hibarirail.branch_auto": "自动（%s方向）",
+  "gui.hibarirail.branch_via": "%s方向（经%s）",
+  "gui.hibarirail.branch_hint": "%s\n点击切换，往返共用，立即保存。仅影响广州屏蔽门线路图和方向指引。"
 }

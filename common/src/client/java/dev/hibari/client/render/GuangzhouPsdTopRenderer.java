@@ -1,6 +1,7 @@
 package dev.hibari.client.render;
 
 import dev.hibari.client.network.DoorNumberClient;
+import dev.hibari.station.BranchTopology;
 
 import dev.hibari.door.GuangzhouPsdDoorBlock;
 import dev.hibari.door.SwingEmergencyDoorBlock;
@@ -47,8 +48,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
 
 /** Draws Guangzhou's Figma sign variants over the YMTR-controlled door covers. */
 public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<GuangzhouPsdTopBlockEntity> {
@@ -66,7 +65,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 	private static final PsdDisplayCache<StopKey, List<Stop>> STOPS =
 			new PsdDisplayCache<>(PsdDisplayCache.Scope.NUMBERED_SIGNS, 128, GuangzhouPsdTopRenderer::buildStops);
 	private static final PsdDisplayCache<BranchKey, BranchMatch> BRANCHES =
-			new PsdDisplayCache<>(PsdDisplayCache.Scope.ROUTES, 256, GuangzhouPsdTopRenderer::branchFor);
+			new PsdDisplayCache<>(PsdDisplayCache.Scope.NUMBERED_SIGNS, 256, GuangzhouPsdTopRenderer::branchFor);
 	private record BranchMatch(Route main, Route branch, int mainUnique, int branchUnique,
 			int shared, boolean leftSide) { }
 
@@ -209,65 +208,13 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 	}
 
 	private static BranchMatch branchFor(BranchKey key) {
-		final Route route = key.route();
-		final boolean leftward = key.leftward();
-		if (route.circularState != Route.CircularState.NONE) return null;
-		final List<Long> routeStations = stationIds(route, leftward);
-		BranchMatch best = null;
-		for (final Route candidate : PsdRouteVisibility.index().ofColor(route.color)) {
-			if (candidate == route || candidate.circularState != Route.CircularState.NONE) continue;
-			final List<Long> candidateStations = stationIds(candidate, leftward);
-			final int suffix = commonSuffix(routeStations, candidateStations);
-			final int prefix = commonPrefix(routeStations, candidateStations);
-			final boolean leftSide = suffix >= 2 && exclusiveArms(routeStations, candidateStations, suffix, true);
-			final boolean rightSide = !leftSide && prefix >= 2
-					&& exclusiveArms(routeStations, candidateStations, prefix, false);
-			if (!leftSide && !rightSide) continue;
-			final Route main = route.id <= candidate.id ? route : candidate;
-			final Route branch = main == route ? candidate : route;
-			final int shared = leftSide ? suffix : prefix;
-			final BranchMatch match = new BranchMatch(main, branch,
-					(main == route ? routeStations : candidateStations).size() - shared,
-					(branch == route ? routeStations : candidateStations).size() - shared, shared, leftSide);
-			if (best == null || leftSide && !best.leftSide()
-					|| leftSide == best.leftSide() && (shared > best.shared()
-					|| shared == best.shared() && candidate.id < (best.main() == route ? best.branch().id : best.main().id))) {
-				best = match;
-			}
-		}
-		return best;
-	}
-
-	private static List<Long> stationIds(Route route, boolean leftward) {
-		final List<Long> ids = new ArrayList<>();
-		for (final Route.RoutePlatform platform : route.platformIds) {
-			final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platform.platformId);
-			if (station != null && (ids.isEmpty() || ids.get(ids.size() - 1) != station.id)) ids.add(station.id);
-		}
-		if (leftward) Collections.reverse(ids);
-		return ids;
-	}
-
-	private static int commonSuffix(List<Long> a, List<Long> b) {
-		int count = 0;
-		while (count < a.size() && count < b.size()
-				&& a.get(a.size() - count - 1).equals(b.get(b.size() - count - 1))) count++;
-		return count;
-	}
-
-	private static int commonPrefix(List<Long> a, List<Long> b) {
-		int count = 0;
-		while (count < a.size() && count < b.size() && a.get(count).equals(b.get(count))) count++;
-		return count;
-	}
-
-	private static boolean exclusiveArms(List<Long> a, List<Long> b, int shared, boolean leftSide) {
-		final List<Long> armA = leftSide ? a.subList(0, a.size() - shared) : a.subList(shared, a.size());
-		final List<Long> armB = leftSide ? b.subList(0, b.size() - shared) : b.subList(shared, b.size());
-		if (armA.isEmpty() || armB.isEmpty()) return false;
-		final Set<Long> aSet = new HashSet<>(armA);
-		final Set<Long> bSet = new HashSet<>(armB);
-		return aSet.stream().noneMatch(bSet::contains);
+		var fork = BranchTopology.find(key.route(), PsdRouteVisibility.index().ofColor(key.route().color),
+				ClientData.DATA_CACHE.platformIdToStation, key.leftward());
+		if (fork == null) return null;
+		var main = fork.main(fork.editable() ? PsdDisplayCache.mainArm(fork.key()) : null);
+		var branch = main == fork.current() ? fork.other() : fork.current();
+		return new BranchMatch(main.route(), branch.route(), main.length(), branch.length(), fork.shared(),
+				fork.commonAtEnd() != key.leftward());
 	}
 
 	private static int indexAtStation(Route route, long stationId) {
@@ -286,7 +233,8 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 	}
 
 	private static BranchSpec branchSpec(BranchMatch match, long currentStationId, boolean leftward) {
-		final List<Long> mainIds = stationIds(match.main(), leftward);
+		final List<Long> mainIds = BranchTopology.stationIds(match.main(), ClientData.DATA_CACHE.platformIdToStation);
+		if (leftward) Collections.reverse(mainIds);
 		final int branchIndex = indexAtStation(match.branch(), currentStationId);
 		final List<Stop> displayedBranch = new ArrayList<>(stops(match.branch(), branchIndex));
 		if (leftward) Collections.reverse(displayedBranch);

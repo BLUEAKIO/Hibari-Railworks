@@ -1,6 +1,7 @@
 package dev.hibari.client.render;
 
 import dev.hibari.client.network.StationCodeClient;
+import dev.hibari.station.BranchTopology;
 import mtr.client.ClientData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.Level;
@@ -124,10 +125,15 @@ final class PsdDisplayCache<Key, Value> {
 		private final List<Reads> children = new ArrayList<>();
 		private int lineRevision = StationCodeClient.codes().lineRevision();
 		private int stationRevision = StationCodeClient.codes().stationRevision();
+		private int branchRevision = StationCodeClient.codes().branchRevision();
+		private BranchTopology.Key fork;
+		private Long main;
 
 		boolean current() {
 			var codes = StationCodeClient.codes();
-			if (lineRevision == codes.lineRevision() && stationRevision == codes.stationRevision()) return true;
+			if (lineRevision == codes.lineRevision() && stationRevision == codes.stationRevision()
+					&& branchRevision == codes.branchRevision()) return true;
+			if (fork != null && !java.util.Objects.equals(main, codes.mainArm(fork))) return false;
 			if (lineRevision != codes.lineRevision()) {
 				for (var line : lines.entrySet()) {
 					if (!line.getValue().equals(codes.lineCode(line.getKey()))) return false;
@@ -142,8 +148,19 @@ final class PsdDisplayCache<Key, Value> {
 			for (Reads child : children) if (!child.current()) return false;
 			lineRevision = codes.lineRevision();
 			stationRevision = codes.stationRevision();
+			branchRevision = codes.branchRevision();
 			return true;
 		}
+	}
+
+	// Each branch match depends on just one fork. Its parent sign inherits this read on cache hits too.
+	static Long mainArm(BranchTopology.Key key) {
+		Long value = StationCodeClient.codes().mainArm(key);
+		if (collecting != null) {
+			collecting.fork = key;
+			collecting.main = value;
+		}
+		return value;
 	}
 
 	static String lineCode(int color) {

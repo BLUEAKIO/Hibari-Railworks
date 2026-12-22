@@ -4,6 +4,7 @@ import dev.hibari.door.EmergencyDoorBlock;
 import dev.hibari.door.number.DoorNumberService;
 import dev.hibari.door.number.DoorNumberToolItem;
 import dev.hibari.door.number.DoorNumbering;
+import dev.hibari.station.BranchEdit;
 import dev.hibari.station.StationCodeEdit;
 import dev.hibari.station.StationCodeService;
 import dev.hibari.station.LinePowerSupply;
@@ -37,7 +38,7 @@ import java.util.function.Supplier;
 /** Forge transport for shared display data and server-authoritative door numbering. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
-	// Version 5 synchronizes both sides of each door group.
+	// Version 5 adds direction-independent branch overrides to the station code snapshot.
 	private static final String VERSION = "5";
 	private static final StationCodeService CODES = new StationCodeService();
 	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
@@ -81,6 +82,8 @@ public final class ForgeDisplayNetwork {
 				StationCodeEdit::read, ForgeDisplayNetwork::updateCode, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 		CHANNEL.registerMessage(9, StationCodeEdit.Batch.class, StationCodeEdit.Batch::write,
 				StationCodeEdit.Batch::read, ForgeDisplayNetwork::updateBatch, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+		CHANNEL.registerMessage(10, BranchEdit.class, BranchEdit::write,
+				BranchEdit::read, ForgeDisplayNetwork::updateBranch, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGH)
@@ -143,6 +146,19 @@ public final class ForgeDisplayNetwork {
 	public static void updateStationBatch(long routeId, int color, Map<Long, String> changes) {
 		if (changes.isEmpty() || changes.size() > StationCodeEdit.MAX_BATCH_ENTRIES) return;
 		CHANNEL.sendToServer(new StationCodeEdit.Batch(routeId, color, Map.copyOf(changes)));
+	}
+
+	public static void updateBranch(BranchEdit edit) { CHANNEL.sendToServer(edit); }
+
+	private static void updateBranch(BranchEdit edit, Supplier<NetworkEvent.Context> supplier) {
+		NetworkEvent.Context context = supplier.get();
+		ServerPlayer player = context.getSender();
+		if (player != null && CODES.allowBranch(player.getUUID())) {
+			context.enqueueWork(() -> {
+				if (!CODES.updateBranch(player, edit) && !player.isRemoved()) sendSnapshot(player);
+			});
+		}
+		context.setPacketHandled(true);
 	}
 
 	private static void updateCode(StationCodeEdit edit, Supplier<NetworkEvent.Context> supplier) {
