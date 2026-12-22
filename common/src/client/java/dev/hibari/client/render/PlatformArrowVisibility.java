@@ -42,6 +42,7 @@ public final class PlatformArrowVisibility {
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.LANZHOU_PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.TOKYU_PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.GUANGZHOU_PSD_DOOR_BLOCK)
+				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.GUANGZHOU_EMERGENCY_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_GLASS_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_GLASS_END_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_GLASS_COLOR_STRIP_BLOCK)

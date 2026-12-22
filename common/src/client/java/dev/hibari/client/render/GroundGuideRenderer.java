@@ -3,6 +3,7 @@ package dev.hibari.client.render;
 import dev.hibari.client.render.GroundGuideRows.Cell;
 import dev.hibari.door.HoshinoApgGlassBlock;
 import dev.hibari.door.HibariRailworksFacilities;
+import dev.hibari.door.SwingEmergencyDoorBlock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mtr.block.BlockPSDAPGDoorBase;
@@ -15,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -24,6 +26,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Draws the platform guide from the lower Hibari door entities. */
 final class GroundGuideRenderer {
@@ -131,12 +134,26 @@ final class GroundGuideRenderer {
 
 	// A long row can outlive both doors' render distance. Let an in-range glass cover
 	// submit the row in the world pass only; its pose is two blocks above the guide.
-	static void fromCover(Level level, BlockPos top, Direction facing, PoseStack poses,
+	static void fromCover(Level level, BlockPos top, Direction facing, boolean emergency, PoseStack poses,
 			MultiBufferSource buffers, int overlay) {
 		if (!PsdRenderBatch.worldPass(buffers)) return;
 		BlockPos lower = top.below(2);
 		if (!PsdRenderBatch.visible(buffers, PsdRenderBounds.guide(lower, facing, 0))) return;
+		if (emergency) {
+			ResourceLocation texture = emergencyMaterial(lower, facing, pos -> probe(level, pos, facing));
+			draw(top, lower, floorHeight(level, lower), GroundGuideQuad.CELL.facing(facing), poses.last(),
+					buffer(buffers, texture), LevelRenderer.getLightColor(level, lower), overlay);
+			return;
+		}
 		drawGlass(level, top, lower, facing, poses, buffers, overlay);
+	}
+
+	static ResourceLocation emergencyMaterial(BlockPos lower, Direction facing, Function<BlockPos, Cell> probe) {
+		boolean doorOnLeft = probe.apply(lower.relative(facing.getCounterClockWise())) == Cell.RIGHT_DOOR;
+		boolean doorOnRight = probe.apply(lower.relative(facing.getClockWise())) == Cell.LEFT_DOOR;
+		// As on fixed glass, a single cell shared by two entrances has no room for both arrows.
+		if (doorOnLeft == doorOnRight) return GZ_MIDDLE_TEXTURE;
+		return doorOnLeft ? GZ_GLASS_RIGHT_TEXTURE : GZ_GLASS_LEFT_TEXTURE;
 	}
 
 	private static void drawGlass(Level level, BlockPos origin, BlockPos glass, Direction facing,
@@ -157,7 +174,7 @@ final class GroundGuideRenderer {
 				BlockPos target = row.glass[i];
 				float height = floorHeight(level, target);
 				if (Float.isNaN(height)) continue;
-				ResourceLocation texture = i > 0 && i < row.glass.length - 1 ? GZ_MIDDLE_TEXTURE
+				ResourceLocation texture = row.owner == null || i > 0 && i < row.glass.length - 1 ? GZ_MIDDLE_TEXTURE
 						: glassMaterial(row.materialIndex(i), row.materialLength(), row.betweenDoors, row.left);
 				if (last != texture) {
 					last = texture;
@@ -171,6 +188,10 @@ final class GroundGuideRenderer {
 	private static Cell probe(Level level, BlockPos pos, Direction facing) {
 		if (!level.hasChunkAt(pos)) return Cell.UNLOADED;
 		BlockState state = level.getBlockState(pos);
+		if (HibariRailworksFacilities.matches(state.getBlock(), HibariRailworksFacilities.GUANGZHOU_EMERGENCY_BLOCK)) {
+			return state.getValue(SwingEmergencyDoorBlock.FACING) == facing
+					&& state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER ? Cell.EMERGENCY : Cell.GAP;
+		}
 		if (isGuangzhouGlass(state)) {
 			return state.getValue(BlockPSDAPGDoorBase.FACING) == facing && state.getValue(BlockPSDAPGDoorBase.HALF) == DoubleBlockHalf.LOWER
 					? Cell.GLASS : Cell.GAP;

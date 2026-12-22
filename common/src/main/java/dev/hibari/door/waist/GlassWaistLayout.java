@@ -15,6 +15,10 @@ import java.util.Set;
 /** Short runs use blank bands; three-plus panels retain the authored artwork without stretching it. */
 public final class GlassWaistLayout {
 	public static final String RESOURCE = "psd/guangzhou_2017/waist/glass.json";
+	// The English warning crosses the PNG's midpoint. Cut in the blank before the triangle.
+	private static final float EMERGENCY_SPLIT_U = 0.51F;
+	// Both stiles of every moving leaf are two model units wide (including the centre pair).
+	private static final float EMERGENCY_FRAME = 2F / 16;
 	private final String texture;
 	private final float insetLow, insetHigh, centerOffset, width, y0, y1, backgroundU;
 	private final List<Face> faces;
@@ -98,28 +102,34 @@ public final class GlassWaistLayout {
 	/** Panel index increases along model +X, not the front-facing reading direction. */
 	public DoorWaistGeometry panel(int panels, int index) {
 		if (panels < 1 || index < 0 || index >= panels) return DoorWaistGeometry.EMPTY;
-		return slice(panels, index, index + 1, index);
-	}
-
-	/** The model's +X end is the platform's left. Split the original run, not its UV scale. */
-	public DoorWaistGeometry emergencyLeaf(int panels, boolean right) {
-		if (panels == 1) return panel(1, 0);
-		if (panels != 2 && panels != 3) return DoorWaistGeometry.EMPTY;
-		float seam = panels / 2F;
-		return right ? slice(panels, 0, seam, 0) : slice(panels, seam, panels, panels - 1);
-	}
-
-	private DoorWaistGeometry slice(int panels, float low, float high, int origin) {
-		float art0 = panels / 2F + centerOffset - width / 2, art1 = art0 + width;
+		float low = index, high = index + 1;
 		List<DoorWaistGeometry.Quad> quads = new ArrayList<>(faces.size() * 3);
 		for (Face face : faces) {
 			if (panels < 3) {
-				segment(quads, low, high, origin, insetLow, panels - insetHigh, backgroundU, backgroundU, face);
+				segment(quads, low, high, index, insetLow, panels - insetHigh, backgroundU, backgroundU, face);
 				continue;
 			}
-			segment(quads, low, high, origin, insetLow, art0, backgroundU, backgroundU, face);
-			segment(quads, low, high, origin, art0, art1, face.uLow(), face.uHigh(), face);
-			segment(quads, low, high, origin, art1, panels - insetHigh, backgroundU, backgroundU, face);
+			float art0 = panels / 2F + centerOffset - width / 2;
+			float art1 = art0 + width;
+			segment(quads, low, high, index, insetLow, art0, backgroundU, backgroundU, face);
+			segment(quads, low, high, index, art0, art1, face.uLow(), face.uHigh(), face);
+			segment(quads, low, high, index, art1, panels - insetHigh, backgroundU, backgroundU, face);
+		}
+		return new DoorWaistGeometry(quads);
+	}
+
+	/** The wide leaves each extend half a block into the centre column, in opposite directions. */
+	public DoorWaistGeometry emergencyLeaf(int panels, boolean right) {
+		if (panels < 1 || panels > 3) return DoorWaistGeometry.EMPTY;
+		boolean wide = panels == 3;
+		float x0 = EMERGENCY_FRAME - (wide && !right ? 0.5F : 0);
+		float x1 = 1 - EMERGENCY_FRAME + (wide && right ? 0.5F : 0);
+		List<DoorWaistGeometry.Quad> quads = new ArrayList<>(faces.size());
+		for (Face face : faces) {
+			// Fit each complete warning to its pane rather than cropping text at the posts.
+			float u0 = wide ? (right ? face.uLow() : EMERGENCY_SPLIT_U) : backgroundU;
+			float u1 = wide ? (right ? EMERGENCY_SPLIT_U : face.uHigh()) : backgroundU;
+			band(quads, x0, x1, u0, u1, face);
 		}
 		return new DoorWaistGeometry(quads);
 	}
@@ -131,7 +141,11 @@ public final class GlassWaistLayout {
 		if (to - from <= 1E-6F) return;
 		float u0 = uStart + (uEnd - uStart) * ((from - start) / (end - start));
 		float u1 = uStart + (uEnd - uStart) * ((to - start) / (end - start));
-		float x0 = from - origin, x1 = to - origin, z = face.z(), vb = face.vBottom(), vt = face.vTop();
+		band(quads, from - origin, to - origin, u0, u1, face);
+	}
+
+	private void band(List<DoorWaistGeometry.Quad> quads, float x0, float x1, float u0, float u1, Face face) {
+		float z = face.z(), vb = face.vBottom(), vt = face.vTop();
 		List<DoorWaistGeometry.Vertex> vertices = face.north() ? List.of(
 				v(x1, y0, z, u1, vb), v(x0, y0, z, u0, vb), v(x0, y1, z, u0, vt), v(x1, y1, z, u1, vt)) : List.of(
 				v(x0, y0, z, u0, vb), v(x1, y0, z, u1, vb), v(x1, y1, z, u1, vt), v(x0, y1, z, u0, vt));

@@ -7,6 +7,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.function.Function;
 
@@ -22,6 +23,7 @@ public final class PsdRenderRegression {
 			guides(facing);
 			longRow(facing);
 			boundaries(facing);
+			emergencyGuides(facing);
 		}
 		surfaces();
 		System.out.println("PSD culling: four facings, sliding leaves, split cover/waist, 513 glass cells, chunk recovery, ground UV and surfaces passed");
@@ -128,10 +130,37 @@ public final class PsdRenderRegression {
 		check(material(rows.get(glass, facing, 11, read), 0).endsWith("_middle.png"), "single between doors");
 		line[0] = line[2] = Cell.GAP;
 		check(!rows.get(glass, facing, 12, read).claim(42), "orphan glass");
+		line[0] = Cell.RIGHT_DOOR;
+		line[2] = Cell.EMERGENCY;
+		check(material(rows.get(glass, facing, 13, read), 0).endsWith("_glass_right.png"), "no end gap before exit");
+		line[0] = Cell.EMERGENCY;
+		var bridge = rows.get(glass, facing, 14, read);
+		check(bridge.claim(43) && !bridge.claim(43) && bridge.owner == null, "one plain stripe between exits");
+		line[2] = Cell.LEFT_DOOR;
+		check(material(rows.get(glass, facing, 15, read), 0).endsWith("_glass_left.png"), "no end gap after exit");
 	}
 
 	private static String material(GroundGuideRows.Row row, int i) {
 		return GroundGuideRenderer.glassMaterial(row.materialIndex(i), row.materialLength(), row.betweenDoors, row.left).getPath();
+	}
+
+	private static void emergencyGuides(Direction facing) {
+		Direction step = facing.getClockWise();
+		var line = new HashMap<BlockPos, Cell>();
+		Function<BlockPos, Cell> read = pos -> line.getOrDefault(pos, Cell.GAP);
+		Function<Integer, String> decal = i -> GroundGuideRenderer.emergencyMaterial(BASE.relative(step, i), facing, read).getPath();
+		line.put(BASE, Cell.RIGHT_DOOR);
+		for (int i = 1; i <= 3; i++) line.put(BASE.relative(step, i), Cell.EMERGENCY);
+		line.put(BASE.relative(step, 4), Cell.LEFT_DOOR);
+		check(decal.apply(1).endsWith("_glass_right.png") && decal.apply(2).endsWith("_middle.png")
+				&& decal.apply(3).endsWith("_glass_left.png"), "wide exit between sliding doors " + facing);
+		line.put(BASE.relative(step, 2), Cell.LEFT_DOOR);
+		check(decal.apply(1).endsWith("_middle.png"), "single exit shared by two doors");
+		line.put(BASE, Cell.UNLOADED);
+		check(decal.apply(1).endsWith("_glass_left.png"), "only the loaded entrance has an arrow");
+		line.put(BASE, Cell.LEFT_DOOR);
+		line.put(BASE.relative(step, 2), Cell.OTHER_DOOR);
+		check(decal.apply(1).endsWith("_middle.png"), "no boarding arrow for mismatched doors");
 	}
 
 	private static void surfaces() {

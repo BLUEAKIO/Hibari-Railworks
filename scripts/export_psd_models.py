@@ -85,6 +85,21 @@ def png_pixels(data, label):
         raise ExportError(f"Cannot decode PNG pixels for {label}: {error}") from error
 
 
+def matches_linked_png(preview, path, texture, source):
+    size, pixels = png_pixels(preview, texture.get("name", "embedded preview"))
+    linked_size, linked = png_pixels(path.read_bytes(), path)
+    if size != linked_size:
+        return False
+    if pixels == linked:
+        return True
+    # Blockbench 4.10 saves canvas previews with fully transparent pixels set to transparent black.
+    # Accept only that conversion on re-saved emergency projects. Keep the linked PNG untouched.
+    if source.name != "emergency_doors.bbmodel" or not texture.get("internal") or not texture.get("saved"):
+        return False
+    return all(pixels[i:i + 4] == (linked[i:i + 4] if linked[i + 3] else b'\0\0\0\0')
+               for i in range(0, len(linked), 4))
+
+
 def textures_for(project, source, root):
     textures = []
     assets = root / "resources/assets"
@@ -104,7 +119,7 @@ def textures_for(project, source, root):
         if embedded.startswith("data:"):
             require(embedded.startswith("data:image/png;base64,"), "Only linked PNG textures are supported")
             preview = base64.b64decode(embedded.split(",", 1)[1], validate=True)
-            require(png_pixels(preview, texture.get("name", "embedded preview")) == png_pixels(path.read_bytes(), path),
+            require(matches_linked_png(preview, path, texture, source),
                     f"Save the edited texture to {path} before exporting; the embedded pixels differ")
         textures.append({"uuid": texture.get("uuid"), "width": uv_width, "height": uv_height,
                          "pixel_width": width, "pixel_height": height,
@@ -128,6 +143,13 @@ def collect_groups(project):
     require(isinstance(elements, list), "elements must be a list")
     by_id = {e.get("uuid"): e for e in elements}
     require(None not in by_id and len(by_id) == len(elements), "Each element needs a unique UUID")
+    # Blockbench 4.10 reads all six face objects before it builds the outliner, even for references.
+    for cube in elements:
+        if cube.get("type", "cube") == "cube":
+            faces = cube.get("faces", {})
+            for direction in DIRECTIONS:
+                require(isinstance(faces, dict) and isinstance(faces.get(direction), dict),
+                        f"{cube.get('name', 'cube')}/{direction}: missing face; use texture: null to disable it")
     used, groups = set(), {}
 
     def walk(node, cubes):

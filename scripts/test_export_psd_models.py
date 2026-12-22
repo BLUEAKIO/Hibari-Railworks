@@ -9,7 +9,7 @@ import unittest
 
 from PIL import Image, PngImagePlugin
 
-from export_psd_models import DEFAULT_MANIFEST, DEFAULT_MANIFESTS, GLASS_MANIFEST, END_MANIFEST, ROOT, ExportError, generate, generate_all, matches_output, png_pixels, read_json, write_outputs
+from export_psd_models import DEFAULT_MANIFEST, DEFAULT_MANIFESTS, GLASS_MANIFEST, END_MANIFEST, ROOT, ExportError, generate, generate_all, matches_linked_png, matches_output, png_pixels, read_json, write_outputs
 
 
 def encoded_png(image, **options):
@@ -46,6 +46,23 @@ class PngPixelTest(unittest.TestCase):
             image.putpixel((0, 0), pixel)
             self.assertNotEqual(original, png_pixels(encoded_png(image), 'changed'))
         self.assertNotEqual(original, png_pixels(encoded_png(Image.new('RGBA', (2, 3), (20, 40, 60, 128))), 'resized'))
+
+    def test_emergency_preview_accepts_only_canvas_transparency_cleanup(self):
+        source = Path('emergency_doors.bbmodel')
+        texture = {'saved': True, 'internal': True}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'glass.png'
+            image = Image.new('RGBA', (2, 1), (255, 255, 255, 0))
+            image.putpixel((1, 0), (30, 60, 90, 127))
+            image.save(path)
+            image.putpixel((0, 0), (0, 0, 0, 0))
+            preview = encoded_png(image)
+            self.assertTrue(matches_linked_png(preview, path, texture, source))
+            self.assertFalse(matches_linked_png(preview, path, texture, Path('door_pair.bbmodel')))
+            for index, rgba in [(0, (1, 0, 0, 0)), (0, (0, 0, 0, 1)), (1, (31, 60, 90, 127))]:
+                changed = image.copy()
+                changed.putpixel((index, 0), rgba)
+                self.assertFalse(matches_linked_png(encoded_png(changed), path, texture, source))
 
     def test_invalid_png_is_reported(self):
         with self.assertRaisesRegex(ExportError, 'Cannot decode PNG'):
@@ -271,6 +288,7 @@ class PsdModelExportTest(unittest.TestCase):
             lambda: self.cube('waist_left')['faces']['north'].update(texture=0),
             lambda: self.cube('waist_left')['faces']['north'].update(uv=[0, 0, 9999, 129]),
             lambda: self.cube('waist_left')['faces']['north'].update(rotation=45),
+            lambda: self.cube('waist_left')['faces'].pop('west'),
             lambda: self.cube('body_left').update({'from': [float('nan'), 0, 0]}),
             lambda: self.project['outliner'][0]['children'].append(self.project['outliner'][0]['children'][0]),
         )

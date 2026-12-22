@@ -93,7 +93,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		if (!door && !glass && !end && !colorStripOnly) return;
 		if (door && below.getValue(BlockPSDAPGDoorBase.SIDE) != IBlock.EnumSide.LEFT) return;
 		final Direction facing = top.getValue(BlockPSDTop.FACING);
-		if (!door && !emergency) GroundGuideRenderer.fromCover(level, pos, facing, matrices, buffers, overlay);
+		if (!door) GroundGuideRenderer.fromCover(level, pos, facing, emergency, matrices, buffers, overlay);
 		final boolean cover = PsdRenderBatch.visible(buffers, PsdRenderBounds.cover(pos, facing, door));
 		final boolean waist = !emergency && !door && PsdRenderBatch.visible(buffers, PsdRenderBounds.waist(pos));
 		if (!cover && !waist) return;

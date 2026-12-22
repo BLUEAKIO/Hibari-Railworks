@@ -184,10 +184,10 @@ public final class GuangzhouGlassWaistRenderer {
 		GlassWaistLayout current = layout();
 		if (current == null) return;
 		var geometry = LEAVES.computeIfAbsent(part, key -> current.emergencyLeaf(key.width, key.right()));
-		// Emergency frames are inset by 1/16 model unit. Keep the decal just outside the
-		// frame and inside the hinge envelope even at 90 degrees.
+		// The moving pane starts at Z=11.5, half a unit behind the fixed glass.
+		// Keep the authored clearance so the stiles occlude the band at oblique angles.
 		poses.pushPose();
-		poses.translate(0, 0, 1 / 256F);
+		poses.translate(0, 0, 0.5F / 16);
 		draw(geometry, lower, facing, level, poses, buffers, overlay, false);
 		poses.popPose();
 	}

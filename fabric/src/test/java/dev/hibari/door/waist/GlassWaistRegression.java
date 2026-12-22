@@ -47,29 +47,34 @@ public final class GlassWaistRegression {
 		System.out.println("Glass waist regressions passed (" + assertions + " assertions)");
 	}
 
-	private static void checkEmergencyLeaves(GlassWaistLayout layout) {
+	private static void checkEmergencyLeaves(GlassWaistLayout layout) throws Exception {
 		for (boolean right : new boolean[]{false, true}) {
-			for (int panels : new int[]{1, 2}) {
-				for (var quad : layout.emergencyLeaf(panels, right).quads()) {
-					for (var vertex : quad.vertices()) close(vertex.u(), source.get("background_u").getAsDouble());
+			for (int panels : new int[]{1, 2, 3}) {
+				String model = (panels == 3 ? "wide_" : "") + (right ? "right" : "left");
+				var body = resourceJson("/assets/hibarirail/models/block/railway/guangzhou-railway-platform-door/emergency/" + model + ".json");
+				// Use the actual two-sided glass, not the fixed-glass layout's outer margins.
+				JsonObject glass = null;
+				for (var element : body.getAsJsonArray("elements")) {
+					var cube = element.getAsJsonObject();
+					if (cube.getAsJsonObject("faces").keySet().equals(java.util.Set.of("north", "south"))) glass = cube;
 				}
-			}
-			var leaf = layout.emergencyLeaf(3, right);
-			var middle = layout.panel(3, 1);
-			check(!leaf.quads().isEmpty() && leaf.quads().size() == middle.quads().size(), "wide leaves keep all authored faces");
-			for (var quad : leaf.quads()) {
-				var reference = middle.quads().stream().filter(q -> q.normalZ() == quad.normalZ()).findFirst().orElseThrow();
-				var a = reference.vertices().get(0);
-				var b = reference.vertices().get(1);
-				double slope = (b.u() - a.u()) / (b.x() - a.x());
-				boolean seam = false;
-				for (var v : quad.vertices()) {
-					double x = v.x() + (right ? 0 : 2);
-					check(right ? x <= 1.5 : x >= 1.5, "graphics stay on their own leaf");
-					close(v.u(), a.u() + (x - 1 - a.x()) * slope);
-					seam |= x == 1.5;
+				check(glass != null, "Missing pane: " + model);
+				double min = glass.getAsJsonArray("from").get(0).getAsDouble() / 16;
+				double max = glass.getAsJsonArray("to").get(0).getAsDouble() / 16;
+				var leaf = layout.emergencyLeaf(panels, right);
+				check(leaf.quads().size() == 2, "One band per side: " + model);
+				for (var quad : leaf.quads()) {
+					var vertices = quad.vertices();
+					close(vertices.stream().mapToDouble(DoorWaistGeometry.Vertex::x).min().orElseThrow(), min);
+					close(vertices.stream().mapToDouble(DoorWaistGeometry.Vertex::x).max().orElseThrow(), max);
+					for (var v : vertices) {
+						if (panels < 3) close(v.u(), source.get("background_u").getAsDouble());
+						else if (v.x() == (right ? max : min)) {
+							double pixel = v.u() * source.getAsJsonArray("texture_size").get(0).getAsInt();
+							check(pixel >= 924 && pixel < 1050, "split between the English warning and triangle");
+						} else close(v.u(), right ? 1 : 0);
+					}
 				}
-				check(seam, "both leaves reach the centre of the original artwork");
 			}
 		}
 	}

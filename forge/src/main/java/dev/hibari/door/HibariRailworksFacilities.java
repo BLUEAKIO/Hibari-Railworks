@@ -464,7 +464,9 @@ public final class HibariRailworksFacilities {
 		output.accept(GUANGZHOU_PSD_GLASS);
 		output.accept(GUANGZHOU_PSD_GLASS_END);
 		output.accept(GUANGZHOU_PSD_GLASS_COLOR_STRIP);
-		// Keep Guangzhou emergency doors registered for existing worlds while the models are reworked.
+		output.accept(GUANGZHOU_EMERGENCY);
+		output.accept(GUANGZHOU_EMERGENCY_WIDE);
+		output.accept(GUANGZHOU_EMERGENCY_END);
 		output.accept(MAIN_APG_DOOR);
 		output.accept(MAIN_APG_GLASS);
 		output.accept(MAIN_APG_GLASS_END);

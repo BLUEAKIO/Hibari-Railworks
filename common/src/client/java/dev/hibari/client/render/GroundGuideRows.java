@@ -13,7 +13,7 @@ final class GroundGuideRows {
 	private static final int MAX_CELLS = 8192;
 	private final Long2ObjectOpenHashMap<Row> cells = new Long2ObjectOpenHashMap<>();
 
-	enum Cell { GLASS, LEFT_DOOR, RIGHT_DOOR, OTHER_DOOR, GAP, UNLOADED }
+	enum Cell { GLASS, LEFT_DOOR, RIGHT_DOOR, EMERGENCY, OTHER_DOOR, GAP, UNLOADED }
 
 	record Segment(int from, int to, AABB bounds) { }
 
@@ -59,13 +59,15 @@ final class GroundGuideRows {
 		}
 
 		boolean claim(long frame) {
-			if (owner == null || drawnFrame == frame) return false;
+			if (drawnFrame == frame) return false;
+			// Glass next to an emergency exit can carry a plain stripe without a sliding door.
+			if (owner == null && firstEdge != Cell.EMERGENCY && lastEdge != Cell.EMERGENCY) return false;
 			drawnFrame = frame;
 			return true;
 		}
 
-		// The unloaded side is a continuation, never a real end or a single-panel arrow.
-		int materialLength() { return glass.length + (incomplete ? 1 : 0); }
+		// Continue to the next strip without a terminal gap or a boarding arrow at an exit.
+		int materialLength() { return glass.length + (incomplete || (left ? firstEdge : lastEdge) == Cell.EMERGENCY ? 1 : 0); }
 		int materialIndex(int i) { return left ? glass.length - 1 - i : i; }
 
 		private boolean current(long tick, Function<BlockPos, Cell> probe) {
