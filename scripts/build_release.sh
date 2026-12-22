@@ -41,7 +41,8 @@ for TARGET in "${targets[@]}"; do (
       ;;
     *) exit 1 ;;
   esac
-  ./gradlew build "${gradle_args[@]}"
+  # ForgeGradle retains project services in a reused daemon when changing Minecraft versions.
+  ./gradlew --no-daemon --project-cache-dir "$PWD/.gradle/ci-$TARGET" build "${gradle_args[@]}"
   if [[ "$REPAIR_TAG" != 1.20.1-* ]]; then
     checks+=(--mod-version "$MOD_VERSION")
   fi
