@@ -223,7 +223,7 @@ def attach(spec, directory):
 
 
 def main():
-    require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_REF"] == "refs/heads/1.20.1",
+    require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_REF"] == "refs/heads/main",
             "Run this workflow only on the official release branch")
     spec = plan()
     if sys.argv[1:] == ["plan"]:

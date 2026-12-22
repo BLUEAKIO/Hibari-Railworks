@@ -30,7 +30,7 @@ class ReleaseDraftTest(unittest.TestCase):
         self.enterContext(patch.object(draft, 'ROOT', self.root))
         self.enterContext(patch.dict(os.environ, GITHUB_EVENT_NAME='push', GITHUB_SHA=SHA,
                                      REPAIR_TAG='', BEFORE='c' * 40, GITHUB_REPOSITORY=draft.REPO,
-                                     GITHUB_REF='refs/heads/1.20.1'))
+                                     GITHUB_REF='refs/heads/main'))
         self.previous = self.enterContext(patch.object(draft, 'properties_at', return_value=settings(ymtr='1.1.1')))
         self.api = self.enterContext(patch.object(draft, 'api'))
         self.assets = self.root / 'jars'

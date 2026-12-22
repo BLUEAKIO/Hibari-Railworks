@@ -151,7 +151,7 @@ GitHub Actions、显式传入 `-Pmod_version=<版本>` 或无 `.git` 的源码�
 
 ### 发布草稿
 
-在 `1.20.1` 分支的 `gradle.properties` 中只改本次要发布的版本号，不写 v。改一项就发一组，同时更新多组时填写同一个新版本号。普通开发构建仍使用 `mod_version`，不影响发布。
+在 `main` 分支的 `gradle.properties` 中只改本次要发布的版本号，不写 v。改一项就发一组，同时更新多组时填写同一个新版本号。普通开发构建仍使用 `mod_version`，不影响发布。
 
 - `mod_version_ymtr`：1.20.1 + YMTR，源码取触发工作流的提交。
 - `mod_version_mtr3`：1.18.2 + MTR 3.2.2-hotfix-1，同样使用触发工作流的提交。
@@ -160,4 +160,4 @@ GitHub Actions、显式传入 `-Pmod_version=<版本>` 或无 `.git` 的源码�
 
 例如把 `mod_version_ymtr` 改成 `1.2.0` 并推送。Actions 构建并检查双端后准备 `Hibari Railworks v1.2.0` 草稿，标签为 `v1.2.0`。未更新的组合保留历史附件直链。预发布版本（如 `1.2.0-rc.1`）会勾选预发布。维护者在 GitHub Releases 中检查附件、补写日志，再手动发布。不要提前创建同名标签。
 
-构建或上传中断时重跑原工作流；同一提交已有草稿时不覆盖标题、正文或附件。若要给已发布版本补包，进入 Actions → Build release jars → Run workflow，选择 `1.20.1`，填写完整标签（也支持 `1.20.1-v1.1.1`）。手动补传只上传缺少的 JAR。
+构建或上传中断时重跑原工作流；同一提交已有草稿时不覆盖标题、正文或附件。若要给已发布版本补包，进入 Actions → Build release jars → Run workflow，选择 `main`，填写完整标签（也支持 `1.20.1-v1.1.1`）。手动补传只上传缺少的 JAR。
