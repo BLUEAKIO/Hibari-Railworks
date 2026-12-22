@@ -10,6 +10,20 @@ version = project.mod_version
 ext.hibariRunDir = rootProject.file("run/${minecraft_version}-Hibari${mod_version}-${railBranch}/${project.name}")
 ext.hibariRailJar = rootProject.file("local-deps/${railBranch.toLowerCase(Locale.ROOT)}/MTR-${project.name}-${railVersion}.jar")
 
+// Register after ForgeGradle's own afterEvaluate -> projectsEvaluated callback:
+// the plugin assigns runClient's group when it creates the task.
+afterEvaluate {
+	gradle.projectsEvaluated {
+		tasks.named('runClient') {
+			group = null
+			description = hibariLaunchLabel
+		}
+		if (project.name == 'fabric') {
+			tasks.named('runServer') { description = "$hibariLaunchLabel (server)" }
+		}
+	}
+}
+
 base.archivesName = "HibariRail-MTRAddons-${project.name.capitalize()}-${project.minecraft_version}"
 // Add the railway branch to file names only, keeping the mod version and classifiers separate.
 tasks.withType(AbstractArchiveTask).configureEach {
