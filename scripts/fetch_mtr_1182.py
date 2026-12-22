@@ -21,9 +21,9 @@ def verify(path, digest):
 
 
 def main():
+    directory = Path(__file__).resolve().parents[1] / 'local-deps' / 'mtr'
+    directory.mkdir(parents=True, exist_ok=True)
     for loader, (version, digest) in FILES.items():
-        directory = Path(__file__).resolve().parents[1] / loader / 'local-deps'
-        directory.mkdir(exist_ok=True)
         jar = directory / f'MTR-{loader}-1.18.2-3.2.2-hotfix-1.jar'
         if not jar.exists():
             url = f'https://cdn.modrinth.com/data/XKPAmI6u/versions/{version}/{jar.name}'

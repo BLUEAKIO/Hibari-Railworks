@@ -10,7 +10,7 @@ minecraft {
 	mappings channel: 'official', version: project.minecraft_version
 	runs {
 		client {
-			workingDirectory project.file(legacyMtr ? 'run/1.18.2' : 'run')
+			workingDirectory project.hibariRunDir
 			args '--mixin.config', 'hibarirail.forge.mixins.json'
 			if (legacyMtr) args '--mixin.config', 'hibarirail.mtr.mixins.json'
 			if (project.hasProperty('krRuntimeChecks')) {
@@ -69,14 +69,12 @@ apply from: '../gradle/hibari-shared-resources.gradle'
 repositories {
 	mavenCentral()
 	maven { url = 'https://maven.architectury.dev/' }
-	flatDir { dirs 'local-deps' }
+	flatDir { dirs project.hibariRailJar.parentFile }
 }
-
-def ymtrForgeJar = file("local-deps/MTR-forge-${project.railVersion}.jar")
 
 dependencies {
 	minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
-	if (ymtrForgeJar.isFile()) {
+	if (hibariRailJar.isFile()) {
 		compileOnly fg.deobf("local.ymtr:MTR-forge:${project.railVersion}")
 		runtimeOnly fg.deobf("local.ymtr:MTR-forge:${project.railVersion}")
 	}
@@ -97,8 +95,8 @@ tasks.named('compileJava', JavaCompile) {
 	options.compilerArgs += ['-AmappingTypes=tsrg', "-AreobfTsrgFile=${mappings.get().asFile.absolutePath}",
 			"-AoutRefMapFile=${destinationDirectory.get().asFile.absolutePath}/hibarirail.forge.refmap.json"]
 	doFirst {
-		if (!ymtrForgeJar.isFile()) {
-			throw new GradleException("Missing MTR Forge ${project.railVersion} JAR at ${ymtrForgeJar}; put it in forge/local-deps before building Forge")
+		if (!project.hibariRailJar.isFile()) {
+			throw new GradleException("Missing $hibariRailJar" + (legacyMtr ? '; run python scripts/fetch_mtr_1182.py' : ''))
 		}
 	}
 }

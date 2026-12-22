@@ -1,0 +1,58 @@
+// Both loader plugins need the target before they configure mappings and source sets.
+// A single Gradle invocation can configure only one Minecraft version.
+def targets = ['1.20.1': 'YMTR', '1.18.2': 'MTR']
+def requestedTasks = gradle.startParameter.taskNames.collect { it.replaceFirst('^:', '') }
+if ('runClient' in requestedTasks) {
+	throw new GradleException('Select one client: runFabricClient or runForgeClient, optionally with a version suffix (e.g. runFabricClient1_18_2).')
+}
+def requestedVersions = [] as Set
+def explicitVersion = gradle.startParameter.projectProperties['minecraft_version']
+if (explicitVersion != null) requestedVersions.add(explicitVersion)
+
+[Fabric: ':fabric:runClient', Forge: ':forge:runClient'].each { loader, clientTask ->
+	def defaultName = "run${loader}Client".toString()
+	tasks.register(defaultName) {
+		// Keep the unversioned CLI aliases out of the two launch groups.
+		description = "Start the $loader client for the configured Minecraft version"
+		dependsOn clientTask
+	}
+	targets.each { mc, railway ->
+		def launchName = defaultName + mc.replace('.', '_')
+		if (launchName in requestedTasks) requestedVersions.add(mc)
+		tasks.register(launchName) {
+			group = "Hibari $mc + $railway"
+			description = "Start the $loader client for Minecraft $mc + $railway"
+			if (project.minecraft_version == mc) {
+				dependsOn clientTask
+			} else {
+				// An abbreviated or indirect task name must never launch the default game by mistake.
+				doFirst { throw new GradleException("Run $launchName by its full name or specify -Pminecraft_version=$mc") }
+			}
+		}
+	}
+}
+
+if (requestedVersions.size() > 1) {
+	throw new GradleException("Conflicting Minecraft versions: ${requestedVersions.join(', ')}. Select one version per invocation and check -Pminecraft_version.")
+}
+def targetVersion = requestedVersions ? requestedVersions.first() : minecraft_version
+if (!targets.containsKey(targetVersion)) {
+	throw new GradleException("Unsupported Minecraft target: $targetVersion")
+}
+
+if (!(mod_version ==~ /[A-Za-z0-9][A-Za-z0-9._+-]*/)) {
+	throw new GradleException("Invalid mod_version for the run directory: $mod_version")
+}
+
+allprojects {
+	ext.minecraft_version = targetVersion
+	ext.railBranch = targets[targetVersion]
+	ext.legacyMtr = targetVersion == '1.18.2'
+	if (legacyMtr) {
+		layout.buildDirectory = file('build/1.18.2')
+		ext.forge_version = '40.2.21'
+		ext.fabric_api_version = '0.77.0+1.18.2'
+		ext.architectury_api_version = '4.12.94'
+	}
+	ext.railVersion = legacyMtr ? '1.18.2-3.2.2-hotfix-1' : ymtr_version
+}

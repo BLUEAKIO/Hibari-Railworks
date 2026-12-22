@@ -6,9 +6,9 @@
 
 - Hibari 与 KR-Mod 不能同时安装：两者共享 hibarirail 注册 ID，模组元数据已声明互斥。
 
-- 本分支默认 Minecraft 1.20.1 + YMTR，另支持 1.18.2 + 原版 MTR 3.2.2-hotfix-1，使用 Java 17，以 Fabric 为主要开发端。顶层按 `common`（共用 Java）、`fabric`（Fabric 实现与测试）、`forge`（Forge 实现与配置）、`resources`（共有资源）分工；不建立根目录 `src`。根目录 settings.gradle 纳入 fabric、forge；build 同时构建两端。runFabricClient 与 runForgeClient 分别使用 run/、forge/run/。修改依赖同步核对两端 build.gradle、gradle.properties 和模组元数据；具体命令及已知差异见 DEVELOPMENT.md。
+- 本分支默认 Minecraft 1.20.1 + YMTR，另支持 1.18.2 + 原版 MTR 3.2.2-hotfix-1，使用 Java 17，以 Fabric 为主要开发端。顶层按 `common`（共用 Java）、`fabric`（Fabric 实现与测试）、`forge`（Forge 实现与配置）、`resources`（共有资源）分工；不建立根目录 `src`。根目录 settings.gradle 纳入 fabric、forge；build 同时构建两端。优先从 IDEA 的四个 Hibari 配置中选择版本和加载器；运行目录按 `run/<游戏版本>-Hibari<mod_version>-<前置分支>/<fabric 或 forge>/` 隔离。修改依赖同步核对两端 build.gradle、gradle.properties 和模组元数据；具体命令及已知差异见 DEVELOPMENT.md。
 - 改动共用代码时两个版本均需构建和检查。1.18.2 先执行 `python scripts/fetch_mtr_1182.py`，构建加 `-Pminecraft_version=1.18.2`，两个检查脚本加 `--legacy`。旧版适配在各模块的 `src/1.18.2` 及 `scripts/legacy_sources.py`，禁止直接编辑构建生成的源码。
-- 1.20.1 的 YMTR API 基准为 1.20.1-3.6.7.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 6cebeed9](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/6cebeed91b42ee9f486b5d42005ad01ecdc80c07)，再核对对应平台的 `run/mods/MTR-fabric-1.20.1-3.6.7.1.jar` 或 `forge/local-deps/MTR-forge-1.20.1-3.6.7.1.jar`。两份 JAR 供开发和 CI 使用，不内嵌进发行包。
+- 1.20.1 的 YMTR API 基准为 1.20.1-3.6.7.1。涉及其方块、实体、站台数据、放置或渲染时，先查 [指定源码提交 6cebeed9](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway/commit/6cebeed91b42ee9f486b5d42005ad01ecdc80c07)，再核对对应平台的 `local-deps/ymtr/MTR-fabric-1.20.1-3.6.7.1.jar` 或 `local-deps/ymtr/MTR-forge-1.20.1-3.6.7.1.jar`。两份 JAR 供开发和 CI 使用，不内嵌进发行包。
 - 1.20.1 的 Fabric 端以 Fabric API 和 YMTR 为运行时前置；Forge 端以对应 YMTR 为运行时前置。Hibari 不单独声明 Architectury API 前置，但当前 YMTR 仍需它，开发环境继续加载。两端直接使用 resources 中的扩展形状模型，不改写为 Extshape 父模型。两端共用四类形状及水平角方向的移植实现，保留 SolidBlock 的来源声明及 LGPL v3 许可，不打包完整 Extshape 或其模型模板。YJCM／ANTE 为可选兼容模组。
 
 ## 注册与存档

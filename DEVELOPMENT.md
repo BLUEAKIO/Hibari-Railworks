@@ -31,15 +31,22 @@ python scripts/check_ymtr_compat.py --legacy
 | 1.18.2 + MTR | `runFabricClient1_18_2` | `runForgeClient1_18_2` |
 | 1.20.1 + YMTR | `runFabricClient1_20_1` | `runForgeClient1_20_1` |
 
-1.18.2 的开发目录为 `run/1.18.2` 与 `forge/run/1.18.2`。1.20.1 继续使用 `run` 与 `forge/run`。可以在根目录用 `gradlew.bat <任务名>` 选择版本。旧版不启用 1.20.1 专用的 Sodium 适配和 YMTR 字体包。
+在 IDEA 的运行配置中选择游戏版本和加载器，例如 `Hibari 1.18.2 MTR - Fabric`。也可以在根目录执行 `.\gradlew.bat <任务名>`。一次选择一个游戏版本，直接运行根目录的 `runClient` 会提示选择加载器。旧版不启用 1.20.1 专用的 Sodium 适配和 YMTR 字体包。
+
+运行目录按游戏版本、模组版本、铁路前置和加载器分开。以 `mod_version=1.0.0` 为例：
+
+- 1.20.1：`run/1.20.1-Hibari1.0.0-YMTR/` 下的 `fabric/` 和 `forge/`。
+- 1.18.2：`run/1.18.2-Hibari1.0.0-MTR/` 下的 `fabric/` 和 `forge/`。
+
+本地构建的时间戳不影响存档目录。升级旧工作区时，先备份，再将旧版子目录中的存档、配置和附加模组按加载器移到对应的新目录。铁路前置统一放在 [local-deps](local-deps/README.md)，不需要复制到 `mods/`。
 
 1.18.2 客户端回归可在对应启动任务后添加 `-PkrRuntimeChecks`，并从 `-PkrLineSettingsChecks`（线路、供电、编号及保存）与 `-PkrWaistPowerChecks`（腰线、供电及门体）中选择一项。测试世界单独创建。屏蔽门页按公开物品顺序核对，兰州门通过独立放置用例检查。
 
 ## 1.20.1 命令
 
 - `gradlew.bat build`：同时构建 Fabric 和 Forge，运行 Fabric 回归测试。
-- `gradlew.bat runFabricClient`：Fabric 开发客户端，运行目录 run/。
-- `gradlew.bat runForgeClient`：Forge 开发客户端，运行目录 forge/run/。
+- `gradlew.bat runFabricClient`：启动当前配置版本的 Fabric 客户端，默认 1.20.1。
+- `gradlew.bat runForgeClient`：启动当前配置版本的 Forge 客户端，默认 1.20.1。
 - `python scripts/check_extshape_compat.py`：检查两端发行包、依赖、许可、形状和共有资源。
 
 依赖缓存完整时可追加 --offline。IDEA 使用 JDK 17 作为 Gradle JVM，并可使用 .run/ 中的双端启动配置。
@@ -48,14 +55,14 @@ Fabric 客户端 Mixin 映射表在 Loom 中固定为 hibarirail.client.refmap.j
 
 YMTR API 基准为 1.20.1-3.6.7.1，对照上游提交 6cebeed91b42ee9f486b5d42005ad01ecdc80c07 与实际平台 JAR：
 
-- Fabric：run/mods/MTR-fabric-1.20.1-3.6.7.1.jar
-- Forge：forge/local-deps/MTR-forge-1.20.1-3.6.7.1.jar
+- Fabric：local-deps/ymtr/MTR-fabric-1.20.1-3.6.7.1.jar
+- Forge：local-deps/ymtr/MTR-forge-1.20.1-3.6.7.1.jar
 
 两份依赖均供开发和 CI 使用，不内嵌进发行 JAR。可选 YJCM／ANTE 由 gradle.properties 指定 Fabric 开发 JAR，Forge 不直接依赖其客户端接口。Architectury 由当前 YMTR 要求，开发环境继续加载；Hibari 不另行声明前置。
 
 ## YMTR 新旧版本兼容
 
-默认编译基准与运行最低版本均保留 `1.20.1-3.6.7.1`，同时支持 `1.20.1-3.6.7.2` 和 `1.20.1-3.6.7.4`。两版新增的开发 JAR 按平台保存在 `fabric/local-deps/` 和 `forge/local-deps/`，与基准 JAR 一并供兼容检查使用，不内嵌进 Hibari 发行包。
+默认编译基准与运行最低版本均保留 `1.20.1-3.6.7.1`，同时支持 `1.20.1-3.6.7.2` 和 `1.20.1-3.6.7.4`。三版双端 JAR 集中保存在 `local-deps/ymtr/`，供编译、开发启动和兼容检查使用，不内嵌进 Hibari 发行包。
 
 分别用新版和基准依赖构建并检查两端正式包。要复核 3.6.7.2 编译，可替换第一条命令的版本号：
 
@@ -70,7 +77,7 @@ python scripts/check_ymtr_compat.py
 
 `check_ymtr_compat.py` 读取 Hibari 发行包实际引用的 YMTR 类型、成员、双端编辑页字段和 Mixin refmap 目标，分别对照三版平台 JAR，并检查四种语言的编辑文案；同时检查真实版本、Java 17、最低前置与未内嵌 YMTR。推送和 Release 工作流在默认基准构建后执行此项检查。接口检查不代替游戏内验收。
 
-Fabric 先从 `fabric/local-deps/` 查找所选编译依赖，再回退到 `run/mods/`；`-Pymtr_version` 不自动替换运行目录里的 Fabric 模组。实机测试新版时先备份配置，使用独立目录或只保留一版 YMTR，避免重复加载。Forge 从 `forge/local-deps/` 选择编译及开发运行依赖，不应在 `forge/run/mods/` 再放另一版。启动游戏前仍须取得本次许可。
+编译和开发运行均按 `-Pymtr_version` 选择同一份前置。Fabric 将选中的 YMTR 和对应运行目录 `mods/` 下的其他模组暂存到 `fabric/build/ymtr-runtime/mods/`，按模组 ID 排除重复的 MTR。Forge 由 ForgeGradle 加载所选依赖。启动游戏前仍须取得本次许可。
 
 共有测试补充可选 `kr.ymtrChecks`／`kr.expectedYmtrVersion` JVM 属性，用于记录实际加载版本与检查 YMTR 目标类；`kr.runtimeChecksOutput` 可指定独立报告目录。已有腰线测试入口开启后，设置 `kr.glassWaistChecks=true` 可切换为 1／2／3／5 格普通和仅色带玻璃正反面、资源重载及无线路状态检查；`kr.glassWaistOutput` 可单独指定输出位置。这些属性只用于显式加载的测试模组，不进入正式包。
 

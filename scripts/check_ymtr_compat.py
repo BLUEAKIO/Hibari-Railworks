@@ -122,10 +122,9 @@ def check(platform, legacy, mod_version):
     game = baseline.split('-', 1)[0]
     branch = 'MTR' if legacy else 'YMTR'
     apis = {}
+    directory = ROOT / 'local-deps' / ('mtr' if legacy else 'ymtr')
     for version in versions:
-        # Only Fabric's baseline is installed in the default game directory.
-        directory = 'run/mods' if platform == 'fabric' and version == BASELINE else f'{platform}/local-deps'
-        path = ROOT / directory / f'MTR-{platform}-{version}.jar'
+        path = directory / f'MTR-{platform}-{version}.jar'
         apis[version] = read_ymtr(path, platform, version)
     jars = list((ROOT / platform / output).glob(f'HibariRail-MTRAddons-{platform.title()}-{game}-{mod_version}-{branch}.jar'))
     assert len(jars) == 1, jars

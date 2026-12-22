@@ -58,17 +58,16 @@ if (project.hasProperty('krRuntimeChecks')) {
 		tasks.matching { it.name == 'runClient' }.configureEach { finalizedBy screenCheck }
 		screenCheck.configure { onlyIf { tasks.named('runClient').get().state.failure == null } }
 	}
-	def run = project.name == 'fabric' ? rootProject.file('run/1.18.2') : file('run/1.18.2')
 	if (project.name == 'fabric') {
 		loom.runs.named('client') {
-			vmArg "-Dkr.expectedGameDirectory=${run.absolutePath}"
+			vmArg "-Dkr.expectedGameDirectory=${project.hibariRunDir.absolutePath}"
 			vmArg "-Dkr.expectedYmtrVersion=${project.railVersion}"
 			programArg '--width'; programArg '1280'
 			programArg '--height'; programArg '800'
 		}
 	} else {
 		minecraft.runs.named('client') {
-			property 'kr.expectedGameDirectory', run.absolutePath
+			property 'kr.expectedGameDirectory', project.hibariRunDir.absolutePath
 			property 'kr.expectedYmtrVersion', project.railVersion
 			args '--width', '1280', '--height', '800'
 		}

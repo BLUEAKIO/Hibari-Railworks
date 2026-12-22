@@ -6,6 +6,10 @@ if (JavaVersion.current() != JavaVersion.VERSION_17) {
 group = project.maven_group
 version = project.mod_version
 
+// Launch profiles use the mod metadata version, never the local archive timestamp.
+ext.hibariRunDir = rootProject.file("run/${minecraft_version}-Hibari${mod_version}-${railBranch}/${project.name}")
+ext.hibariRailJar = rootProject.file("local-deps/${railBranch.toLowerCase(Locale.ROOT)}/MTR-${project.name}-${railVersion}.jar")
+
 base.archivesName = "HibariRail-MTRAddons-${project.name.capitalize()}-${project.minecraft_version}"
 // Add the railway branch to file names only, keeping the mod version and classifiers separate.
 tasks.withType(AbstractArchiveTask).configureEach {

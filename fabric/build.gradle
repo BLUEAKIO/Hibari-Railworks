@@ -24,7 +24,8 @@ repositories {
 	}
 }
 
-def hibariRunDir = legacyMtr ? '../run/1.18.2' : '../run'
+def gameDir = project.relativePath(hibariRunDir)
+def localMods = new File(hibariRunDir, 'mods')
 
 loom {
 	splitEnvironmentSourceSets()
@@ -34,12 +35,8 @@ loom {
 		add sourceSets.client, 'hibarirail.client.refmap.json'
 	}
 	runs {
-		client {
-			runDir = hibariRunDir
-		}
-		server {
-			runDir = hibariRunDir
-		}
+		client { runDir = gameDir }
+		server { runDir = gameDir }
 	}
 	mods {
 		"hibari-railworks" {
@@ -53,12 +50,9 @@ loom {
 sourceSets.client.java.srcDir(rootProject.file('common/src/client/java'))
 
 // Use the same archive for Loom's compile classpath and Fabric's development loader.
-// Keep the tracked baseline and any other mods in run/mods untouched.
-def railJarName = "MTR-fabric-${project.railVersion}.jar"
-def railJar = file("local-deps/$railJarName")
-if (!railJar.isFile()) railJar = rootProject.file("run/mods/$railJarName")
+def railJar = hibariRailJar
 if (!railJar.isFile()) {
-	throw new GradleException("Missing $railJarName in fabric/local-deps or run/mods")
+	throw new GradleException("Missing $railJar" + (legacyMtr ? '; run python scripts/fetch_mtr_1182.py' : ''))
 }
 
 def fabricMetadata = { File jar ->
@@ -75,12 +69,11 @@ if (railMetadata?.id != 'mtr' || railMetadata.version != project.railVersion) {
 if (!legacyMtr) {
 	def modsDir = layout.buildDirectory.dir('ymtr-runtime/mods')
 	def prepareMods = tasks.register('prepareYmtrRuntimeMods', Sync) {
-		group = 'minecraft'
 		description = 'Stage the selected YMTR and other local Fabric mods for development'
 		into modsDir
 		duplicatesStrategy = DuplicatesStrategy.FAIL
 		from railJar
-		from(rootProject.file('run/mods')) {
+		from(localMods) {
 			include '*.jar'
 			// Identify MTR by mod id, including renamed copies, without excluding MTR add-ons.
 			exclude { entry -> !entry.directory && (entry.file.hidden || fabricMetadata(entry.file)?.id == 'mtr') }
@@ -110,8 +103,8 @@ dependencies {
 	if (!legacyMtr) modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
 	compileOnly "io.github.llamalad7:mixinextras-fabric:${project.mixinextras_version}"
 	// Keep both APIs on the compile classpath without bundling either mod.
-	def yjcmJar = rootProject.file("run/mods/${project.yjcm_jar}")
-	def anteJar = rootProject.file("run/mods/${project.ante_jar}")
+	def yjcmJar = new File(localMods, project.yjcm_jar)
+	def anteJar = new File(localMods, project.ante_jar)
 	if (!legacyMtr && yjcmJar.isFile()) modCompileOnly files(yjcmJar)
 	// ANTE remains an external runtime dependency; keep its compile-only classpath.
 	if (!legacyMtr && anteJar.isFile()) compileOnly files(anteJar)
