@@ -19,7 +19,7 @@ LEGACY_PREFIX = "Hibari-Railworks"
 MOD_ID = "hibarirail"
 TARGETS = {
     "ymtr": ("1.20.1", "YMTR", "YMTR"),
-    "mtr3": ("1.18.2", "MTR", "MTR 3"),
+    "mtr3": ("1.18.2", "MTR3", "MTR 3"),
     "mtr4": ("1.20.1", "MTR4", "MTR 4"),
 }
 LOADERS = ("Fabric", "Forge")
@@ -90,8 +90,12 @@ def jar_name(key, loader, version):
     return f"{PREFIX}-{loader}-{mc}-{version}-{branch}.jar"
 
 
-def old_name(loader, version):
-    return f"{LEGACY_PREFIX}-{loader}-1.20.1-{version}.jar"
+def old_name(key, loader, version):
+    if key == "ymtr":
+        return f"{LEGACY_PREFIX}-{loader}-1.20.1-{version}.jar"
+    if key == "mtr3":
+        return f"{PREFIX}-{loader}-1.18.2-{version}-MTR.jar"
+    return None
 
 
 def available(release):
@@ -104,10 +108,12 @@ def published_files(releases, key, version):
             if release["draft"] or release["tag_name"] != tag:
                 continue
             names = available(release)
-            for files in ([jar_name(key, loader, version) for loader in LOADERS],
-                          [old_name(loader, version) for loader in LOADERS] if key == "ymtr" else []):
-                if files and set(files) <= names:
-                    return tag, files
+            files = []
+            for loader in LOADERS:
+                name = jar_name(key, loader, version)
+                files.append(name if name in names else old_name(key, loader, version))
+            if set(files) <= names:
+                return tag, files
     raise ValueError(f"Missing published Fabric/Forge pair: {key} {version}")
 
 
@@ -227,7 +233,7 @@ def attach(spec, directory):
             name = jar_name(row["target"], loader, version)
             path = directory / name
             verify_jar(path, loader, version)
-            files[name] = old_name(loader, version) if row["target"] == "ymtr" else None
+            files[name] = old_name(row["target"], loader, version)
     require(set(files) == {p.name for p in directory.iterdir()}, "Unexpected files in release staging")
     release = destination(spec)
     endpoint = f'releases/{release["id"]}'

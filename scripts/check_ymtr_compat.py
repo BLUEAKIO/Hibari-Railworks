@@ -120,7 +120,7 @@ def check(platform, legacy, mod_version):
     versions = (baseline,) if legacy else VERSIONS
     output = 'build/1.18.2/libs' if legacy else 'build/libs'
     game = baseline.split('-', 1)[0]
-    branch = 'MTR' if legacy else 'YMTR'
+    branch = 'MTR3' if legacy else 'YMTR'
     apis = {}
     directory = ROOT / 'local-deps' / ('mtr' if legacy else 'ymtr')
     for version in versions:

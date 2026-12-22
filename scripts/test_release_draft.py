@@ -122,6 +122,16 @@ class ReleaseDraftTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             draft.config(settings(ymtr='1.2.0', mtr4='1.2.0').replace(PIN, 'main'))
 
+    def test_mtr3_release_filenames_and_older_downloads(self):
+        version = '1.2.0'
+        names = [f'HibariRail-MTRAddons-{loader}-1.18.2-1.2.0-MTR3.jar' for loader in ('Fabric', 'Forge')]
+        self.assertEqual([draft.jar_name('mtr3', loader, version) for loader in draft.LOADERS], names)
+        old = [name.replace('-MTR3.jar', '-MTR.jar') for name in names]
+        release = {'draft': False, 'tag_name': 'v1.2.0', 'assets': [asset(name) for name in old]}
+        self.assertEqual(draft.published_files([release], 'mtr3', version), ('v1.2.0', old))
+        release['assets'].extend(asset(name) for name in names)
+        self.assertEqual(draft.published_files([release], 'mtr3', version), ('v1.2.0', names))
+
     def test_legacy_download_and_missing_asset(self):
         old = {'tag_name': '1.20.1-v1.1.1', 'draft': False,
                'assets': [asset(draft.jar_name('ymtr', loader, '1.1.1')) for loader in draft.LOADERS]}

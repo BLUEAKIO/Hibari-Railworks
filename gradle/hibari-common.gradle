@@ -27,7 +27,7 @@ afterEvaluate {
 base.archivesName = "HibariRail-MTRAddons-${project.name.capitalize()}-${project.minecraft_version}"
 // Add the railway branch to file names only, keeping the mod version and classifiers separate.
 tasks.withType(AbstractArchiveTask).configureEach {
-	archiveVersion = "${rootProject.artifactVersion}-${project.railBranch}"
+	archiveVersion = "${rootProject.artifactVersion}-${project.legacyMtr ? 'MTR3' : project.railBranch}"
 }
 
 java {

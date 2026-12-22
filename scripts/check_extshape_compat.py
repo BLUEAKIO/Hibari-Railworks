@@ -72,7 +72,7 @@ parser.add_argument('--mod-version', help='Check an explicit version instead of 
 parser.add_argument('--legacy', action='store_true', help='Check 1.18.2 with MTR instead of 1.20.1 with YMTR')
 args = parser.parse_args()
 mod_version = artifact_version(args.mod_version)
-game, branch, output = ('1.18.2', 'MTR', 'build/1.18.2/libs') if args.legacy else ('1.20.1', 'YMTR', 'build/libs')
+game, branch, output = ('1.18.2', 'MTR3', 'build/1.18.2/libs') if args.legacy else ('1.20.1', 'YMTR', 'build/libs')
 jars = list((Path("fabric") / output).glob(f"HibariRail-MTRAddons-Fabric-{game}-{mod_version}-{branch}.jar"))
 if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")

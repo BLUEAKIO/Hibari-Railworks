@@ -24,7 +24,7 @@ python scripts/check_extshape_compat.py --legacy
 python scripts/check_ymtr_compat.py --legacy
 ~~~
 
-旧版产物在各加载器的 `build/1.18.2/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.18.2-<yyyyMMdd-HHmmss>-MTR.jar`。日常构建检查两个版本，发布时只打包版本号有变动的组合。旧版共用源码由 `scripts/legacy_sources.py` 转换，平台差异放在各模块 `src/1.18.2` 下。请修改源码或转换规则，不直接编辑 `build/1.18.2/generated/legacy`。
+旧版产物在各加载器的 `build/1.18.2/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.18.2-<yyyyMMdd-HHmmss>-MTR3.jar`。日常构建检查两个版本，发布时只打包版本号有变动的组合。旧版共用源码由 `scripts/legacy_sources.py` 转换，平台差异放在各模块 `src/1.18.2` 下。请修改源码或转换规则，不直接编辑 `build/1.18.2/generated/legacy`。
 
 | 目标 | Fabric | Forge |
 | --- | --- | --- |

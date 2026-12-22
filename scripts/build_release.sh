@@ -25,7 +25,7 @@ for TARGET in "${targets[@]}"; do (
     mtr3)
       python3 scripts/fetch_mtr_1182.py
       output=build/1.18.2/libs
-      suffix=MTR
+      suffix=MTR3
       game=1.18.2
       gradle_args+=("-Pminecraft_version=$game")
       checks+=(--legacy)
@@ -56,6 +56,10 @@ for TARGET in "${targets[@]}"; do (
     dir="${loader,,}/$output"
     name="HibariRail-MTRAddons-${loader}-$game-$MOD_VERSION-$suffix.jar"
     jar="$dir/$name"
+    # A repair may build a tag whose Gradle scripts still emit -MTR.jar.
+    if [[ "$TARGET" == mtr3 && -n "$REPAIR_TAG" && ! -f "$jar" ]]; then
+      jar="$dir/${name%-MTR3.jar}-MTR.jar"
+    fi
     if [[ "$REPAIR_TAG" == 1.20.1-* && ! -f "$jar" ]]; then
       jar="$dir/Hibari-Railworks-${loader}-1.20.1-$MOD_VERSION.jar"
     fi
