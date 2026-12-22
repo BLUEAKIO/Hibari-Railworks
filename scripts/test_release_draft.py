@@ -61,8 +61,56 @@ class ReleaseDraftTest(unittest.TestCase):
         self.assertEqual(draft.plan()['builds'], [{'target': name, 'sha': SHA} for name in ('ymtr', 'mtr3')])
         self.previous.return_value = values
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
-            self.api.side_effect = [{'draft': False, 'tag_name': 'v1.2.0'}, {'object': {'type': 'commit', 'sha': PIN}}]
+            self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': 'v1.2.0'}],
+                                    {'object': {'type': 'commit', 'sha': PIN}}]
             self.assertEqual(draft.plan()['builds'], [{'target': name, 'sha': PIN} for name in ('ymtr', 'mtr3')])
+
+    def test_manual_draft_upload_keeps_id_notes_and_existing_files(self):
+        self.previous.return_value = settings(ymtr='1.2.0', mtr3='1.2.0')
+        files = [draft.jar_name(key, loader, '1.2.0') for key in ('ymtr', 'mtr3') for loader in draft.LOADERS]
+        for name in files:
+            with ZipFile(self.assets / name, 'w') as jar:
+                if 'Fabric' in name:
+                    jar.writestr('fabric.mod.json', json.dumps({'id': draft.MOD_ID, 'version': '1.2.0'}))
+                else:
+                    jar.writestr('META-INF/mods.toml', f'[[mods]]\nmodId="{draft.MOD_ID}"\nversion="1.2.0"')
+        release = {'id': 42, 'tag_name': 'v1.2.0', 'draft': True, 'target_commitish': 'main',
+                   'name': 'Custom', 'body': 'Notes', 'html_url': 'mock', 'assets': [asset(files[0])]}
+        uploaded = []
+
+        def github(path, *, pages=False, upload=None):
+            if path == 'releases?per_page=100':
+                return [release]
+            if path == 'git/ref/heads/main':
+                return {'object': {'sha': SHA}}
+            if path == 'git/matching-refs/tags/v1.2.0':
+                return []
+            if path == 'releases/42':
+                return release
+            self.assertEqual(path, 'releases/42/assets')
+            uploaded.append(upload.name)
+            release['assets'].append(asset(upload.name, upload.stat().st_size))
+            return release['assets'][-1]
+
+        self.api.side_effect = github
+        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
+            spec = draft.plan()
+            self.assertEqual(spec['release_id'], 42)
+            draft.attach(spec, self.assets)
+            draft.attach(spec, self.assets)
+            self.assertCountEqual(uploaded, files[1:])
+            self.assertEqual((release['name'], release['body']), ('Custom', 'Notes'))
+            release['draft'] = False
+            with self.assertRaises(ValueError):
+                draft.attach(spec, self.assets)
+
+    def test_manual_draft_must_be_unique_and_match_source(self):
+        release = {'id': 42, 'tag_name': 'v1.2.0', 'draft': True, 'target_commitish': 'main'}
+        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
+            for replies in ([[]], [[release, release]], [[release], {'object': {'sha': PIN}}]):
+                self.api.side_effect = replies
+                with self.assertRaises(ValueError):
+                    draft.plan()
 
     def test_conflict_removal_or_invalid_setting(self):
         for values in [{'ymtr': '1.2.0', 'mtr3': '1.3.0'}, {'ymtr': '1.2.0/invalid'}, {},
@@ -140,6 +188,7 @@ class ReleaseDraftTest(unittest.TestCase):
 
     def test_repair_uses_original_tag_commit(self):
         tag = '1.20.1-v1.1.1'
-        self.api.side_effect = [{'draft': False, 'tag_name': tag}, {'object': {'type': 'commit', 'sha': PIN}}]
+        self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': tag}],
+                                {'object': {'type': 'commit', 'sha': PIN}}]
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG=tag):
             self.assertEqual(draft.plan()['builds'], [{'target': 'ymtr', 'sha': PIN}])

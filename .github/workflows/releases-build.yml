@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: '只补传已发布版本缺少的附件。填写完整 Tag，例如 v1.2.0 或 1.20.1-v1.1.1'
+        description: '给已有草稿或已发布版本补包，填写完整 Tag，例如 v1.2.0 或 1.20.1-v1.1.1'
         required: true
         type: string
 
@@ -23,6 +23,9 @@ jobs:
   plan:
     if: github.repository == 'BLUEAKIO/Hibari-Railworks' && !github.event.repository.fork && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    # GitHub only lists unpublished drafts for callers with push access.
+    permissions:
+      contents: write
     outputs:
       spec: ${{ steps.plan.outputs.spec }}
     steps:
@@ -42,21 +45,34 @@ jobs:
     needs: plan
     if: needs.plan.outputs.spec != ''
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.spec).builds }}
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ fromJSON(needs.plan.outputs.spec).tag }}
+      cancel-in-progress: false
     env:
-      TARGET: ${{ matrix.target }}
-      MOD_VERSION: ${{ fromJSON(needs.plan.outputs.spec).version }}
+      BUILD_SPEC: ${{ needs.plan.outputs.spec }}
     steps:
+      # Keep the trusted release tools separate from the code selected for a rebuild.
       - uses: actions/checkout@v6
         with:
-          ref: ${{ matrix.sha }}
           persist-credentials: false
+          sparse-checkout: scripts
+          path: control
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ fromJSON(needs.plan.outputs.spec).sha }}
+          persist-credentials: false
+          path: source
+      - uses: actions/checkout@v6
+        if: fromJSON(needs.plan.outputs.spec).mtr4_sha != ''
+        with:
+          ref: ${{ fromJSON(needs.plan.outputs.spec).mtr4_sha }}
+          persist-credentials: false
+          path: experimental
       - uses: gradle/actions/wrapper-validation@v6
       - uses: actions/setup-java@v5
-        if: matrix.target == 'mtr4'
+        if: fromJSON(needs.plan.outputs.spec).mtr4_sha != ''
         id: jdk21
         with:
           java-version: '21'
@@ -68,96 +84,26 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python3 -m pip install -r scripts/requirements-modeling.txt
-      - name: Build and verify both loaders
+      - name: Build and check all requested jars without release credentials
+        env:
+          JDK21: ${{ steps.jdk21.outputs.path }}
         run: |
           set -euo pipefail
-          chmod +x ./gradlew
-          gradle_args=("-Pmod_version=$MOD_VERSION")
-          checks=()
-          api_check=scripts/check_ymtr_compat.py
-          case "$TARGET" in
-            ymtr)
-              output=build/libs
-              suffix=YMTR
-              game=1.20.1
-              if [[ "$REPAIR_TAG" == 1.20.1-* ]]; then
-                sed -i '/^loom_version_manifests=https:\/\/bmclapi2\.bangbang93\.com\//d' gradle.properties
-                export RELEASE_TAG="$REPAIR_TAG"
-              fi
-              ;;
-            mtr3)
-              python3 scripts/fetch_mtr_1182.py
-              output=build/1.18.2/libs
-              suffix=MTR
-              game=1.18.2
-              gradle_args+=("-Pminecraft_version=$game")
-              checks+=(--legacy)
-              ;;
-            mtr4)
-              python3 scripts/prepare_mtr4.py --jdk21 "${{ steps.jdk21.outputs.path }}"
-              output=build/1.20.1-mtr4/libs
-              suffix=MTR4
-              game=1.20.1
-              gradle_args+=(-Prailway=MTR4)
-              checks+=(--mtr4)
-              api_check=scripts/check_mtr4.py
-              ;;
-            *) exit 1 ;;
-          esac
-          ./gradlew build "${gradle_args[@]}"
-          if [[ "$REPAIR_TAG" != 1.20.1-* ]]; then
-            checks+=(--mod-version "$MOD_VERSION")
-          fi
-          python3 scripts/check_extshape_compat.py "${checks[@]}"
-          if [[ "$TARGET" == mtr4 ]]; then
-            python3 "$api_check" --mod-version "$MOD_VERSION"
-          else
-            python3 "$api_check" "${checks[@]}"
-          fi
-          mkdir -p "$RUNNER_TEMP/release-jars"
-          for loader in Fabric Forge; do
-            dir="${loader,,}/$output"
-            name="HibariRail-MTRAddons-${loader}-$game-$MOD_VERSION-$suffix.jar"
-            jar="$dir/$name"
-            if [[ "$REPAIR_TAG" == 1.20.1-* && ! -f "$jar" ]]; then
-              jar="$dir/Hibari-Railworks-${loader}-1.20.1-$MOD_VERSION.jar"
-            fi
-            cp "$jar" "$RUNNER_TEMP/release-jars/$name"
-          done
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release-${{ matrix.target }}
-          path: ${{ runner.temp }}/release-jars/*.jar
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
-          overwrite: true
-
-  attach:
-    needs: [plan, build]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    concurrency:
-      group: release-${{ fromJSON(needs.plan.outputs.spec).tag }}
-      cancel-in-progress: false
-    steps:
-      # Only execute the trusted release scripts, never code from the build artifacts or an older tag.
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          sparse-checkout: scripts
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: release-*
-          path: ${{ runner.temp }}/release-jars
-          merge-multiple: true
-      - name: Prepare draft or repair explicitly requested release
+          work=$(mktemp -d)
+          chmod 755 "$work"
+          mv source "$work/"
+          if [[ -d experimental ]]; then mv experimental "$work/"; fi
+          mkdir "$work/release-jars"
+          sudo useradd --create-home jarbuilder
+          sudo chown -R jarbuilder "$work"/*
+          cp control/scripts/build_release.sh "$work/"
+          cd "$work"
+          sudo -Hu jarbuilder env PATH="$PATH" JAVA_HOME="$JAVA_HOME" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" \
+            GITHUB_ACTIONS=true CI=true \
+            BUILD_SPEC="$BUILD_SPEC" REPAIR_TAG="$REPAIR_TAG" JDK21="$JDK21" bash build_release.sh
+          cp -R release-jars "$RUNNER_TEMP/"
+      - name: Upload verified jars directly to the release
+        working-directory: control
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD_SPEC: ${{ needs.plan.outputs.spec }}
         run: python3 scripts/release_draft.py attach

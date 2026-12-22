@@ -127,19 +127,41 @@ def notes(releases, versions, targets, tag):
     return "\n".join(rows) + "\n\n## 更新内容\n\n<!-- 在此填写更新日志 -->\n"
 
 
+def matching_release(releases, tag):
+    matches = [r for r in releases if r["tag_name"] == tag]
+    require(len(matches) <= 1, f"Multiple releases for {tag}")
+    return matches[0] if matches else None
+
+
+def draft_source(release):
+    target = release["target_commitish"]
+    if target == "main":
+        target = api("git/ref/heads/main")["object"]["sha"]
+        require(target == os.environ["GITHUB_SHA"], "main moved; start a fresh build")
+    require(re.fullmatch(r"[0-9a-f]{40}", target), "Expected a draft targeting main or a pinned commit")
+    return target
+
+
 def plan():
     sha = os.environ["GITHUB_SHA"]
     tag = os.environ.get("REPAIR_TAG", "")
+    destination_info = {}
     if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
-        # Manual recovery always reads the published tag, never the current branch tip.
         version = parse_version(tag, "1.20.1")
-        release = api("releases/tags/" + quote(tag))
-        require(not release["draft"] and release["tag_name"] == tag, "Expected a published release")
-        obj = api("git/ref/tags/" + quote(tag))["object"]
-        if obj["type"] == "tag":
-            obj = api("git/tags/" + obj["sha"])["object"]
-        require(obj["type"] == "commit", "Expected a tag pointing to a commit")
-        sha = obj["sha"]
+        # A draft has a tag name but usually no Git ref. Pin its ID and state across the build.
+        release = matching_release(api("releases?per_page=100", pages=True), tag)
+        require(release, f"No draft or published release for {tag}")
+        destination_info = {"release_id": release["id"], "draft": release["draft"]}
+        if release["draft"]:
+            sha = draft_source(release)
+            refs = api("git/matching-refs/tags/" + quote(tag))
+            require(not any(ref["ref"] == "refs/tags/" + tag for ref in refs), "Draft tag already exists")
+        else:
+            obj = api("git/ref/tags/" + quote(tag))["object"]
+            if obj["type"] == "tag":
+                obj = api("git/tags/" + obj["sha"])["object"]
+            require(obj["type"] == "commit", "Expected a tag pointing to a commit")
+            sha = obj["sha"]
         if tag.startswith("1.20.1-"):
             versions, source = {"ymtr": version}, None
         else:
@@ -156,7 +178,8 @@ def plan():
         version = versions[targets[0]]
         tag = "v" + version
     builds = [{"target": key, "sha": source if key == "mtr4" else sha} for key in targets]
-    return {"tag": tag, "version": version, "sha": sha, "versions": versions, "builds": builds}
+    return {"tag": tag, "version": version, "sha": sha, "versions": versions, "builds": builds,
+            "mtr4_sha": source if "mtr4" in targets else "", **destination_info}
 
 
 def verify_jar(path, loader, version):
@@ -173,17 +196,16 @@ def verify_jar(path, loader, version):
 def destination(spec):
     tag = spec["tag"]
     version = spec["version"]
-    if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
-        release = api("releases/tags/" + quote(tag))
-        require(not release["draft"] and release["tag_name"] == tag, "Not a published release")
+    if "release_id" in spec:
+        release = api(f'releases/{spec["release_id"]}')
+        require(release["tag_name"] == tag and release["draft"] == spec["draft"],
+                "Release changed after planning")
         return release
 
     releases = api("releases?per_page=100", pages=True)
-    matches = [r for r in releases if r["tag_name"] == tag]
-    require(len(matches) <= 1, "Multiple drafts for this tag")
-    if matches:
-        draft = matches[0]
-        require(draft["draft"] and draft["target_commitish"] == spec["sha"],
+    draft = matching_release(releases, tag)
+    if draft:
+        require(draft["draft"] and draft_source(draft) == spec["sha"],
                 "This tag already belongs to a published release or another commit")
         return draft  # Never replace edited release notes, title or existing assets on retry.
     refs = api("git/matching-refs/tags/" + quote(tag))
@@ -198,7 +220,7 @@ def destination(spec):
 
 def attach(spec, directory):
     version = spec["version"]
-    repair = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+    repair = not spec.get("draft", True)
     files = {}
     for row in spec["builds"]:
         for loader in LOADERS:
@@ -213,6 +235,8 @@ def attach(spec, directory):
         current = api(endpoint)
         require(current["tag_name"] == spec["tag"] and current["draft"] != repair,
                 "Release state changed during upload")
+        if current["draft"]:
+            require(draft_source(current) == spec["sha"], "Draft target changed during upload")
         present = available(current)
         if name in present or (repair and legacy in present):
             continue
