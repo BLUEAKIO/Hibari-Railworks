@@ -161,5 +161,9 @@
   "gui.hibarirail.branch_main": "Main line at %s",
   "gui.hibarirail.branch_auto": "Automatic (towards %s)",
   "gui.hibarirail.branch_via": "%s via %s",
-  "gui.hibarirail.branch_hint": "%s\nClick to switch. Saved immediately for both directions. Only affects Guangzhou platform door maps and direction signs."
+  "gui.hibarirail.branch_hint": "%s\nClick to switch. Saved immediately for both directions. Only affects Guangzhou platform door maps and direction signs.",
+  "gui.hibarirail.service_type": "Service",
+  "gui.hibarirail.service_local": "Local",
+  "gui.hibarirail.service_express": "Express",
+  "gui.hibarirail.service_hint": "Saved immediately. Guangzhou platform doors mark the stops on this service. Set the return service separately. Train operation is unaffected."
 }

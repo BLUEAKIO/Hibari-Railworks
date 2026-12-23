@@ -8,7 +8,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /** Per-dimension, Hibari-owned codes and line metadata; YMTR's serialized objects stay untouched. */
 public final class StationCodes extends SavedData {
@@ -18,6 +20,7 @@ public final class StationCodes extends SavedData {
 	private final Map<Long, Integer> routeColors = new HashMap<>();
 	private final Map<Long, LinePowerSupply> powerSupplies = new HashMap<>();
 	private final Map<BranchTopology.Key, Long> branches = new HashMap<>();
+	private final Set<Long> expressRoutes = new HashSet<>();
 	private long powerSupplyRevision;
 
 	public long powerSupplyRevision() { return powerSupplyRevision; }
@@ -46,6 +49,12 @@ public final class StationCodes extends SavedData {
 		else powerSupplies.put(routeId, supply);
 		powerSupplyRevision++;
 		setDirty();
+	}
+
+	public boolean isExpress(long routeId) { return expressRoutes.contains(routeId); }
+
+	public void setExpress(long routeId, boolean express) {
+		if (express ? expressRoutes.add(routeId) : expressRoutes.remove(routeId)) setDirty();
 	}
 
 	public void setBranch(BranchTopology.Key key, Long main) {
@@ -137,6 +146,7 @@ public final class StationCodes extends SavedData {
 		final CompoundTag supplies = new CompoundTag();
 		powerSupplies.forEach((id, supply) -> supplies.putString(Long.toString(id), supply.id()));
 		tag.put("power_supplies", supplies);
+		tag.putLongArray("express_routes", expressRoutes.stream().mapToLong(Long::longValue).toArray());
 		ListTag preferences = new ListTag();
 		branches.forEach((key, main) -> {
 			CompoundTag item = new CompoundTag();
@@ -152,6 +162,7 @@ public final class StationCodes extends SavedData {
 	public static StationCodes load(CompoundTag tag) {
 		final StationCodes data = new StationCodes();
 		data.branches.putAll(readBranches(tag));
+		for (long id : tag.getLongArray("express_routes")) data.expressRoutes.add(id);
 		final CompoundTag lines = tag.getCompound("lines");
 		for (final String color : lines.getAllKeys()) {
 			try {

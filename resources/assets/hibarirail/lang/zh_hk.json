@@ -161,5 +161,9 @@
   "gui.hibarirail.branch_main": "主線方向 · %s",
   "gui.hibarirail.branch_auto": "自動（往%s）",
   "gui.hibarirail.branch_via": "往%s（經%s）",
-  "gui.hibarirail.branch_hint": "%s\n按一下切換，來回共用，立即儲存。只影響廣州月台幕門路綫圖及方向指示。"
+  "gui.hibarirail.branch_hint": "%s\n按一下切換，來回共用，立即儲存。只影響廣州月台幕門路綫圖及方向指示。",
+  "gui.hibarirail.service_type": "列車種別",
+  "gui.hibarirail.service_local": "普通（慢車）",
+  "gui.hibarirail.service_express": "快車",
+  "gui.hibarirail.service_hint": "立即儲存。廣州月台幕門按本班次的停站標示快車停靠站。回程需另行設定，不改變列車運行。"
 }

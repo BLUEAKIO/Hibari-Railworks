@@ -1,5 +1,6 @@
 package dev.hibari.client.render;
 
+import dev.hibari.station.BranchTopology;
 import mtr.data.Route;
 import mtr.data.Station;
 
@@ -7,8 +8,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.LongPredicate;
 
 /** Client-thread lookup for a single YMTR data snapshot. */
 final class PsdRouteIndex {
@@ -76,7 +80,26 @@ final class PsdRouteIndex {
 		return first.terminal() && single != null && single.route().id < first.route().id ? single : first;
 	}
 
-	static GuangzhouCall forGuangzhou(List<Call> calls, Map<Long, Station> stations) {
+	static GuangzhouCall forGuangzhou(List<Call> calls, Map<Long, Station> stations, LongPredicate express) {
+		GuangzhouCall selected = firstService(calls, stations);
+		if (selected == null || !express.test(selected.call.route.id)) return selected;
+		// An express with an earlier ID must not replace its local's complete map on a shared platform.
+		Route fast = selected.call.route;
+		List<Long> stops = BranchTopology.stationIds(fast, stations);
+		int longest = 0;
+		for (Call call : calls) {
+			if (call.route.color != fast.color || express.test(call.route.id)) continue;
+			List<Long> path = BranchTopology.stationIds(call.route, stations);
+			if (path.size() <= longest || !covers(path, stops)) continue;
+			Station next = call.nextStation(stations);
+			if (next == null && selected.next != null) continue;
+			selected = new GuangzhouCall(call, next);
+			longest = path.size();
+		}
+		return selected;
+	}
+
+	private static GuangzhouCall firstService(List<Call> calls, Map<Long, Station> stations) {
 		// Only a different station counts. Through calls already come in route ID order.
 		Call terminal = null;
 		for (Call call : calls) {
@@ -85,6 +108,28 @@ final class PsdRouteIndex {
 			if (terminal == null || call.route().id < terminal.route().id) terminal = call;
 		}
 		return terminal == null ? null : new GuangzhouCall(terminal, null);
+	}
+
+	Set<Long> expressStops(Route route, Map<Long, Station> stations, LongPredicate express) {
+		Set<Long> result = new HashSet<>();
+		List<Long> path = null;
+		for (Route candidate : ofColor(route.color)) {
+			if (!express.test(candidate.id)) continue;
+			if (path == null) path = BranchTopology.stationIds(route, stations);
+			List<Long> stops = BranchTopology.stationIds(candidate, stations);
+			if (covers(path, stops)) result.addAll(stops);
+		}
+		return result;
+	}
+
+	// Match the whole ordered stop sequence, not just a shared station or a line color.
+	private static boolean covers(List<Long> path, List<Long> stops) {
+		if (stops.size() < 2 || stops.size() > path.size()) return false;
+		int next = 0;
+		for (long id : path) {
+			if (id == stops.get(next) && ++next == stops.size()) return true;
+		}
+		return false;
 	}
 
 	List<Route> ofColor(int color) {

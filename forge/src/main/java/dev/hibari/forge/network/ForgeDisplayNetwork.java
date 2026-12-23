@@ -5,6 +5,7 @@ import dev.hibari.door.number.DoorNumberService;
 import dev.hibari.door.number.DoorNumberToolItem;
 import dev.hibari.door.number.DoorNumbering;
 import dev.hibari.station.BranchEdit;
+import dev.hibari.station.ExpressEdit;
 import dev.hibari.station.StationCodeEdit;
 import dev.hibari.station.StationCodeService;
 import dev.hibari.station.LinePowerSupply;
@@ -38,8 +39,8 @@ import java.util.function.Supplier;
 /** Forge transport for shared display data and server-authoritative door numbering. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
-	// Version 5 adds direction-independent branch overrides to the station code snapshot.
-	private static final String VERSION = "5";
+	// Version 6 adds explicit per-route express service edits.
+	private static final String VERSION = "6";
 	private static final StationCodeService CODES = new StationCodeService();
 	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -84,6 +85,8 @@ public final class ForgeDisplayNetwork {
 				StationCodeEdit.Batch::read, ForgeDisplayNetwork::updateBatch, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 		CHANNEL.registerMessage(10, BranchEdit.class, BranchEdit::write,
 				BranchEdit::read, ForgeDisplayNetwork::updateBranch, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+		CHANNEL.registerMessage(11, ExpressEdit.class, ExpressEdit::write,
+				ExpressEdit::read, ForgeDisplayNetwork::updateExpress, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGH)
@@ -149,6 +152,19 @@ public final class ForgeDisplayNetwork {
 	}
 
 	public static void updateBranch(BranchEdit edit) { CHANNEL.sendToServer(edit); }
+
+	public static void updateExpress(ExpressEdit edit) { CHANNEL.sendToServer(edit); }
+
+	private static void updateExpress(ExpressEdit edit, Supplier<NetworkEvent.Context> supplier) {
+		NetworkEvent.Context context = supplier.get();
+		ServerPlayer player = context.getSender();
+		if (player != null && CODES.allowUpdate(player.getUUID())) {
+			context.enqueueWork(() -> {
+				if (!CODES.updateExpress(player, edit) && !player.isRemoved()) sendSnapshot(player);
+			});
+		}
+		context.setPacketHandled(true);
+	}
 
 	private static void updateBranch(BranchEdit edit, Supplier<NetworkEvent.Context> supplier) {
 		NetworkEvent.Context context = supplier.get();

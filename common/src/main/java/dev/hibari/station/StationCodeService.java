@@ -49,6 +49,16 @@ public final class StationCodeService {
 		dirtyLevels.clear();
 	}
 
+	public boolean updateExpress(ServerPlayer player, ExpressEdit edit) {
+		if (player.isRemoved() || RailwayData.hasNoPermission(player)) return false;
+		ServerLevel level = player.serverLevel();
+		RailwayData railway = RailwayData.getInstance(level);
+		if (railway == null || railway.routes.stream().noneMatch(r -> r.id == edit.routeId())) return false;
+		StationCodes.get(level).setExpress(edit.routeId(), edit.express());
+		markDirty(level);
+		return true;
+	}
+
 	public boolean updateBranch(ServerPlayer player, BranchEdit edit) {
 		if (player.isRemoved() || RailwayData.hasNoPermission(player)
 				|| edit.main() != null && !edit.key().contains(edit.main())) return false;
@@ -57,9 +67,10 @@ public final class StationCodeService {
 		if (railway == null) return false;
 		Route route = railway.routes.stream().filter(r -> r.id == edit.routeId()).findFirst().orElse(null);
 		if (route == null || route.color != edit.key().color()) return false;
-		var fork = BranchTopology.find(route, railway.routes, railway.dataCache.platformIdToStation, false);
+		var codes = StationCodes.get(level);
+		var fork = BranchTopology.find(route, railway.routes, railway.dataCache.platformIdToStation, false, codes::isExpress);
 		if (fork == null || !fork.editable() || !fork.key().equals(edit.key())) return false;
-		StationCodes.get(level).setBranch(fork.key(), edit.main());
+		codes.setBranch(fork.key(), edit.main());
 		markDirty(level);
 		return true;
 	}

@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongPredicate;
 
 /** The editor, server and signs must agree on the same fork in both travel directions. */
 public final class BranchTopology {
@@ -49,14 +50,19 @@ public final class BranchTopology {
 
 	/** Preserve automatic rendering for ambiguous matches, but don't offer a two-way override. */
 	public static Fork find(Route route, Collection<Route> routes, Map<Long, Station> stations, boolean mirrored) {
-		if (!visible(route)) return null;
+		return find(route, routes, stations, mirrored, id -> false);
+	}
+
+	public static Fork find(Route route, Collection<Route> routes, Map<Long, Station> stations, boolean mirrored,
+			LongPredicate express) {
+		if (!visible(route) || express.test(route.id)) return null;
 		List<Long> current = stationIds(route, stations);
 		if (current.size() < 3) return null;
 		Fork best = null;
 		boolean ambiguous = false;
 		List<List<Long>> paths = new ArrayList<>();
 		for (Route candidate : routes) {
-			if (candidate.id == route.id || candidate.color != route.color || !visible(candidate)) continue;
+			if (candidate.id == route.id || candidate.color != route.color || !visible(candidate) || express.test(candidate.id)) continue;
 			List<Long> other = stationIds(candidate, stations);
 			paths.add(other);
 			for (int side = 0; side < 2; side++) {

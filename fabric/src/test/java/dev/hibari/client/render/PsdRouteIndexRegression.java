@@ -22,6 +22,7 @@ public final class PsdRouteIndexRegression {
 		checkRefresh();
 		checkSelectiveRefresh();
 		checkBranchSelection();
+		checkExpressServices();
 		checkTokyuTransfers();
 		Station a = new Station(101), b = new Station(102), c = new Station(103);
 		Map<Long, Station> stations = Map.of(1L, a, 2L, a, 3L, b, 4L, c);
@@ -41,18 +42,51 @@ public final class PsdRouteIndexRegression {
 				"through services before terminal, then route ID");
 		check(calls.get(1).index() == 0 && index.atPlatform(3).get(0).index() == 3, "first loop visit and missing station");
 		check(index.forLanzhou(1).route() == sameStation, "Lanzhou through platform");
-		var gz = PsdRouteIndex.forGuangzhou(calls, stations);
+		var gz = PsdRouteIndex.forGuangzhou(calls, stations, id -> false);
 		check(gz.call().route() == loop && gz.next() == b, "Guangzhou skips same station and missing station");
 
 		index = new PsdRouteIndex(List.of(terminal, sameStation, single), stations);
-		gz = PsdRouteIndex.forGuangzhou(index.atPlatform(1), stations);
+		gz = PsdRouteIndex.forGuangzhou(index.atPlatform(1), stations, id -> false);
 		check(gz.call().route() == terminal && gz.next() == null, "Guangzhou terminal tie");
 		index = new PsdRouteIndex(List.of(terminal, single), stations);
 		check(index.forLanzhou(1).route() == single, "Lanzhou terminal tie");
 		index = new PsdRouteIndex(List.of(single, hidden), stations);
 		check(index.atPlatform(1).isEmpty() && index.forLanzhou(1) == null, "no usable service after deletion");
-		check(PsdRouteIndex.forGuangzhou(index.atPlatform(1), stations) == null, "no stale Guangzhou service");
+		check(PsdRouteIndex.forGuangzhou(index.atPlatform(1), stations, id -> false) == null, "no stale Guangzhou service");
 		System.out.println("PSD route index: transfers, platform selection, loops, terminals and removal passed");
+	}
+
+	private static void checkExpressServices() {
+		Map<Long, Station> stations = new java.util.HashMap<>();
+		for (long i = 1; i <= 8; i++) stations.put(i, new Station(i));
+		stations.put(11L, stations.get(1L));
+		Route fast = route(1, 14, 1, 2, 4), local = route(2, 14, 1, 2, 3, 4);
+		Route arm = route(3, 14, 1, 2, 5, 6), armFast = route(4, 14, 11, 6);
+		Route hidden = route(5, 14, 2, 5);
+		hidden.isHidden = true;
+		var routes = List.of(fast, local, arm, armFast, hidden, route(6, 14, 5, 2, 1),
+				route(7, 14, 2, 3, 8), route(8, 3, 1, 3));
+		var index = new PsdRouteIndex(routes, stations);
+		var codes = StationCodes.load(new CompoundTag());
+		StationCodeClient.apply(codes.displaySnapshot());
+		var revisions = new PsdDisplayCache.Revisions();
+		var maps = new PsdDisplayCache<Route, Set<Long>>(PsdDisplayCache.Scope.NUMBERED_SIGNS, 4,
+				r -> index.expressStops(r, stations, PsdDisplayCache::isExpress));
+		check(maps.get(local, revisions).isEmpty(), "legacy world must not infer express from skipped stops");
+		for (long id : new long[] {1, 4, 5, 6, 7, 8}) codes.setExpress(id, true);
+		var restored = StationCodes.load(codes.save(new CompoundTag()));
+		StationCodeClient.apply(restored.displaySnapshot());
+		var selected = PsdRouteIndex.forGuangzhou(index.atPlatform(2), stations, PsdDisplayCache::isExpress);
+		check(selected.call().route() == local && selected.next().id == 3, "lower-ID express keeps local map and next stop");
+		check(maps.get(local, revisions).equals(Set.of(1L, 2L, 4L)), "exclude other direction, color and unrelated line");
+		check(maps.get(arm, revisions).equals(Set.of(1L, 6L)), "branch express on different platform; ignore hidden train");
+		check(BranchTopology.find(local, routes, stations, false, restored::isExpress).editable(), "express is not a third arm");
+		check(BranchTopology.find(fast, routes, stations, false, restored::isExpress) == null, "express cannot redefine fork");
+		restored.setExpress(1, false);
+		StationCodeClient.apply(restored.displaySnapshot());
+		check(maps.get(local, revisions).isEmpty(), "changing to local clears cached markers");
+		StationCodeClient.apply(null);
+		check(maps.get(arm, revisions).isEmpty(), "forget express settings on disconnect");
 	}
 
 	private static void checkBranchSelection() {

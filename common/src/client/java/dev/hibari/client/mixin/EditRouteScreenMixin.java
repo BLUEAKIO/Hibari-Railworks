@@ -3,6 +3,7 @@ package dev.hibari.client.mixin;
 import dev.hibari.client.network.StationCodeClient;
 import dev.hibari.client.render.RouteStationNumberRow;
 import dev.hibari.client.screen.BranchPreferenceControl;
+import dev.hibari.client.screen.ExpressControl;
 import dev.hibari.client.screen.LinePowerSupplyControl;
 import dev.hibari.station.BranchTopology;
 import mtr.client.ClientData;
@@ -28,6 +29,8 @@ import java.util.Map;
 public abstract class EditRouteScreenMixin extends Screen {
 	@Unique private EditBox hibarirail$lineCode;
 	@Unique private LinePowerSupplyControl hibarirail$powerSupply;
+	@Unique private ExpressControl hibarirail$service;
+	@Unique private int hibarirail$expressRevision;
 	@Unique private BranchPreferenceControl hibarirail$branch;
 	@Unique private String hibarirail$initialCode;
 	@Unique private int hibarirail$initialColor;
@@ -36,7 +39,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 	@Unique private int hibarirail$stationScroll;
 	@Unique private int hibarirail$stationRevision;
 	@Unique private static final int STATION_ROW_HEIGHT = 24;
-	@Unique private static final int STATION_ROW_START = 156;
+	@Unique private static final int STATION_ROW_START = 180;
 
 	protected EditRouteScreenMixin(Component title) {
 		super(title);
@@ -64,10 +67,11 @@ public abstract class EditRouteScreenMixin extends Screen {
 		hibarirail$powerSupply = new LinePowerSupplyControl(route.id, supplyX, 104,
 				Math.max(80, width - supplyX - 20));
 		addRenderableWidget(hibarirail$powerSupply.button());
-		var fork = BranchTopology.find(route, ClientData.ROUTES, ClientData.DATA_CACHE.platformIdToStation, false);
-		hibarirail$branch = fork != null && fork.editable()
-				? new BranchPreferenceControl(fork, supplyX, STATION_ROW_START - 28, Math.max(80, width - supplyX - 20)) : null;
-		if (hibarirail$branch != null) addRenderableWidget(hibarirail$branch.button());
+		hibarirail$service = new ExpressControl(route.id, supplyX, STATION_ROW_START - 52,
+				Math.max(80, width - supplyX - 20));
+		addRenderableWidget(hibarirail$service.button());
+		hibarirail$branch = null;
+		hibarirail$refreshBranch(route);
 		if (hibarirail$stationRows == null) {
 			final Map<Long, Station> stations = new LinkedHashMap<>();
 			for (final var platform : route.platformIds) {
@@ -92,9 +96,27 @@ public abstract class EditRouteScreenMixin extends Screen {
 		hibarirail$stationRevision = StationCodeClient.revision();
 	}
 
+	@Unique
+	private void hibarirail$refreshBranch(Route route) {
+		if (hibarirail$branch != null) removeWidget(hibarirail$branch.button());
+		var codes = StationCodeClient.codes();
+		hibarirail$expressRevision = codes.expressRevision();
+		var fork = BranchTopology.find(route, ClientData.ROUTES, ClientData.DATA_CACHE.platformIdToStation,
+				false, codes::isExpress);
+		int x = Math.max(190, width / 2);
+		hibarirail$branch = fork != null && fork.editable()
+				? new BranchPreferenceControl(fork, x, STATION_ROW_START - 28, Math.max(80, width - x - 20)) : null;
+		if (hibarirail$branch != null) addRenderableWidget(hibarirail$branch.button());
+	}
+
 	@Inject(method = "render", at = @At("HEAD"))
 	private void hibarirail$syncCode(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 		if (hibarirail$powerSupply != null) hibarirail$powerSupply.refresh();
+		if (hibarirail$service != null) hibarirail$service.refresh();
+		if (hibarirail$expressRevision != StationCodeClient.codes().expressRevision()) {
+			hibarirail$refreshBranch((Route) ((EditNameColorScreenBaseAccessor) this).hibarirail$getData());
+			hibarirail$layoutStationRows();
+		}
 		if (hibarirail$branch != null) hibarirail$branch.refresh();
 		if (hibarirail$lineCode != null && StationCodeClient.isReady() &&
 				hibarirail$revision != StationCodeClient.revision()) {
@@ -142,7 +164,7 @@ public abstract class EditRouteScreenMixin extends Screen {
 					left, row.field.getY() + 5, 0xFFFFFFFF);
 		}
 		final int visible = hibarirail$visibleStationRows();
-		if (hibarirail$stationRows.size() > visible) {
+		if (hibarirail$stationRows.size() > visible && height - hibarirail$stationStart() >= 38) {
 			graphics.drawString(font, (hibarirail$stationScroll + 1) + "-"
 					+ Math.min(hibarirail$stationScroll + visible, hibarirail$stationRows.size())
 					+ " / " + hibarirail$stationRows.size(), left, height - 17, 0xFFAAAAAA);

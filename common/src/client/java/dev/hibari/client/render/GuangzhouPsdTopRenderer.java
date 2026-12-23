@@ -60,8 +60,8 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 	private static final PsdDisplayCache<Display, SignSpec> SIGNS =
 			new PsdDisplayCache<>(PsdDisplayCache.Scope.NUMBERED_SIGNS, 512, GuangzhouPsdTopRenderer::sign);
 	private static final PsdDisplayCache<Long, PsdRouteIndex.GuangzhouCall> ROUTES =
-			new PsdDisplayCache<>(PsdDisplayCache.Scope.ROUTES, 1024, id -> PsdRouteIndex.forGuangzhou(
-					PsdRouteVisibility.routes(id), ClientData.DATA_CACHE.platformIdToStation));
+			new PsdDisplayCache<>(PsdDisplayCache.Scope.NUMBERED_SIGNS, 1024, id -> PsdRouteIndex.forGuangzhou(
+					PsdRouteVisibility.routes(id), ClientData.DATA_CACHE.platformIdToStation, PsdDisplayCache::isExpress));
 	private static final PsdDisplayCache<StopKey, List<Stop>> STOPS =
 			new PsdDisplayCache<>(PsdDisplayCache.Scope.NUMBERED_SIGNS, 128, GuangzhouPsdTopRenderer::buildStops);
 	private static final PsdDisplayCache<BranchKey, BranchMatch> BRANCHES =
@@ -209,7 +209,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 
 	private static BranchMatch branchFor(BranchKey key) {
 		var fork = BranchTopology.find(key.route(), PsdRouteVisibility.index().ofColor(key.route().color),
-				ClientData.DATA_CACHE.platformIdToStation, key.leftward());
+				ClientData.DATA_CACHE.platformIdToStation, key.leftward(), PsdDisplayCache::isExpress);
 		if (fork == null) return null;
 		var main = fork.main(fork.editable() ? PsdDisplayCache.mainArm(fork.key()) : null);
 		var branch = main == fork.current() ? fork.other() : fork.current();
@@ -257,9 +257,9 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 
 	private static List<Stop> branchMainStops(BranchMatch match, long currentStationId, boolean leftward) {
 		final int mainIndex = indexAtStation(match.main(), currentStationId);
-		if (mainIndex >= 0) return stops(match.main(), mainIndex);
 		final int branchIndex = indexAtStation(match.branch(), currentStationId);
-		final List<Stop> main = new ArrayList<>(stops(match.main(), -1));
+		if (branchIndex < 0) return stops(match.main(), mainIndex);
+		final List<Stop> main = new ArrayList<>(stops(match.main(), mainIndex));
 		final List<Stop> active = new ArrayList<>(stops(match.branch(), branchIndex));
 		if (leftward) {
 			Collections.reverse(main);
@@ -268,8 +268,8 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		for (int i = 0; i < main.size(); i++) {
 			final Stop stop = main.get(i);
 			final boolean unique = match.leftSide() ? i < match.mainUnique() : i >= match.shared();
-			if (unique || branchIndex < 0) {
-				main.set(i, muted(stop));
+			if (unique) {
+				if (mainIndex < 0) main.set(i, muted(stop));
 			} else {
 				// Shared stations retain the progress of the route actually being used.
 				final int sharedIndex = match.leftSide()
@@ -279,8 +279,10 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 					continue;
 				}
 				final Stop progress = active.get(sharedIndex);
+				// On the trunk both services can be boarded; past the fork only the active arm can.
+				boolean express = progress.express() || mainIndex >= 0 && stop.express();
 				main.set(i, new Stop(stop.name(), stop.code(), progress.current(),
-						progress.passed(), stop.express(), stop.transfers()));
+						progress.passed(), express, stop.transfers()));
 			}
 		}
 		if (leftward) Collections.reverse(main);
@@ -328,6 +330,8 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		final Route route = key.route();
 		final int currentIndex = key.currentIndex();
 		final List<Stop> stations = new ArrayList<>();
+		final var expressStops = PsdRouteVisibility.index().expressStops(route,
+				ClientData.DATA_CACHE.platformIdToStation, PsdDisplayCache::isExpress);
 		long previousStationId = -1;
 		int currentStop = -1;
 		for (int i = 0; i < route.platformIds.size(); i++) {
@@ -336,7 +340,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 			if (station.id != previousStationId) {
 				stations.add(new Stop(splitName(station.name),
 						stationSuffix(PsdDisplayCache.stationNumber(station.id, route.color)),
-						false, false, false, transfersAt(station.id, route)));
+						false, false, expressStops.contains(station.id), transfersAt(station.id, route)));
 				previousStationId = station.id;
 			}
 			if (i == currentIndex) currentStop = stations.size() - 1;
@@ -344,7 +348,6 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		if (currentStop >= 0) {
 			for (int i = 0; i < stations.size(); i++) {
 				final Stop stop = stations.get(i);
-				// Express-stop flags remain false until an explicit line-level source is added.
 				stations.set(i, new Stop(stop.name(), stop.code(), i == currentStop, i < currentStop,
 						stop.express(), stop.transfers()));
 			}

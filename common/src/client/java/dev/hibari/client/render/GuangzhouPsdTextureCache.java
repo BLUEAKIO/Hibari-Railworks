@@ -759,9 +759,11 @@ final class GuangzhouPsdTextureCache {
 		final Graphics2D name = stationNameGraphics(g);
 		// Keep both lines together in narrow columns; reserve 22 px for the previous transfer badge.
 		final double maxWidth = Math.max(72, Math.min(128, (gap - 60) * Math.sqrt(2)));
-		final double nameWidth = Math.min(maxWidth, Math.max(inkWidth(name, chineseFont, stop.name().cjk()),
-				inkWidth(name, englishFont, stop.name().latin())));
-		final double diagonal = nameWidth / Math.sqrt(2);
+		final double natural = Math.max(inkWidth(name, chineseFont, stop.name().cjk()),
+				inkWidth(name, englishFont, stop.name().latin()));
+		final double nameWidth = stop.express() ? expressNameWidth(natural, maxWidth) : Math.min(maxWidth, natural);
+		final double groupWidth = stop.express() ? Math.min(maxWidth, nameWidth + EXPRESS_SPACE) : nameWidth;
+		final double diagonal = groupWidth / Math.sqrt(2);
 		// Figma 2638:6768 places this name left and below the badge. The
 		// station transform shifts the upper route 60 px upward.
 		final double nameScale = Math.min(1, (gap - 23) / (37 + diagonal));
@@ -771,6 +773,7 @@ final class GuangzhouPsdTextureCache {
 		name.rotate(-Math.PI / 4);
 		fit(name, stop.name().cjk(), chineseFont, nameColor, 0, 0, nameWidth, 27, Align.RIGHT);
 		drawStationEnglish(name, stop.name().latin(), nameColor, Align.RIGHT, nameWidth, nameWidth, nameWidth);
+		if (stop.express()) drawExpress(name, muted ? PASSED_STATION_GRAY : line, nameWidth, groupWidth);
 		name.dispose();
 		if (lineCode.isBlank() && stop.code().isBlank()) {
 			g.setColor(muted ? PASSED_STATION_GRAY : line);
@@ -892,17 +895,19 @@ final class GuangzhouPsdTextureCache {
 		name.rotate(-Math.PI / 4);
 		final Color nameColor = stop.passed() || stop.inactive() ? PASSED_STATION_GRAY
 				: stop.current() ? CURRENT_STATION_RED : Color.BLACK;
-		fit(name, stop.name().cjk(), regular().deriveFont(18F), nameColor,
-				0, 0, room.width(0, 27), 27, Align.LEFT);
-		drawStationEnglish(name, stop.name().latin(), nameColor, Align.LEFT,
-				room.width(27, 45), room.width(24, 34), room.width(35, 45));
+		double nameWidth = Double.POSITIVE_INFINITY;
 		if (stop.express()) {
-			final double labelX = Math.max(40, Math.min(95, stop.name().cjk().codePointCount(0,
-					stop.name().cjk().length()) * 18D + 4));
-			final Color markerColor = stop.passed() || stop.inactive() ? PASSED_STATION_GRAY : line;
-			fit(name, "快车停靠站", regular().deriveFont(12F), markerColor, labelX, 1, 52, 19, Align.LEFT);
-			fit(name, "Express Station", latin(8), markerColor, labelX, 23, 52, 11, Align.LEFT);
+			final double natural = Math.max(inkWidth(name, regular().deriveFont(18F), stop.name().cjk()),
+					inkWidth(name, latin(12), stop.name().latin()));
+			final double available = room.width(3.5, 34.5);
+			nameWidth = expressNameWidth(natural, available);
+			drawExpress(name, stop.passed() || stop.inactive() ? PASSED_STATION_GRAY : line, nameWidth, available);
 		}
+		fit(name, stop.name().cjk(), regular().deriveFont(18F), nameColor,
+				0, 0, Math.min(nameWidth, room.width(0, 27)), 27, Align.LEFT);
+		drawStationEnglish(name, stop.name().latin(), nameColor, Align.LEFT,
+				Math.min(nameWidth, room.width(27, 45)), Math.min(nameWidth, room.width(24, 34)),
+				Math.min(nameWidth, room.width(35, 45)));
 		name.dispose();
 		if (lineCode.isBlank() && stop.code().isBlank()) {
 			g.setColor(stop.passed() || stop.inactive() ? PASSED_STATION_GRAY : line);
@@ -925,6 +930,19 @@ final class GuangzhouPsdTextureCache {
 				badge.dispose();
 			}
 		}
+	}
+
+	// Figma 2527:2149: the bilingual marker follows the wider name, with a four-pixel gap.
+	private static final double EXPRESS_SPACE = 64;
+
+	private static double expressNameWidth(double natural, double available) {
+		return Math.min(natural, Math.max(available * 0.6, available - EXPRESS_SPACE));
+	}
+
+	private static void drawExpress(Graphics2D g, Color color, double nameWidth, double available) {
+		double width = Math.min(EXPRESS_SPACE, available - nameWidth) - 4;
+		fit(g, "快车停靠站", regular().deriveFont(12F), color, nameWidth + 4, 3.5, width, 19, Align.CENTER);
+		fit(g, "Express Station", latin(8), color, nameWidth + 4, 22.5, width, 12, Align.CENTER);
 	}
 
 	private static void drawStationEnglish(Graphics2D g, String text, Color color, Align align,

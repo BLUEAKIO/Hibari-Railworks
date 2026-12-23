@@ -24,6 +24,7 @@ public final class StationCodeNetworking {
 	public static final ResourceLocation SNAPSHOT = id("station_codes_snapshot");
 	public static final ResourceLocation POWER_SUPPLY_UPDATE = id("line_power_supply_update");
 	public static final ResourceLocation BRANCH_UPDATE = id("branch_update");
+	public static final ResourceLocation EXPRESS_UPDATE = id("express_update");
 	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final StationCodeService CODES = new StationCodeService();
 	private static final long REQUEST_INTERVAL_NANOS = 2_000_000_000L;
@@ -71,6 +72,13 @@ public final class StationCodeNetworking {
 			server.execute(() -> {
 				if (POWER_SUPPLIES.update(player, routeId, supplyId)) CODES.markDirty(player.serverLevel());
 				else if (!player.isRemoved()) sendSnapshot(player);
+			});
+		});
+		ServerPlayNetworking.registerGlobalReceiver(EXPRESS_UPDATE, (server, player, handler, packet, responseSender) -> {
+			if (!CODES.allowUpdate(player.getUUID())) return;
+			ExpressEdit edit = ExpressEdit.read(packet);
+			server.execute(() -> {
+				if (!CODES.updateExpress(player, edit) && !player.isRemoved()) sendSnapshot(player);
 			});
 		});
 		ServerPlayNetworking.registerGlobalReceiver(BRANCH_UPDATE, (server, player, handler, packet, responseSender) -> {

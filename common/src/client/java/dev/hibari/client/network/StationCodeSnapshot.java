@@ -6,7 +6,9 @@ import dev.hibari.station.LinePowerSupply;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /** Client-thread mirror. Receipt of an authoritative reply and a change of content are distinct. */
 public final class StationCodeSnapshot {
@@ -15,6 +17,8 @@ public final class StationCodeSnapshot {
 	private Map<Long, LinePowerSupply> supplies = Map.of();
 	private Map<BranchTopology.Key, Long> branches = Map.of();
 	private int branchRevision;
+	private Set<Long> expressRoutes = Set.of();
+	private int expressRevision;
 	private int revision, lineRevision, stationRevision, powerRevision, receipt;
 	private boolean ready;
 
@@ -24,6 +28,8 @@ public final class StationCodeSnapshot {
 	public int stationRevision() { return stationRevision; }
 	public int powerRevision() { return powerRevision; }
 	public int branchRevision() { return branchRevision; }
+	public int expressRevision() { return expressRevision; }
+	public boolean isExpress(long routeId) { return expressRoutes.contains(routeId); }
 	public Long mainArm(BranchTopology.Key key) { return branches.get(key); }
 	public int receipt() { return receipt; }
 
@@ -41,7 +47,9 @@ public final class StationCodeSnapshot {
 		Map<Integer, String> newLines = snapshot == null ? Map.of() : codes(snapshot.getCompound("lines"));
 		Map<Long, Map<Integer, String>> newStations = new HashMap<>();
 		Map<Long, LinePowerSupply> newSupplies = new HashMap<>();
+		Set<Long> newExpress = new HashSet<>();
 		if (snapshot != null) {
+			for (long id : snapshot.getLongArray("express_routes")) newExpress.add(id);
 			CompoundTag numbers = snapshot.getCompound("stations");
 			for (String key : numbers.getAllKeys()) {
 				try {
@@ -60,6 +68,11 @@ public final class StationCodeSnapshot {
 		}
 		receipt++;
 		boolean changed = ready != (snapshot != null);
+		if (!expressRoutes.equals(newExpress)) {
+			expressRoutes = newExpress;
+			expressRevision++;
+			changed = true;
+		}
 		Map<BranchTopology.Key, Long> newBranches = snapshot == null ? Map.of() : StationCodes.readBranches(snapshot);
 		if (!branches.equals(newBranches)) {
 			branches = newBranches;

@@ -161,5 +161,9 @@
   "gui.hibarirail.branch_main": "主线方向 · %s",
   "gui.hibarirail.branch_auto": "自动（%s方向）",
   "gui.hibarirail.branch_via": "%s方向（经%s）",
-  "gui.hibarirail.branch_hint": "%s\n点击切换，往返共用，立即保存。仅影响广州屏蔽门线路图和方向指引。"
+  "gui.hibarirail.branch_hint": "%s\n点击切换，往返共用，立即保存。仅影响广州屏蔽门线路图和方向指引。",
+  "gui.hibarirail.service_type": "列车种别",
+  "gui.hibarirail.service_local": "普通（慢车）",
+  "gui.hibarirail.service_express": "快车",
+  "gui.hibarirail.service_hint": "立即保存。广州屏蔽门按本交路的停站标注快车停靠站。返程需单独设置，不改变列车运行。"
 }

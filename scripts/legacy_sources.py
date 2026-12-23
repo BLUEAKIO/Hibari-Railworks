@@ -51,7 +51,7 @@ def translate(name, src, loader):
         # MTR 3 draws the long announcements label at y=106. Leave it a full line,
         # and wrap the station heading above the first editable station number.
         src = src.replace('LinePowerSupplyControl(route.id, supplyX, 104,', 'LinePowerSupplyControl(route.id, supplyX, 116,')
-        src = src.replace('STATION_ROW_START = 156', 'STATION_ROW_START = 166')
+        src = src.replace('STATION_ROW_START = 180', 'STATION_ROW_START = 192')
         src, count = re.subn(r'drawString\(graphics, font, font\.plainSubstrByWidth\(header, width - left - 16\),\s*left, (\w+)\$stationStart\(\) - 18, 0xFFFFFFFF\);',
                              r'font.drawWordWrap(new net.minecraft.network.chat.TextComponent(header), left, \1$stationStart() - 24, width - left - 16, 0xFFFFFFFF);', src)
         if count != 1:
@@ -59,6 +59,9 @@ def translate(name, src, loader):
     if name == 'BranchPreferenceControl':
         src = src.replace('import net.minecraft.client.gui.components.Tooltip;\n', '')
         src = src.replace('Tooltip.create(hint(choice))', 'Minecraft.getInstance().font.split(hint(choice), 180)')
+    if name == 'ExpressControl':
+        src = src.replace('import net.minecraft.client.gui.components.Tooltip;\n', '')
+        src = re.sub(r'Tooltip.create\((.+)\)\)', r'net.minecraft.client.Minecraft.getInstance().font.split(\1, 180))', src)
     if name == 'LinePowerSupplyControl':
         # Vanilla 1.18 buttons do not scroll long captions. Keep the selected value visible.
         src = src.replace('button = CycleButton.', 'var builder = CycleButton.')

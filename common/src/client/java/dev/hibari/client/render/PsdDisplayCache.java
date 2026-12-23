@@ -126,13 +126,20 @@ final class PsdDisplayCache<Key, Value> {
 		private int lineRevision = StationCodeClient.codes().lineRevision();
 		private int stationRevision = StationCodeClient.codes().stationRevision();
 		private int branchRevision = StationCodeClient.codes().branchRevision();
+		private int expressRevision = StationCodeClient.codes().expressRevision();
+		private Map<Long, Boolean> services;
 		private BranchTopology.Key fork;
 		private Long main;
 
 		boolean current() {
 			var codes = StationCodeClient.codes();
 			if (lineRevision == codes.lineRevision() && stationRevision == codes.stationRevision()
-					&& branchRevision == codes.branchRevision()) return true;
+					&& branchRevision == codes.branchRevision() && expressRevision == codes.expressRevision()) return true;
+			if (services != null && expressRevision != codes.expressRevision()) {
+				for (var service : services.entrySet()) {
+					if (service.getValue() != codes.isExpress(service.getKey())) return false;
+				}
+			}
 			if (fork != null && !java.util.Objects.equals(main, codes.mainArm(fork))) return false;
 			if (lineRevision != codes.lineRevision()) {
 				for (var line : lines.entrySet()) {
@@ -149,6 +156,7 @@ final class PsdDisplayCache<Key, Value> {
 			lineRevision = codes.lineRevision();
 			stationRevision = codes.stationRevision();
 			branchRevision = codes.branchRevision();
+			expressRevision = codes.expressRevision();
 			return true;
 		}
 	}
@@ -159,6 +167,15 @@ final class PsdDisplayCache<Key, Value> {
 		if (collecting != null) {
 			collecting.fork = key;
 			collecting.main = value;
+		}
+		return value;
+	}
+
+	static boolean isExpress(long routeId) {
+		boolean value = StationCodeClient.codes().isExpress(routeId);
+		if (collecting != null) {
+			if (collecting.services == null) collecting.services = new HashMap<>();
+			collecting.services.put(routeId, value);
 		}
 		return value;
 	}
