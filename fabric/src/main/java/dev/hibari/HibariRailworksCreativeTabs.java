@@ -12,15 +12,15 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** Defines every KR creative-mode tab in one place. */
+/** Defines every Hibari creative-mode tab in one place. */
 public final class HibariRailworksCreativeTabs {
 
 	private HibariRailworksCreativeTabs() {
 	}
 
 	public static void registerAll() {
-		register("kr_minecraft_building_blocks", "itemGroup.hibarirail.kr_minecraft_building_blocks", HibariRailworksBlocks.buildingBlocksIconBlock().asItem(), HibariRailworksBlocks::appendBuildingItems);
-		register("kr_minecraft_platform_screen_doors", "itemGroup.hibarirail.kr_minecraft_platform_screen_doors", HibariRailworksFacilities.MAIN_PSD_DOOR, HibariRailworksFacilities::appendItems);
+		register("minecraft_building_blocks", "itemGroup.hibarirail.minecraft_building_blocks", HibariRailworksBlocks.buildingBlocksIconBlock().asItem(), HibariRailworksBlocks::appendBuildingItems);
+		register("minecraft_platform_screen_doors", "itemGroup.hibarirail.minecraft_platform_screen_doors", HibariRailworksFacilities.MAIN_PSD_DOOR, HibariRailworksFacilities::appendItems);
 	}
 
 	private static void register(String id, String translationKey, Item icon, java.util.function.Consumer<CreativeModeTab.Output> items) {

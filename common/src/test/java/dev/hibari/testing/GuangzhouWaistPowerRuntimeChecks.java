@@ -71,7 +71,7 @@ public final class GuangzhouWaistPowerRuntimeChecks {
 				case 0 -> {
 					if (client.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen screen) { screen.onClose(); return; }
 					if (!(client.screen instanceof TitleScreen) || client.getOverlay() != null) return;
-					check(client.gameDirectory.getCanonicalFile().toPath().equals(Path.of(System.getProperty("kr.expectedGameDirectory")).toRealPath()), "isolated_game_directory");
+					check(client.gameDirectory.getCanonicalFile().toPath().equals(Path.of(System.getProperty("hibari.expectedGameDirectory")).toRealPath()), "isolated_game_directory");
 					checks.put("started_at_epoch_ms", started); checks.put("game_directory", client.gameDirectory.toString()); checks.put("user_saves_opened", false);
 					client.options.pauseOnLostFocus = false; client.options.hideGui = true;
 					client.options.renderDistance().set(6); client.options.simulationDistance().set(6); client.options.fov().set(60);

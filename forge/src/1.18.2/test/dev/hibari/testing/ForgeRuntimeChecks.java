@@ -5,7 +5,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod("kr_runtime_checks")
+@Mod("hibari_runtime_checks")
 public final class ForgeRuntimeChecks {
 	public ForgeRuntimeChecks() {
 		var tick = MtrTestWorld.checks(ModList.get().getModContainerById("mtr").orElseThrow().getModInfo().getVersion().toString());

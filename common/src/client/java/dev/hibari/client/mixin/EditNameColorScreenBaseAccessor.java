@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(EditNameColorScreenBase.class)
 public interface EditNameColorScreenBaseAccessor {
 	@Accessor(value = "data", remap = false)
-	NameColorDataBase kivotosrailway$getData();
+	NameColorDataBase hibarirail$getData();
 }

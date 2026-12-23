@@ -1,4 +1,4 @@
-"""Generate the six added extshape-style variants for textured KR block sets.
+"""Generate the six added extshape-style variants for textured Hibari block sets.
 
 Run from any directory with Python 3. The original six assets are intentionally untouched.
 Only the retained rail_concrete set is generated. Removed line-colour sets are excluded.

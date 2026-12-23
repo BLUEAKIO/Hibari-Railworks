@@ -1,5 +1,6 @@
 package dev.hibari.door.waist;
 
+import dev.hibari.common.HibariSavedData;
 import dev.hibari.door.GuangzhouPsdDoorBlock;
 import dev.hibari.door.GuangzhouPsdDoorBlockEntity;
 import dev.hibari.door.GuangzhouPsdTopBlockEntity;
@@ -28,7 +29,7 @@ import java.util.Set;
 
 /** Server-owned rows. Vanilla door-entity update packets carry the resulting selection on both loaders. */
 public final class GuangzhouWaistLayouts extends SavedData {
-	public static final String DATA_NAME = "kivotosrailway_guangzhou_waist_layouts";
+	public static final String DATA_NAME = "hibarirail_guangzhou_waist_layouts";
 	private static final int REFRESH_TICKS = 20, ROW_BUDGET = 64, WORLD_BUDGET = 512;
 	public record Row(long platformId, int y, Direction facing, int line) {
 		public static Row of(long platformId, BlockPos anchor, Direction facing) {
@@ -99,7 +100,7 @@ public final class GuangzhouWaistLayouts extends SavedData {
 	private int budget;
 
 	public static GuangzhouWaistLayouts get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(GuangzhouWaistLayouts::load, GuangzhouWaistLayouts::new, DATA_NAME);
+		return HibariSavedData.get(level, GuangzhouWaistLayouts::load, GuangzhouWaistLayouts::new, DATA_NAME);
 	}
 
 	/** Publishes only a complete authoritative scan. Missing chunks leave the previous layout intact. */

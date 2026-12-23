@@ -26,7 +26,7 @@ public final class DoorNumbering {
 	public static BlockPos anchor(Level level, BlockPos clicked) {
 		if (!level.hasChunkAt(clicked)) return null;
 		final BlockState state = level.getBlockState(clicked);
-		if (!isKrDoor(state.getBlock())) return null;
+		if (!isHibariDoor(state.getBlock())) return null;
 		BlockPos lower = state.getValue(BlockPSDAPGDoorBase.HALF) == DoubleBlockHalf.UPPER
 				? clicked.below() : clicked;
 		final Direction facing = state.getValue(BlockPSDAPGDoorBase.FACING);
@@ -40,7 +40,7 @@ public final class DoorNumbering {
 		if (!level.hasChunkAt(first) || !level.hasChunkAt(last)) return List.of();
 		final BlockState firstState = level.getBlockState(first);
 		final BlockState lastState = level.getBlockState(last);
-		if (!isKrDoor(firstState.getBlock()) || firstState.getBlock() != lastState.getBlock()
+		if (!isHibariDoor(firstState.getBlock()) || firstState.getBlock() != lastState.getBlock()
 				|| first.getY() != last.getY()) return List.of();
 		final Direction facing = firstState.getValue(BlockPSDAPGDoorBase.FACING);
 		if (!validGroup(level, first, firstState.getBlock(), facing)
@@ -99,7 +99,7 @@ public final class DoorNumbering {
 				&& rightState.getValue(BlockPSDAPGDoorBase.SIDE) == EnumSide.RIGHT;
 	}
 
-	private static boolean isKrDoor(Block block) {
+	private static boolean isHibariDoor(Block block) {
 		return HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.APG_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_PSD_DOOR_BLOCK)

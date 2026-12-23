@@ -19,7 +19,7 @@ public abstract class SodiumBlockRenderContextMixin {
 	@Shadow @Final private WorldSlice world;
 
 	@WrapMethod(method = "update", remap = false)
-	private void kivotosrailway$hideNativeArrow(BlockPos pos, BlockPos origin, BlockState state,
+	private void hibarirail$hideNativeArrow(BlockPos pos, BlockPos origin, BlockState state,
 			BakedModel model, long seed, Operation<Void> original) {
 		final BlockState clean = PlatformArrowVisibility.withoutNativeArrow(state, pos, this.world);
 		if (clean == state) {

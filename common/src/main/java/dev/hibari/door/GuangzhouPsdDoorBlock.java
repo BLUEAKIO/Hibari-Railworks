@@ -14,7 +14,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
-/** KR-layout Guangzhou full-height door; YMTR continues to control train opening. */
+/** Guangzhou full-height door; YMTR continues to control train opening. */
 public final class GuangzhouPsdDoorBlock extends BlockPSDDoor {
 	@Override
 	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {

@@ -1,5 +1,6 @@
 package dev.hibari.door.number;
 
+import dev.hibari.common.HibariSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -11,12 +12,12 @@ import java.util.Map;
 
 /** Per-dimension door-group labels, separate from YMTR and block entity NBT. */
 public final class DoorNumbers extends SavedData {
-	static final String DATA_NAME = "kivotosrailway_door_numbers";
+	static final String DATA_NAME = "hibarirail_door_numbers";
 	private final Map<Long, String> numbers = new HashMap<>();
 	private final Map<Long, String> outsideNumbers = new HashMap<>();
 
 	public static DoorNumbers get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(DoorNumbers::load, DoorNumbers::new, DATA_NAME);
+		return HibariSavedData.get(level, DoorNumbers::load, DoorNumbers::new, DATA_NAME);
 	}
 
 	public String get(BlockPos anchor) {

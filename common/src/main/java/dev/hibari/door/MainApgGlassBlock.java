@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Default KR half-height platform-door glass. */
+/** Default Hibari half-height platform-door glass. */
 public final class MainApgGlassBlock extends BlockAPGGlass {
 
 	@Override

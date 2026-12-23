@@ -12,20 +12,21 @@ minecraft {
 		client {
 			workingDirectory project.hibariRunDir
 			args '--mixin.config', 'hibarirail.forge.mixins.json'
+			args '--mixin.config', 'hibarirail.legacy.mixins.json'
 			if (legacyMtr) args '--mixin.config', 'hibarirail.mtr.mixins.json'
-			if (project.hasProperty('krRuntimeChecks')) {
-				property 'kr.runtimeChecks', 'true'
-				if (project.hasProperty('krWaistPowerChecks')) {
-					property 'kr.waistPowerChecks', 'true'
-					property 'kr.runtimeChecksOutput', project.rootProject.file('build/guangzhou-waist-power/runtime/forge').absolutePath
+			if (project.hasProperty('hibariRuntimeChecks')) {
+				property 'hibari.runtimeChecks', 'true'
+				if (project.hasProperty('hibariWaistPowerChecks')) {
+					property 'hibari.waistPowerChecks', 'true'
+					property 'hibari.runtimeChecksOutput', project.rootProject.file('build/guangzhou-waist-power/runtime/forge').absolutePath
 				}
-				if (project.hasProperty('krLineSettingsChecks')) {
-					property 'kr.lineSettingsChecks', 'true'
-					property 'kr.runtimeChecksOutput', project.rootProject.file('build/line-power-supply/runtime/forge').absolutePath
+				if (project.hasProperty('hibariLineSettingsChecks')) {
+					property 'hibari.lineSettingsChecks', 'true'
+					property 'hibari.runtimeChecksOutput', project.rootProject.file('build/line-power-supply/runtime/forge').absolutePath
 				}
-				if (project.hasProperty('krLampChecks')) property 'kr.lampChecks', 'true'
-				if (project.hasProperty('krWaistChecks')) property 'kr.waistChecks', 'true'
-				mods { kr_runtime_checks { source sourceSets.test } }
+				if (project.hasProperty('hibariLampChecks')) property 'hibari.lampChecks', 'true'
+				if (project.hasProperty('hibariWaistChecks')) property 'hibari.waistChecks', 'true'
+				mods { hibari_runtime_checks { source sourceSets.test } }
 			}
 			// Forge userdev runs Mojang names; installed mods' mixins ship SRG refmaps.
 			property 'mixin.env.remapRefMap', 'true'
@@ -46,14 +47,14 @@ tasks.matching { it.name == 'runClient' }.configureEach {
 
 // Integration checks compile against the same Minecraft/YMTR API, but never enter release jars.
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
-if (project.hasProperty('krRuntimeChecks')) {
+if (project.hasProperty('hibariRuntimeChecks')) {
 	tasks.matching { it.name == 'runClient' }.configureEach {
 		dependsOn tasks.named('testClasses')
 		doFirst { ext.runtimeChecksStartedAt = System.currentTimeMillis() }
 		doLast {
-			def report = project.hasProperty('krWaistPowerChecks')
+			def report = project.hasProperty('hibariWaistPowerChecks')
 					? rootProject.file('build/guangzhou-waist-power/runtime/forge/report.json')
-					: project.hasProperty('krLineSettingsChecks')
+					: project.hasProperty('hibariLineSettingsChecks')
 					? rootProject.file('build/line-power-supply/runtime/forge/report.json')
 					: project.file('build/runtime-checks/report.json')
 			if (!report.isFile() || report.lastModified() < runtimeChecksStartedAt
@@ -84,7 +85,7 @@ dependencies {
 
 // Use Forge's own Mixin processor and mappings for the shared YMTR editor hooks.
 tasks.named('jar', Jar) {
-	manifest.attributes('MixinConfigs': legacyMtr ? 'hibarirail.forge.mixins.json,hibarirail.mtr.mixins.json' : 'hibarirail.forge.mixins.json')
+	manifest.attributes('MixinConfigs': 'hibarirail.forge.mixins.json,hibarirail.legacy.mixins.json' + (legacyMtr ? ',hibarirail.mtr.mixins.json' : ''))
 }
 
 tasks.named('compileJava', JavaCompile) {

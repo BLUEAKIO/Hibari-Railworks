@@ -15,14 +15,14 @@ public final class ForgeCreativeTabs {
 			DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "hibarirail");
 
 	static {
-		TABS.register("kr_minecraft_building_blocks", () -> CreativeModeTab.builder()
+		TABS.register("minecraft_building_blocks", () -> CreativeModeTab.builder()
 				.icon(() -> new ItemStack(ForgeBuildingBlocks.buildingBlocksIconBlock()))
-				.title(Component.translatable("itemGroup.hibarirail.kr_minecraft_building_blocks"))
+				.title(Component.translatable("itemGroup.hibarirail.minecraft_building_blocks"))
 				.displayItems((parameters, output) -> ForgeBuildingBlocks.appendBuildingItems(output))
 				.build());
-		TABS.register("kr_minecraft_platform_screen_doors", () -> CreativeModeTab.builder()
+		TABS.register("minecraft_platform_screen_doors", () -> CreativeModeTab.builder()
 				.icon(() -> new ItemStack(HibariRailworksFacilities.MAIN_PSD_DOOR))
-				.title(Component.translatable("itemGroup.hibarirail.kr_minecraft_platform_screen_doors"))
+				.title(Component.translatable("itemGroup.hibarirail.minecraft_platform_screen_doors"))
 				.displayItems((parameters, output) -> HibariRailworksFacilities.appendItems(output))
 				.build());
 	}

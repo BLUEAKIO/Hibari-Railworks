@@ -22,24 +22,24 @@ public abstract class EditStationScreenMixin extends Screen {
 	@Shadow(remap = false) private DashboardList exitParentList;
 	@Shadow(remap = false) private DashboardList exitDestinationList;
 	@Invoker(value = "saveData", remap = false)
-	public abstract void kivotosrailway$saveStationData();
+	public abstract void hibarirail$saveStationData();
 
 	protected EditStationScreenMixin(Component title) {
 		super(title);
 	}
 
 	@Inject(method = "init", at = @At(value = "INVOKE", target = "Lmtr/screen/DashboardList;init(Ljava/util/function/Consumer;)V", ordinal = 0, remap = false))
-	private void kivotosrailway$moveExitLists(CallbackInfo ci) {
+	private void hibarirail$moveExitLists(CallbackInfo ci) {
 		exitParentList.y = 116;
 		exitDestinationList.y = 116;
 	}
 
 	@Inject(method = "init", at = @At("TAIL"))
-	private void kivotosrailway$addStationNumbers(CallbackInfo ci) {
+	private void hibarirail$addStationNumbers(CallbackInfo ci) {
 		StationCodeClient.request();
 		final Button button = Button.builder(Component.translatable("gui.hibarirail.station_numbers"), ignored -> {
-			kivotosrailway$saveStationData();
-			final Station station = (Station) ((EditNameColorScreenBaseAccessor) this).kivotosrailway$getData();
+			hibarirail$saveStationData();
+			final Station station = (Station) ((EditNameColorScreenBaseAccessor) this).hibarirail$getData();
 			minecraft.setScreen(new StationNumberScreen(this, station));
 		}).bounds(width / 2 - 55, 97, 110, 16).build();
 		button.active = ClientData.hasPermission();
@@ -47,7 +47,7 @@ public abstract class EditStationScreenMixin extends Screen {
 	}
 
 	@Inject(method = "changeEditingExit", at = @At("TAIL"), remap = false)
-	private void kivotosrailway$spaceForStationNumbers(String editingExit, int editingDestinationIndex, CallbackInfo ci) {
+	private void hibarirail$spaceForStationNumbers(String editingExit, int editingDestinationIndex, CallbackInfo ci) {
 		exitParentList.height -= 20;
 		exitDestinationList.height -= 20;
 	}

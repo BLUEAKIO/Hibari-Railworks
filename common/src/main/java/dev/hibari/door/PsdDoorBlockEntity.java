@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The KR door's own block-entity type.  A distinct type is required because
+ * The Hibari door's own block-entity type.  A distinct type is required because
  * Minecraft only renders a block entity when its type accepts that block.
  */
 public final class PsdDoorBlockEntity extends RedstoneDoorBlockEntity {

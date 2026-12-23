@@ -40,7 +40,7 @@ python scripts/check_ymtr_compat.py --legacy
 
 本地构建的时间戳不影响存档目录。升级旧工作区时，先备份，再将旧版子目录中的存档、配置和附加模组按加载器移到对应的新目录。铁路前置统一放在 [local-deps](local-deps/README.md)，不需要复制到 `mods/`。
 
-1.18.2 客户端回归可在对应启动任务后添加 `-PkrRuntimeChecks`，并从 `-PkrLineSettingsChecks`（线路、供电、编号及保存）与 `-PkrWaistPowerChecks`（腰线、供电及门体）中选择一项。测试世界单独创建。屏蔽门页按公开物品顺序核对，兰州门通过独立放置用例检查。
+1.18.2 实机检查需启用 `-PhibariRuntimeChecks`，配合 `-PhibariLineSettingsChecks` 或 `-PhibariWaistPowerChecks` 二选一。
 
 ## 1.20.1 命令
 
@@ -79,19 +79,19 @@ python scripts/check_ymtr_compat.py
 
 编译和开发运行均按 `-Pymtr_version` 选择同一份前置。Fabric 将选中的 YMTR 和对应运行目录 `mods/` 下的其他模组暂存到 `fabric/build/ymtr-runtime/mods/`，按模组 ID 排除重复的 MTR。Forge 由 ForgeGradle 加载所选依赖。启动游戏前仍须取得本次许可。
 
-共有测试补充可选 `kr.ymtrChecks`／`kr.expectedYmtrVersion` JVM 属性，用于记录实际加载版本与检查 YMTR 目标类；`kr.runtimeChecksOutput` 可指定独立报告目录。已有腰线测试入口开启后，设置 `kr.glassWaistChecks=true` 可切换为 1／2／3／5 格普通和仅色带玻璃正反面、资源重载及无线路状态检查；`kr.glassWaistOutput` 可单独指定输出位置。这些属性只用于显式加载的测试模组，不进入正式包。
+共有测试补充可选 `hibari.ymtrChecks`／`hibari.expectedYmtrVersion` JVM 属性，用于记录实际加载版本与检查 YMTR 目标类；`hibari.runtimeChecksOutput` 可指定独立报告目录。已有腰线测试入口开启后，设置 `hibari.glassWaistChecks=true` 可切换为 1／2／3／5 格普通和仅色带玻璃正反面、资源重载及无线路状态检查；`hibari.glassWaistOutput` 可单独指定输出位置。这些属性只用于显式加载的测试模组，不进入正式包。
 
 2026-12-15 使用 Java 17 分别按 YMTR 3.6.7.1、3.6.7.2 完成根目录双端离线构建，模型导出、回归与两轮发行包检查均通过。Fabric 的 47 个 YMTR 类型、102 处成员引用及 Mixin 目标，Forge 的 38 个类型、78 处成员引用均可在两版解析；每端另有 9 处 Minecraft 继承调用由双版本编译核对。标准产物已恢复为最低版本编译。
 
-本轮同步没有启动 Hibari 客户端；KR 已有的实测结果不计作 Hibari 的新版实机验收。共有改动同时覆盖 Fabric、Forge，Hibari 的包名、品牌、LGPL 许可与公开内容范围保持不变。
+本轮没有启动客户端，构建检查不能替代新版实机验收。
 
 ## 兼容范围
 
-Forge 已对齐 KR 的共有实现：隧道混凝土 12 种形状、默认全高／半高门、Hoshino 全高／半高门、Tokyu、广州 2017 和保留注册的兰州门，含红石、盖板显示、地面导向、编号查询和车站显示数据同步。兰州门不出现在创造模式页；不注册 KR 独有门款或线路色、标志方块。
+Fabric、Forge 均提供隧道混凝土 12 种形状、默认全高／半高门、Hoshino 全高／半高门、Tokyu、广州 2017 和保留注册的兰州门，含红石、盖板显示、地面导向、编号查询和车站显示数据同步。兰州门不出现在创造模式页。
 
-旧 hibarirail:kr_main_* 注册保留，旧物品可转为新 mtr_* ID；NBT 键与世界数据文件名保持兼容。Forge 加载旧 Fabric 配方簿时只清理当前不存在的 extshape: 配方，并先备份受影响的玩家数据。字体兼容资源包仅修正 YMTR 的 legacy_unicode 提供器，字体和第三方许可随包保留。
+旧版默认门保留独立兼容入口，旧物品可转为新 `mtr_*` ID。Forge 加载旧 Fabric 配方簿时只清理当前不存在的 `extshape:` 配方，并先备份受影响的玩家数据。字体兼容资源包仅修正 YMTR 的 `legacy_unicode` 提供器，字体和第三方许可随包保留。
 
-Fabric、Forge 共用 YMTR 原生线路和车站编辑入口，支持线路代码、同色站号、批量编号及改色，空车站显示本地化提示。服务端验证编辑权限和线路关联，沿用 `kivotosrailway_station_codes.dat`。Forge 使用 `hibarirail.forge.refmap.json`，同时保留 Jade 和 JEI 的模组名显示。
+Fabric、Forge 共用 YMTR 原生线路和车站编辑入口，支持线路代码、同色站号、批量编号及改色，空车站显示本地化提示。服务端验证编辑权限和线路关联，使用 `hibarirail_station_codes.dat`。Forge 使用 `hibarirail.forge.refmap.json`，同时保留 Jade 和 JEI 的模组名显示。
 
 Fabric 和 Forge 共用站台箭头判断：仅在自有门体、玻璃下方及其水平相邻站台格选用无箭头模型，不修改世界方块或覆盖 MTR 资源。Hoshino、兰州、Tokyu、广州 2017 的固定玻璃分别绘制不透明框架和半透明玻璃，Forge 以方块状态绑定模型，包含旧 ID 别名。活动门扇继续使用共用渲染器。两版 Forge 均需实机复查前后两排玻璃、门体开合、相邻站台箭头和资源重载。
 
@@ -103,7 +103,7 @@ Fabric 和 Forge 共用站台箭头判断：仅在自有门体、玻璃下方及
 
 门号查询在排入服务器任务前按玩家限流：单包最多 128 个锚点，允许突发 1024 个、每秒补充 512 个；保存允许突发两次、每秒补充一次。客户端分批查询并重试，断线及世界切换清理状态。Forge 消息固定收发方向，协议版本 5 在门组响应中同步内外侧编号，Fabric 使用第二版门组查询和响应通道，拒绝不兼容旧端，联机双方须使用匹配版本。Release 标签严格校验版本字符，通过环境变量传给 Gradle，推送与发布工作流运行异常标签回归检查。
 
-开发交互回归：分别运行 `gradlew.bat runFabricClient -PkrRuntimeChecks --offline`、`gradlew.bat runForgeClient -PkrRuntimeChecks --offline`，依次启动以免 YMTR 端口冲突。仅此开关加载对应平台 src/test 测试模组；自动创建独立 qa-fixes-* 世界，验证旧别名物品、容器转移、快捷栏、背包、副手、鼠标持有栈、掉落、中键选取、编号预览、内外侧保存、磁盘重读、权限撤销和非法包数量。报告分别在 fabric/build/runtime-checks/report.json、forge/build/runtime-checks/report.json；运行任务要求生成本次的成功报告，测试代码不进入发行 JAR。其他尚未对齐的 Forge 画面和编辑入口仍需另行验收。
+使用 `gradlew.bat runFabricClient -PhibariRuntimeChecks --offline` 或 `gradlew.bat runForgeClient -PhibariRuntimeChecks --offline` 启用测试模组。结果分别写入 `fabric/build/runtime-checks/report.json` 和 `forge/build/runtime-checks/report.json`，测试模组不进入发行包。
 
 2026-12-13 本轮实测：Java 17 下 Fabric 与 Forge 均完成上述交互回归，两个报告的 success 均为 true、stage 均为 14。编号 A01/A02 和外侧 2车3门/2车4门均完成服务端保存、磁盘重读与客户端同步；切换到 YMTR 无编辑权限的冒险模式后拒绝覆盖。测试只使用新建 qa-fixes-* 世界，没有打开原存档。根目录双端 build --offline、令牌桶并发回归、Release 标签回归和发行包检查通过；这不等同于完整旧世界、全部门款画面或正式安装包的全场景验收。
 
@@ -111,37 +111,37 @@ Fabric 和 Forge 共用站台箭头判断：仅在自有门体、玻璃下方及
 
 Hoshino 全高和双轨半高滑门在站台有可用线路、门组完整且未锁定、未被红石接管时，按 YMTR 列车的实际路径触发黄色门灯预警。预警距离取当前速度下约 5 秒的行程，限制在 50～200 格。计划停靠的列车确认到站停稳后解除预警，离站时不重复触发；通过列车须等车尾越过站台末端 2 格并确认净空。预警期间黄灯亮 10 刻、灭 10 刻，其余时间按门扇开度显示。预警只控制门灯，不发出开关门指令。
 
-门灯逻辑回归随根构建执行。独立世界验收使用客户端任务加 -PkrRuntimeChecks -PkrLampChecks。
+门灯专项检查使用 `-PhibariRuntimeChecks -PhibariLampChecks`。
 
 默认全高、默认半高、Hoshino 全高、Tokyu、兰州、广州 2017 具有标准、加宽和单扇端部应急门。标准双扇占两格，加宽双扇占三格，端门占一格。站台侧开门需要多功能钥匙，轨道侧可直接开启。碰撞箱在开合过半时切换，选取框跟随转动。实体不触发防夹暂停，门扇外伸不能覆盖已有方块。兰州沿用只注册、不在创造模式页列出的规则。广州标准、加宽、端部三种应急门均在屏蔽门页列出。腰线限制在玻璃范围内；地标固定在地面，紧邻单侧滑门时显示指向该滑门的斜箭头，其余格保留连续黄线。
 
-2026-12-13 门灯同步验证：两端根构建 build --offline 与发行包检查通过。KR 两端已在独立新建测试世界完成昼夜亮灭专项检查；Hibari 本轮未单独启动客户端验收门灯，不将 KR 的实测结果视为 Hibari 的实机验收。
+2026-12-13 门灯验证：两端根构建 `build --offline` 与发行包检查通过；本轮未单独启动客户端验收门灯。
 
-2026-12-15 同步门灯配色及独立灯面：共有改动覆盖 common、Fabric、Forge 和离线预览工具，保留 Hibari 包名、资源命名空间、品牌与 LGPL 许可。Java 17 下根目录 `exportPsdModels build --offline`、两端发行包及 YMTR 3.6.7.1／3.6.7.2 接口兼容检查均通过；Tokyu 左右向亮灭离线预览与 KR 的解码 RGBA 像素一致。本次未启动两仓客户端，昼夜视觉对比、开关门闪烁和资源重载仍待实机验收；此前的实测记录不能替代本次视觉验收。
+2026-12-15 同步门灯配色及独立灯面：共有改动覆盖 common、Fabric、Forge 和离线预览工具，保留 Hibari 包名、资源命名空间、品牌与 LGPL 许可。Java 17 下根目录 `exportPsdModels build --offline`、两端发行包及 YMTR 3.6.7.1／3.6.7.2 接口兼容检查均通过；Tokyu 左右向亮灭离线预览通过解码 RGBA 像素比对。本次未启动客户端，昼夜视觉对比、开关门闪烁和资源重载仍待实机验收；此前的实测记录不能替代本次视觉验收。
 
 安装 JEI 或 Jade 时，Fabric、Forge 的 `hibarirail` 所属模组名称统一显示为 `Hibari Railworks`，覆盖 JEI 物品提示及 Jade 的背包、方块提示，保留各提示模组的名称显示条件、格式及其他模组名称；兼容代码不改注册 ID，不要求或内嵌 JEI、Jade。未安装提示模组时不额外添加名称行。此项已通过双端构建与发行包检查，Hibari 独立运行环境尚未单独实测。
 
 ## 线路供电与广州门扇腰线
 
-2026-12-15 同步到 common、Fabric 与 Forge：在 YMTR 原生线路编辑页选择第三轨或接触网，默认接触网，按线路 ID 在当前维度独立保存；同色线路互不覆盖。服务端校验编辑权限、线路存在性、供电 ID 与请求频率。已有编号、站号及 `kivotosrailway_station_codes.dat` 文件名保持兼容，供电追加在 `power_supplies` 中，不改变 YMTR 序列化或列车牵引行为。
+2026-12-15 同步到 common、Fabric 与 Forge：在 YMTR 原生线路编辑页选择第三轨或接触网，默认接触网，按线路 ID 在当前维度独立保存；同色线路互不覆盖。服务端校验编辑权限、线路存在性、供电 ID 与请求频率。保留旧编号与站号，供电追加在 `power_supplies` 中，不改变 YMTR 序列化或列车牵引行为。
 
 广州 2017 门扇按实际站台 ID 汇总全部关联线路，含隐藏线路；任意第三轨即显示带电警示，最后一条第三轨改回接触网后恢复注意空隙。第三轨两张图按整对门的空间顺序显示 1／2／1／2……，同对左右上下统一，固定玻璃不占序号，非数字门号不影响排序。同站台、同高度、同朝向、同一直线排作为排序范围，沿 facing.getClockWise() 递增；平行排和不同站台分别计数。
 
-服务端在 `kivotosrailway_guangzhou_waist_layouts.dat` 保存完整确认的门排，通过原门实体同步 `kr_waist`；客户端不按视距重新编号。未加载区块不当作终点，也不强制加载；未知索引的第三轨门暂用第一种警示。结构增删后重排，开关门和锁定不改变顺序。仅替换门扇 #waist 材质，保留固定贴纸、玻璃长短段、端部色带、模型、PNG、UV、公开 ID 与其他门款。
+服务端在 `hibarirail_guangzhou_waist_layouts.dat` 保存完整确认的门排，通过原门实体同步 `hibarirail_waist`；客户端不按视距重新编号。未加载区块不当作终点，也不强制加载；未知索引的第三轨门暂用第一种警示。结构增删后重排，开关门和锁定不改变顺序。仅替换门扇 #waist 材质，保留固定贴纸、玻璃长短段、端部色带、模型、PNG、UV、公开 ID 与其他门款。
 
-自动回归覆盖供电默认值、实际磁盘保存、混合／隐藏线路、六对交替、四朝向、完整／不完整扫描、增删及布局重读。专项客户端测试入口使用 `-PkrRuntimeChecks -PkrLineSettingsChecks` 或 `-PkrRuntimeChecks -PkrWaistPowerChecks`；后者加 `-I scripts/guangzhou-waist-power-runtime.gradle` 时使用独立运行目录和全新 QA 世界。启动前仍须取得本次许可，报告必须为本次运行产生。
+供电设置与腰线联动的实机检查分别使用 `-PhibariRuntimeChecks -PhibariLineSettingsChecks` 和 `-PhibariRuntimeChecks -PhibariWaistPowerChecks`，后者可加 `-I scripts/guangzhou-waist-power-runtime.gradle` 隔离运行目录。
 
-本轮移植尚未启动 Hibari 客户端。KR 的双端实测结果不等同于 Hibari 的实机验收；Hibari 的选择器、供电联动、门扇随动及重载后显示仍待单独验收。没有同步 KR 内部 docs、Figma 标识或 KR 独有注册。
+本轮未启动客户端，选择器、供电联动、门扇随动及重载后显示仍待实机验收。
 
-本轮根目录 `exportPsdModels build --offline` 通过 Fabric、Forge 构建、29 项导出测试、供电与门排持久化回归；两端发行包与 YMTR 3.6.7.1／3.6.7.2 接口兼容检查通过，最低版本不变。检查覆盖 603 项共有资源、Hibari 元数据、LGPL 与第三方许可、Mixin 映射表及测试代码隔离；构建和发布工作流继续从根目录构建、检查两端。日志位于 `build/kr-power-sync-checks/build-offline.log` 与 `artifact-checks.log`，均为本地生成文件，不代表已完成上述实机项目。
+本轮根目录 `exportPsdModels build --offline` 通过 Fabric、Forge 构建、29 项导出测试、供电与门排持久化回归；两端发行包与 YMTR 3.6.7.1／3.6.7.2 接口兼容检查通过，最低版本不变。检查覆盖 603 项共有资源、Hibari 元数据、LGPL 与第三方许可、Mixin 映射表及测试代码隔离；构建和发布工作流继续从根目录构建、检查两端。这些检查不代表已完成上述实机项目。
 
 ## 产物与发布
 
 广州 2017 的独立腰线、门上固定提示贴纸、普通／仅色带玻璃自适应腰线与端部色带已同步到 Fabric、Forge。门扇双模式按整对门选择内容，固定提示贴纸不参与模式切换。“仅色带”只限制盖板，下方腰线与普通线路图玻璃一致。Blockbench 工程、八份 JSON 的导出和校验步骤见 [MODELING.md](MODELING.md)。构建及发布工作流安装 Pillow 并检查导出结果，资源处理和 Fabric 重映射会清除构建目录内的旧输出，避免已经迁移的贴图残留在方块图集。
 
-同时补齐 Fabric 的 Tokyu 单格玻璃盖板空白规则，使其与 KR 和现有 Forge 行为一致。公开编辑工程只保留纹理相对路径，清理旧本机绝对路径；几何、UV、内嵌预览像素和独立 PNG 不变。两份历史贴图脚本的注释也清除内部设计文件和节点标识，注明当前应使用 Blockbench 导出流程。
+同时补齐 Fabric 的 Tokyu 单格玻璃盖板空白规则，使其与现有 Forge 行为一致。公开编辑工程只保留纹理相对路径，清理旧本机绝对路径；几何、UV、内嵌预览像素和独立 PNG 不变。两份历史贴图脚本的注释也清除内部设计文件和节点标识，注明当前应使用 Blockbench 导出流程。
 
-腰线游戏内验证入口为 `gradlew.bat runFabricClient -PkrRuntimeChecks -PkrWaistChecks --offline` 和对应的 `runForgeClient`，仍需先取得启动许可。测试仅创建独立 qa-guangzhou-waist-* 世界；测试代码与编辑工程不进入发行包。本次同步未启动客户端，门扇开合、正反面、玻璃长短段、端部接缝和资源重载仍待 Hibari 独立实机验收。
+腰线实机检查使用 `gradlew.bat runFabricClient -PhibariRuntimeChecks -PhibariWaistChecks --offline`，Forge 端将任务替换为 `runForgeClient`。
 
 本地运行 `gradlew.bat build` 时，两端 JAR 的文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<yyyyMMdd-HHmmss>-YMTR.jar`。时间取自 Git HEAD 的提交时间（`%ct`，统一为 UTC+8），同一提交重复构建或仅修改工作区时文件名相同。包内版本仍为 `mod_version`。
 
@@ -155,6 +155,9 @@ GitHub Actions、显式传入 `-Pmod_version=<版本>` 或无 `.git` 的源码�
 
 - `mod_version_ymtr`：1.20.1 + YMTR，源码取触发工作流的提交。
 - `mod_version_mtr3`：1.18.2 + MTR 3.2.2-hotfix-1，同样使用触发工作流的提交。
+- `mod_version_mtr4`：1.20.1 + MTR 4.0.6，使用 `mtr_release_source` 固定的完整提交号。只更新源码引用不会发布新版本。
+
+推送时会同时检查主线和上述固定提交的公开命名。可用 `python scripts/check_public_names.py` 检查当前工作树，或用 `--source-root` 指定另一份检出的源码；命令末尾可附加待检查的 JAR 路径。双端发行包检查也会检查包内文件名和内容。
 
 每个组合首次发布前留空，发布后保留上次版本号。两项一起改成 1.2.0 会生成一份草稿，包含两版各自的 Fabric、Forge 共四个安装包。下次只把 1.18.2 改成 1.2.1 时，只构建这版的两个包；下载区仍会列出 1.20.1 的 1.2.0 下载链接。不要提前清空旧值或复用已发布的版本号。
 

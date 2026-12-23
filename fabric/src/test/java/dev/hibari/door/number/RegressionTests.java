@@ -88,7 +88,7 @@ public final class RegressionTests {
 					&& DoorNumbers.load(oldDoorData).getOutside(anchor).isEmpty(),
 				"old door-number worlds keep inside codes and have no outside code");
 		SharedConstants.tryDetectVersion();
-		final var dataDir = Files.createTempDirectory("kr-door-numbers");
+		final var dataDir = Files.createTempDirectory("hibari-door-numbers");
 		final DimensionDataStorage storage = new DimensionDataStorage(dataDir.toFile(), DataFixers.getDataFixer());
 		storage.set(DoorNumbers.DATA_NAME, doorNumbers);
 		storage.save();

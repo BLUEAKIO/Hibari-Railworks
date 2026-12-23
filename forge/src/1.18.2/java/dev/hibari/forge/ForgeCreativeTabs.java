@@ -20,7 +20,7 @@ public final class ForgeCreativeTabs {
 	}
 
 	private static void register(String name, Supplier<ItemLike> icon, Consumer<Consumer<ItemLike>> items) {
-		new CreativeModeTab("hibarirail.kr_minecraft_" + name) {
+		new CreativeModeTab("hibarirail.minecraft_" + name) {
 			@Override public ItemStack makeIcon() { return new ItemStack(icon.get()); }
 			@Override public void fillItemList(NonNullList<ItemStack> stacks) {
 				items.accept(item -> stacks.add(new ItemStack(item)));

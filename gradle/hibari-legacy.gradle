@@ -49,26 +49,26 @@ def screenCheck = tasks.register('checkLegacyDoorScreenshots', Exec) {
 	commandLine python.get(), 'scripts/check_mtr_1182_screenshots.py', "build/guangzhou-waist-power/runtime/${project.name}/screenshots"
 }
 
-if (project.hasProperty('krRuntimeChecks')) {
-	if (project.hasProperty('krLineSettingsChecks') == project.hasProperty('krWaistPowerChecks')) {
-		throw new GradleException('For 1.18.2 select exactly one of -PkrLineSettingsChecks or -PkrWaistPowerChecks')
+if (project.hasProperty('hibariRuntimeChecks')) {
+	if (project.hasProperty('hibariLineSettingsChecks') == project.hasProperty('hibariWaistPowerChecks')) {
+		throw new GradleException('For 1.18.2 select exactly one of -PhibariLineSettingsChecks or -PhibariWaistPowerChecks')
 	}
-	if (project.hasProperty('krWaistPowerChecks')) {
+	if (project.hasProperty('hibariWaistPowerChecks')) {
 		// Only check fresh captures after the runClient report passes.
 		tasks.matching { it.name == 'runClient' }.configureEach { finalizedBy screenCheck }
 		screenCheck.configure { onlyIf { tasks.named('runClient').get().state.failure == null } }
 	}
 	if (project.name == 'fabric') {
 		loom.runs.named('client') {
-			vmArg "-Dkr.expectedGameDirectory=${project.hibariRunDir.absolutePath}"
-			vmArg "-Dkr.expectedYmtrVersion=${project.railVersion}"
+			vmArg "-Dhibari.expectedGameDirectory=${project.hibariRunDir.absolutePath}"
+			vmArg "-Dhibari.expectedYmtrVersion=${project.railVersion}"
 			programArg '--width'; programArg '1280'
 			programArg '--height'; programArg '800'
 		}
 	} else {
 		minecraft.runs.named('client') {
-			property 'kr.expectedGameDirectory', project.hibariRunDir.absolutePath
-			property 'kr.expectedYmtrVersion', project.railVersion
+			property 'hibari.expectedGameDirectory', project.hibariRunDir.absolutePath
+			property 'hibari.expectedYmtrVersion', project.railVersion
 			args '--width', '1280', '--height', '800'
 		}
 	}

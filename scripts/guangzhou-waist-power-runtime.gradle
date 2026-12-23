@@ -1,5 +1,5 @@
 // Explicit QA only. Both loaders use private run directories and freshly created test worlds.
-// gradlew runFabricClient -PkrRuntimeChecks -PkrWaistPowerChecks -I scripts/guangzhou-waist-power-runtime.gradle
+// gradlew runFabricClient -PhibariRuntimeChecks -PhibariWaistPowerChecks -I scripts/guangzhou-waist-power-runtime.gradle
 gradle.beforeProject { p ->
     p.afterEvaluate {
         if (p.path in [':fabric', ':forge']) {
@@ -7,14 +7,14 @@ gradle.beforeProject { p ->
             if (p.name == 'fabric') {
                 p.loom.runs.named('client') {
                     runDir = p.relativePath(isolated)
-                    vmArg "-Dkr.expectedGameDirectory=${isolated.absolutePath}"
+                    vmArg "-Dhibari.expectedGameDirectory=${isolated.absolutePath}"
                     programArg '--width'; programArg '1280'
                     programArg '--height'; programArg '800'
                 }
             } else {
                 p.minecraft.runs.named('client') {
                     workingDirectory isolated
-                    property 'kr.expectedGameDirectory', isolated.absolutePath
+                    property 'hibari.expectedGameDirectory', isolated.absolutePath
                     args '--width', '1280', '--height', '800'
                 }
             }

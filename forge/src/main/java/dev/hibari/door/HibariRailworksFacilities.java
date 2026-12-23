@@ -276,7 +276,7 @@ public final class HibariRailworksFacilities {
 
 	private static <T> void registerRenamed(Registry<T> registry, String path, T value) {
 		if (!currentEvent.getRegistryKey().equals(registry.key())) return;
-		final String oldPath = "kr_main_" + path.substring(4);
+		final String oldPath = "legacy_main_" + path.substring(4);
 		final ResourceLocation previous = new ResourceLocation("hibarirail", oldPath);
 		if (registry == BuiltInRegistries.BLOCK) {
 			final Block primary = (Block) value;

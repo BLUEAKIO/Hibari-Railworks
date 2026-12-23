@@ -1,4 +1,4 @@
-# Shared registry paths used by Hibari and KR-Mod.
+# Hibari Railworks public registry paths.
 door_number_tool
 mtr_psd_door
 mtr_psd_glass

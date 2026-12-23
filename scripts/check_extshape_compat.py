@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from release_version import artifact_version
 from check_guangzhou_waist import check_guangzhou_waist
+from check_public_names import check_archive, check_sources
 
 
 def check_shape_models(jar):
@@ -78,6 +79,8 @@ if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")
 
 with ZipFile(jars[0]) as jar:
+    check_sources()
+    check_archive(jar)
     check_guangzhou_waist(jar)
     assert not any(n.endswith('/testing/FabricRuntimeChecks.class') for n in jar.namelist()), "Test mod leaked into Fabric release"
     assert "dev/hibari/door/number/DoorNumberService.class" in jar.namelist(), "Missing shared numbering service"
@@ -120,6 +123,7 @@ if len(forge_jars) != 1:
 
 with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     check_guangzhou_waist(forge)
+    check_archive(forge)
     check_shape_models(forge)
     forge_names = set(forge.namelist())
     assert not any(n.endswith('/testing/ForgeRuntimeChecks.class') for n in forge_names), "Test mod leaked into Forge release"
@@ -135,11 +139,11 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     assert set(dependencies) == {"mtr", "forge", "minecraft"}, dependencies
     assert all(entry["mandatory"] for entry in dependencies.values())
     assert "dev/hibari/forge/HibariRailworksForge.class" in forge.namelist()
-    assert not any(n.startswith(("net/fabricmc/", "mtr/", "com/kivotosrailway/", "pers/solid/extshape/"))
+    assert not any(n.startswith(("net/fabricmc/", "mtr/", "pers/solid/extshape/"))
                    or n.endswith(".jar") for n in forge.namelist()), "Bundled dependency or private classes"
     assert "fabric.mod.json" not in forge.namelist()
     forge_mixins_name = "hibarirail.forge.mixins.json"
-    configs = {forge_mixins_name}
+    configs = {forge_mixins_name, "hibarirail.legacy.mixins.json"}
     if args.legacy:
         configs.add(common_config)
         for archive in (fabric, forge):
@@ -172,13 +176,26 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
         assert "assets/hibarirail/font/" + name not in forge.namelist(), name
     font_path = "hibari-ymtr-font-compat/assets/mtr/font/mtr.json"
     for archive, path in [(fabric, "resourcepacks/" + font_path), (forge, font_path)]:
-        assert not any(n.startswith(("com/kivotosrailway/", "assets/kivotosrailway/", "data/kivotosrailway/", "mtr/", "docs/"))
-                       or "/testing/" in n for n in archive.namelist())
+        alias_config = json.loads(archive.read('hibarirail.legacy.mixins.json'))
+        alias_class = 'dev/hibari/mixin/LegacyDoorIdMixin'
+        archive.getinfo(alias_class + '.class')
+        assert 'decompose' in json.loads(archive.read(alias_config['refmap']))['mappings'][alias_class]
+        for name in archive.namelist():
+            assert not name.startswith(("mtr/", "docs/")) and "/testing/" not in name, name
+            if name.endswith(".class"):
+                assert name.startswith("dev/hibari/"), name
+            if name.startswith(("assets/", "data/")) and not name.endswith("/"):
+                assert name.split("/")[1] in {"hibarirail", "minecraft"}, name
         # Some shared rendering assets use older model names. Only public items can be registered.
         for folder in ("blockstates", "models/item"):
             prefix = f"assets/hibarirail/{folder}/"
+            aliases = [name for name in archive.namelist() if name.startswith(prefix + "legacy_main_")]
+            assert len(aliases) == (9 if folder == "blockstates" else 7), aliases
+            for alias in aliases:
+                assert archive.read(alias) == archive.read(alias.replace("legacy_main_", "mtr_")), alias
             assert not any(n.startswith(prefix + key) for n in archive.namelist()
-                           for key in ("kr_platform", "line_"))
+                           for key in ("line_",))
+            assert not any(name.startswith(prefix) and name.endswith("_platform.json") for name in archive.namelist())
             for door in ("hoshino_psd_door", "hoshino_apg_door"):
                 archive.getinfo(prefix + door + ".json")
         assert "dev/hibari/client/render/OutsideDoorNumberRenderer.class" in archive.namelist()

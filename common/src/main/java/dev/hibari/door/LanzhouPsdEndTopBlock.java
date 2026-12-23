@@ -48,7 +48,7 @@ public final class LanzhouPsdEndTopBlock extends BlockPSDTop {
 
 	@Override
 	public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		// The end cap is a passive color strip, like the KR Main end cap.
+		// The end cap is a passive color strip, like the default end cap.
 		return InteractionResult.sidedSuccess(level.isClientSide);
 	}
 }

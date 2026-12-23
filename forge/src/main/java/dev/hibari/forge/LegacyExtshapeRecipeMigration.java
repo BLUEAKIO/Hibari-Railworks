@@ -108,7 +108,7 @@ final class LegacyExtshapeRecipeMigration {
 	}
 
 	private static void writeAtomically(Path file, CompoundTag data) throws IOException {
-		Path temporary = file.resolveSibling(file.getFileName() + ".kr-extshape-recipes.tmp");
+		Path temporary = file.resolveSibling(file.getFileName() + ".hibari-extshape-recipes.tmp");
 		try {
 			NbtIo.writeCompressed(data, temporary.toFile());
 			try {

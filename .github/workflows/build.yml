@@ -50,3 +50,19 @@ jobs:
         run: |
           python3 scripts/check_extshape_compat.py ${{ matrix.checks }}
           python3 scripts/check_ymtr_compat.py ${{ matrix.checks }}
+      - name: Read the pinned MTR 4 source revision
+        if: matrix.game == '1.20.1'
+        id: experimental
+        run: |
+          revision=$(sed -n 's/^mtr_release_source=//p' gradle.properties)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        if: matrix.game == '1.20.1'
+        with:
+          ref: ${{ steps.experimental.outputs.sha }}
+          path: build/experimental
+          persist-credentials: false
+      - name: Check public names in the pinned MTR 4 sources
+        if: matrix.game == '1.20.1'
+        run: python3 scripts/check_public_names.py --source-root build/experimental

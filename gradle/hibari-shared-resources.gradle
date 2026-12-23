@@ -1,6 +1,12 @@
 // Both loaders package the shape geometry from resources/ unchanged.
 tasks.named("processResources") {
 	dependsOn ':checkPsdModelExports'
+	from(rootProject.file('resources')) { spec ->
+		['blockstates', 'models/item'].each { folder ->
+			spec.include "assets/hibarirail/${folder}/mtr_psd_*.json", "assets/hibarirail/${folder}/mtr_apg_*.json"
+		}
+		spec.rename { name -> name.replaceFirst('^mtr_', 'legacy_main_') }
+	}
 	doFirst {
 		// Copy does not remove deleted source files. A moved PNG must not survive in the block atlas.
 		def processed = destinationDir.canonicalFile

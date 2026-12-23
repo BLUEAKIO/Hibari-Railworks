@@ -111,14 +111,14 @@ dependencies {
 
 }
 
-tasks.register("krRegressionTest", JavaExec) {
+tasks.register("hibariRegressionTest", JavaExec) {
 	group = "verification"
 	description = "Run Hibari door and station-code regressions without external test dependencies"
 	dependsOn tasks.named("testClasses")
 	classpath = sourceSets.test.runtimeClasspath
 	classpath += sourceSets.main.compileClasspath + sourceSets.client.output
 	mainClass = "dev.hibari.door.number.RegressionTests"
-	workingDir = layout.buildDirectory.dir("kr-regression-test").get().asFile
+	workingDir = layout.buildDirectory.dir("hibari-regression-test").get().asFile
 	doFirst { workingDir.mkdirs() }
 }
 
@@ -144,7 +144,7 @@ tasks.register("guangzhouBranchRegressionTest", JavaExec) {
 }
 
 tasks.named("check") {
-	dependsOn tasks.named("krRegressionTest")
+	dependsOn tasks.named("hibariRegressionTest")
 	dependsOn tasks.named("guangzhouBranchRegressionTest")
 }
 
@@ -195,21 +195,21 @@ apply from: "../gradle/hibari-shared-resources.gradle"
 // Client interaction fixtures are compiled for verification and only loaded by an explicit test run.
 sourceSets.test.compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
 tasks.named('compileTestJava') { dependsOn tasks.named('clientClasses') }
-if (project.hasProperty('krRuntimeChecks')) {
+if (project.hasProperty('hibariRuntimeChecks')) {
 	loom {
-		mods { kr_runtime_checks { sourceSet sourceSets.test } }
+		mods { hibari_runtime_checks { sourceSet sourceSets.test } }
 		runs { client {
-			vmArg '-Dkr.runtimeChecks=true'
-			if (project.hasProperty('krWaistPowerChecks')) {
-				vmArg '-Dkr.waistPowerChecks=true'
-				vmArg "-Dkr.runtimeChecksOutput=${project.rootProject.file('build/guangzhou-waist-power/runtime/fabric').absolutePath}"
+			vmArg '-Dhibari.runtimeChecks=true'
+			if (project.hasProperty('hibariWaistPowerChecks')) {
+				vmArg '-Dhibari.waistPowerChecks=true'
+				vmArg "-Dhibari.runtimeChecksOutput=${project.rootProject.file('build/guangzhou-waist-power/runtime/fabric').absolutePath}"
 			}
-			if (project.hasProperty('krLineSettingsChecks')) {
-				vmArg '-Dkr.lineSettingsChecks=true'
-				vmArg "-Dkr.runtimeChecksOutput=${project.rootProject.file('build/line-power-supply/runtime/fabric').absolutePath}"
+			if (project.hasProperty('hibariLineSettingsChecks')) {
+				vmArg '-Dhibari.lineSettingsChecks=true'
+				vmArg "-Dhibari.runtimeChecksOutput=${project.rootProject.file('build/line-power-supply/runtime/fabric').absolutePath}"
 			}
-			if (project.hasProperty('krLampChecks')) vmArg '-Dkr.lampChecks=true'
-			if (project.hasProperty('krWaistChecks')) vmArg '-Dkr.waistChecks=true'
+			if (project.hasProperty('hibariLampChecks')) vmArg '-Dhibari.lampChecks=true'
+			if (project.hasProperty('hibariWaistChecks')) vmArg '-Dhibari.waistChecks=true'
 		} }
 	}
 	tasks.named('runClient') {
@@ -217,9 +217,9 @@ if (project.hasProperty('krRuntimeChecks')) {
 		dependsOn tasks.named('testClasses')
 		doFirst { ext.runtimeChecksStartedAt = System.currentTimeMillis() }
 		doLast {
-			def report = project.hasProperty('krWaistPowerChecks')
+			def report = project.hasProperty('hibariWaistPowerChecks')
 					? rootProject.file('build/guangzhou-waist-power/runtime/fabric/report.json')
-					: project.hasProperty('krLineSettingsChecks')
+					: project.hasProperty('hibariLineSettingsChecks')
 					? rootProject.file('build/line-power-supply/runtime/fabric/report.json')
 					: project.file('build/runtime-checks/report.json')
 			if (!report.isFile() || report.lastModified() < runtimeChecksStartedAt

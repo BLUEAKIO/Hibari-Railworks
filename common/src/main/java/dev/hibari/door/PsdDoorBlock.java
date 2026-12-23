@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
-/** KR-owned normal PSD door; YMTR still supplies the train integration. */
+/** Hibari normal PSD door; YMTR still supplies the train integration. */
 public final class PsdDoorBlock extends BlockPSDDoor {
 
 	public PsdDoorBlock() {

@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
-/** Default KR half-height platform door. */
+/** Default Hibari half-height platform door. */
 public final class MainApgDoorBlock extends BlockAPGDoor {
 
 	@Override

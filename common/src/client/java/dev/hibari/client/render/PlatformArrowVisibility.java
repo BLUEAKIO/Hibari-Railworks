@@ -22,18 +22,18 @@ public final class PlatformArrowVisibility {
 		// platform cell immediately beside it, where the outer end of the
 		// guide sits.
 		final BlockPos above = pos.above();
-		if (isKrPsdPart(level.getBlockState(above).getBlock())) {
+		if (isHibariPsdPart(level.getBlockState(above).getBlock())) {
 			return state.setValue(BlockPlatform.SIDE, 0);
 		}
 		for (final Direction direction : Direction.Plane.HORIZONTAL) {
-			if (isKrPsdPart(level.getBlockState(above.relative(direction)).getBlock())) {
+			if (isHibariPsdPart(level.getBlockState(above.relative(direction)).getBlock())) {
 				return state.setValue(BlockPlatform.SIDE, 0);
 			}
 		}
 		return state;
 	}
 
-	private static boolean isKrPsdPart(Block block) {
+	private static boolean isHibariPsdPart(Block block) {
 		return HibariRailworksFacilities.matches(block, HibariRailworksFacilities.PSD_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.APG_DOOR_BLOCK)
 				|| HibariRailworksFacilities.matches(block, HibariRailworksFacilities.HOSHINO_APG_DOOR_BLOCK)

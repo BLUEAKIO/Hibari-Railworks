@@ -55,8 +55,8 @@ public final class GuangzhouWaistRuntimeChecks {
 	private final GuangzhouGlassWaistRuntimeChecks glassChecks;
 	public GuangzhouWaistRuntimeChecks(Path output) {
 		this.output = output;
-		glassChecks = Boolean.getBoolean("kr.glassWaistChecks")
-				? new GuangzhouGlassWaistRuntimeChecks(Path.of(System.getProperty("kr.glassWaistOutput", output.toString()))) : null;
+		glassChecks = Boolean.getBoolean("hibari.glassWaistChecks")
+				? new GuangzhouGlassWaistRuntimeChecks(Path.of(System.getProperty("hibari.glassWaistOutput", output.toString()))) : null;
 	}
 
 	public void tick() {

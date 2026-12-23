@@ -53,7 +53,7 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 		ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
 			@Override
 			public ResourceLocation getFabricId() {
-				return new ResourceLocation(HibariRailworksMod.MOD_ID, "kr_display_textures");
+				return new ResourceLocation(HibariRailworksMod.MOD_ID, "display_textures");
 			}
 
 			@Override

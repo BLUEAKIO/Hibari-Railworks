@@ -53,16 +53,16 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /** Optional development-only client checks. This test mod is never included in a distributable jar. */
-@Mod("kr_runtime_checks")
+@Mod("hibari_runtime_checks")
 public final class ForgeRuntimeChecks {
-	private static final String OLD_ITEM = "hibarirail:kr_main_apg_door";
+	private static final String OLD_ITEM = "hibarirail:legacy_main_apg_door";
 	private static final String PUBLIC_ITEM = "hibarirail:mtr_apg_door";
-	private static final String OLD_DOOR = "hibarirail:kr_main_apg_door";
+	private static final String OLD_DOOR = "hibarirail:legacy_main_apg_door";
 	private static final BlockPos FIRST = new BlockPos(0, 80, 0);
 	private static final BlockPos LAST = new BlockPos(4, 80, 0);
 	private static final BlockPos PICK = new BlockPos(8, 80, 0);
 	private final Map<String, Object> checks = java.util.Collections.synchronizedMap(new LinkedHashMap<>());
-	private final Path output = Path.of(System.getProperty("kr.runtimeChecksOutput", "../build/runtime-checks"));
+	private final Path output = Path.of(System.getProperty("hibari.runtimeChecksOutput", "../build/runtime-checks"));
 	private CompletableFuture<Void> pending;
 	private int stage;
 	private int ticks;
@@ -70,28 +70,28 @@ public final class ForgeRuntimeChecks {
 	private boolean finished;
 
 	public ForgeRuntimeChecks() {
-		if (Boolean.getBoolean("kr.waistPowerChecks")) {
+		if (Boolean.getBoolean("hibari.waistPowerChecks")) {
 			var waist = new GuangzhouWaistPowerRuntimeChecks(output);
 			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) waist.tick(); });
 			return;
 		}
-		if (Boolean.getBoolean("kr.lineSettingsChecks")) {
+		if (Boolean.getBoolean("hibari.lineSettingsChecks")) {
 			var lines = new LinePowerSupplyRuntimeChecks(output, net.minecraftforge.fml.ModList.get()
 					.getModContainerById("mtr").orElseThrow().getModInfo().getVersion().toString());
 			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) lines.tick(); });
 			return;
 		}
-		if (Boolean.getBoolean("kr.waistChecks")) {
+		if (Boolean.getBoolean("hibari.waistChecks")) {
 			var waist = new GuangzhouWaistRuntimeChecks(output);
 			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) waist.tick(); });
 			return;
 		}
-		if (Boolean.getBoolean("kr.lampChecks")) {
+		if (Boolean.getBoolean("hibari.lampChecks")) {
 			var lamps = new HoshinoLampRuntimeChecks(output);
 			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) lamps.tick(); });
 			return;
 		}
-		if (Boolean.getBoolean("kr.runtimeChecks")) MinecraftForge.EVENT_BUS.addListener(this::clientTick);
+		if (Boolean.getBoolean("hibari.runtimeChecks")) MinecraftForge.EVENT_BUS.addListener(this::clientTick);
 	}
 
 	private void clientTick(TickEvent.ClientTickEvent event) {
@@ -108,11 +108,11 @@ public final class ForgeRuntimeChecks {
 						return;
 					}
 					if (!(client.screen instanceof TitleScreen)) return;
-					if (Boolean.getBoolean("kr.ymtrChecks")) {
+					if (Boolean.getBoolean("hibari.ymtrChecks")) {
 						String version = net.minecraftforge.fml.ModList.get().getModContainerById("mtr").orElseThrow().getModInfo().getVersion().toString();
 						checks.put("ymtr_version", version);
 						checks.put("game_directory", client.gameDirectory.getAbsolutePath());
-						check(version.equals(System.getProperty("kr.expectedYmtrVersion")), "expected_ymtr_version_loaded");
+						check(version.equals(System.getProperty("hibari.expectedYmtrVersion")), "expected_ymtr_version_loaded");
 						for (String target : List.of("mtr.screen.EditStationScreen", "mtr.screen.EditRouteScreen", "mtr.render.RenderPSDAPGDoor", "mtr.render.RenderRouteBase")) {
 							Class.forName(target); check(true, "loaded_target_" + target);
 						}
@@ -279,7 +279,7 @@ public final class ForgeRuntimeChecks {
 		DoorNumbers numbers = DoorNumbers.get(level);
 		check(first.equals(numbers.get(FIRST)) && last.equals(numbers.get(LAST)), "inside_labels_saved");
 		check("2\u8f663\u95e8".equals(numbers.getOutside(FIRST)) && "2\u8f664\u95e8".equals(numbers.getOutside(LAST)), "outside_labels_saved");
-		var saved = level.getDataStorage().readTagFromDisk("kivotosrailway_door_numbers", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+		var saved = level.getDataStorage().readTagFromDisk("hibarirail_door_numbers", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
 		var load = DoorNumbers.class.getDeclaredMethod("load", net.minecraft.nbt.CompoundTag.class);
 		load.setAccessible(true);
 		DoorNumbers disk = (DoorNumbers) load.invoke(null, saved.getCompound("data"));
@@ -335,7 +335,7 @@ public final class ForgeRuntimeChecks {
 			Files.createDirectories(output);
 			Files.writeString(output.resolve("report.json"), new GsonBuilder().setPrettyPrinting().create().toJson(checks));
 		} catch (Exception e) { e.printStackTrace(); }
-		System.out.println("KR_RUNTIME_CHECKS " + (failure == null ? "PASSED" : "FAILED"));
+		System.out.println("HIBARI_RUNTIME_CHECKS " + (failure == null ? "PASSED" : "FAILED"));
 		Minecraft.getInstance().stop();
 	}
 	@FunctionalInterface private interface Checked { void run() throws Exception; }

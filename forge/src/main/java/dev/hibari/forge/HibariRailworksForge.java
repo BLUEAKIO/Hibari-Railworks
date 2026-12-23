@@ -9,12 +9,16 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
+import java.nio.file.Files;
+
 /** Forge registration for Hibari's shared blocks and platform doors. */
 @Mod("hibarirail")
 public final class HibariRailworksForge {
 	public HibariRailworksForge() {
-		if (ModList.get().isLoaded("kivotosrailway")) {
-			throw new IllegalStateException("Hibari Railworks and KR-Mod share registry IDs and cannot be installed together");
+		var owner = ModList.get().getModFileById("hibarirail");
+		if (ModList.get().getModFiles().stream().anyMatch(file -> file != owner
+				&& Files.isRegularFile(file.getFile().findResource("hibari-public-ids.txt")))) {
+			throw new IllegalStateException("Another mod already provides the Hibari Railworks registry IDs");
 		}
 		var bus = FMLJavaModLoadingContext.get().getModEventBus();
 		ForgeBuildingBlocks.register(bus);

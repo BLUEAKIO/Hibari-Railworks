@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import dev.hibari.door.waist.GuangzhouDoorWaist;
+import dev.hibari.common.LegacyIdentifiers;
 import dev.hibari.door.waist.GuangzhouWaistLayouts;
 import dev.hibari.station.LinePowerSupply;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,7 +45,9 @@ public final class GuangzhouPsdDoorBlockEntity extends RedstoneDoorBlockEntity {
 	@Override
 	public void readCompoundTag(CompoundTag tag) {
 		super.readCompoundTag(tag);
-		CompoundTag waist = tag.getCompound("kr_waist");
+		String key = "hibarirail_waist";
+		if (!tag.contains(key)) key = tag.getAllKeys().stream().filter(LegacyIdentifiers::waistKey).findFirst().orElse(key);
+		CompoundTag waist = tag.getCompound(key);
 		waistSelection = new GuangzhouDoorWaist.Selection(waist.getLong("platform"),
 				LinePowerSupply.byId(waist.getString("supply")).orElse(LinePowerSupply.DEFAULT),
 				Math.max(0, waist.getInt("index")), Math.max(0, waist.getLong("version")));
@@ -56,6 +59,6 @@ public final class GuangzhouPsdDoorBlockEntity extends RedstoneDoorBlockEntity {
 		CompoundTag waist = new CompoundTag();
 		waist.putLong("platform", waistSelection.platformId()); waist.putString("supply", waistSelection.supply().id());
 		waist.putInt("index", waistSelection.index()); waist.putLong("version", waistSelection.layoutVersion());
-		tag.put("kr_waist", waist);
+		tag.put("hibarirail_waist", waist);
 	}
 }

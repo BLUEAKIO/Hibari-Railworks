@@ -87,11 +87,11 @@ public final class LinePowerSupplyRuntimeChecks {
 					if (client.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen onboarding) { onboarding.onClose(); return; }
 					if (!(client.screen instanceof TitleScreen) || client.getOverlay() != null) return;
 					final Path actual = client.gameDirectory.getCanonicalFile().toPath();
-					final Path expected = Path.of(System.getProperty("kr.expectedGameDirectory")).toRealPath();
+					final Path expected = Path.of(System.getProperty("hibari.expectedGameDirectory")).toRealPath();
 					check(actual.equals(expected), "isolated_game_directory");
 					checks.put("game_directory", actual.toString());
 					checks.put("ymtr_version", ymtrVersion);
-					check(ymtrVersion.equals(System.getProperty("kr.expectedYmtrVersion")), "expected_ymtr_version_loaded");
+					check(ymtrVersion.equals(System.getProperty("hibari.expectedYmtrVersion")), "expected_ymtr_version_loaded");
 					checks.put("started_at_epoch_ms", startedAt);
 					checks.put("user_saves_opened", false);
 					client.options.pauseOnLostFocus = false;
@@ -121,7 +121,7 @@ public final class LinePowerSupplyRuntimeChecks {
 				case 4 -> {
 					if (!settled(A, LinePowerSupply.THIRD_RAIL)) return;
 					server(() -> { verifyValues(LinePowerSupply.THIRD_RAIL, "real_packet_saved_third_rail"); });
-					field(screen, "line_code").setValue("KR7");
+					field(screen, "line_code").setValue("HB7");
 					field(screen, "station_number").setValue("07");
 					screen.onClose(); open(B); advance();
 				}
@@ -129,8 +129,8 @@ public final class LinePowerSupplyRuntimeChecks {
 					if (!ready(15) || !selector().active) return;
 					check(selector().getValue() == LinePowerSupply.OVERHEAD
 							&& StationCodeClient.powerSupply(A) == LinePowerSupply.THIRD_RAIL, "same_color_routes_are_independent");
-					if (!field(screen, "line_code").getValue().equals("KR7") || !field(screen, "station_number").getValue().equals("07")) return;
-					check(StationCodeClient.lineCode(ORIGINAL_COLOR).equals("KR7")
+					if (!field(screen, "line_code").getValue().equals("HB7") || !field(screen, "station_number").getValue().equals("07")) return;
+					check(StationCodeClient.lineCode(ORIGINAL_COLOR).equals("HB7")
 							&& StationCodeClient.stationNumber(STATION, ORIGINAL_COLOR).equals("07"), "same_color_route_receives_code_and_batch");
 					capture("same-color-overhead.png"); open(A); advance();
 				}
@@ -152,7 +152,7 @@ public final class LinePowerSupplyRuntimeChecks {
 					final var field = EditNameColorScreenBase.class.getDeclaredField("colorSelector");
 					field.setAccessible(true);
 					((WidgetColorSelector) field.get(screen)).setColor(NEW_COLOR);
-					field(screen, "line_code").setValue("KR8");
+					field(screen, "line_code").setValue("HB8");
 					field(screen, "station_number").setValue("08");
 					colorA = NEW_COLOR;
 					screen.onClose(); client.setScreen(null); advance();
@@ -163,8 +163,8 @@ public final class LinePowerSupplyRuntimeChecks {
 						check(route(A).color == NEW_COLOR, "native_ymtr_recolor_packet_saved");
 						verifyValues(LinePowerSupply.THIRD_RAIL, "supply_survives_recolor");
 						final var codes = StationCodes.get(player().serverLevel());
-						check(codes.lineCode(ORIGINAL_COLOR).equals("KR7") && codes.stationNumber(STATION, ORIGINAL_COLOR).equals("07")
-								&& codes.lineCode(NEW_COLOR).equals("KR8") && codes.stationNumber(STATION, NEW_COLOR).equals("08"), "edits_use_saved_route_color");
+						check(codes.lineCode(ORIGINAL_COLOR).equals("HB7") && codes.stationNumber(STATION, ORIGINAL_COLOR).equals("07")
+								&& codes.lineCode(NEW_COLOR).equals("HB8") && codes.stationNumber(STATION, NEW_COLOR).equals("08"), "edits_use_saved_route_color");
 						player().setGameMode(GameType.ADVENTURE);
 					}); advance();
 				}
@@ -194,7 +194,7 @@ public final class LinePowerSupplyRuntimeChecks {
 					server(() -> {
 						verifyValues(LinePowerSupply.THIRD_RAIL, "unauthorized_packet_rejected");
 						final var codes = StationCodes.get(player().serverLevel());
-						check(codes.lineCode(NEW_COLOR).equals("KR8") && codes.stationNumber(STATION, NEW_COLOR).equals("08"), "unauthorized_code_edits_rejected");
+						check(codes.lineCode(NEW_COLOR).equals("HB8") && codes.stationNumber(STATION, NEW_COLOR).equals("08"), "unauthorized_code_edits_rejected");
 						player().setGameMode(GameType.CREATIVE);
 					}); advance();
 				}
@@ -211,7 +211,7 @@ public final class LinePowerSupplyRuntimeChecks {
 						check(!StationCodes.get(level).displaySnapshot().getCompound("power_supplies").contains(Long.toString(MISSING)), "missing_route_update_rejected");
 						RailwayData.getInstance(level).setDirty();
 						level.getDataStorage().save();
-						final CompoundTag saved = level.getDataStorage().readTagFromDisk("kivotosrailway_station_codes", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+						final CompoundTag saved = level.getDataStorage().readTagFromDisk("hibarirail_station_codes", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
 						check(saved != null && StationCodes.load(saved.getCompound("data")).powerSupply(A) == LinePowerSupply.THIRD_RAIL, "third_rail_written_to_world_disk");
 					}); advance();
 				}
@@ -247,7 +247,7 @@ public final class LinePowerSupplyRuntimeChecks {
 				}
 				case 19 -> {
 					if (ticks < 10) return;
-					check(field(screen, "line_code").getValue().equals("KR8") && field(screen, "station_number").getValue().equals("08"), "route_edits_survive_world_reopen");
+					check(field(screen, "line_code").getValue().equals("HB8") && field(screen, "station_number").getValue().equals("08"), "route_edits_survive_world_reopen");
 					openStation(EMPTY); advance();
 				}
 				case 20 -> {

@@ -22,9 +22,9 @@ public abstract class IndigoPlatformArrowMixin {
 	@Shadow @Final private ChunkRenderInfo chunkInfo;
 
 	@Inject(method = "tessellateBlock", at = @At("HEAD"), cancellable = true)
-	private void kivotosrailway$hidePlatformArrow(BlockState state, BlockPos pos,
+	private void hibarirail$hidePlatformArrow(BlockState state, BlockPos pos,
 			BakedModel model, PoseStack poseStack, CallbackInfo ci) {
-		final BlockAndTintGetter level = ((ChunkRenderInfoAccessor) chunkInfo).kivotosrailway$getBlockView();
+		final BlockAndTintGetter level = ((ChunkRenderInfoAccessor) chunkInfo).hibarirail$getBlockView();
 		if (level == null) return;
 		final BlockState withoutArrow = PlatformArrowVisibility.withoutNativeArrow(state, pos, level);
 		if (withoutArrow == state) return;

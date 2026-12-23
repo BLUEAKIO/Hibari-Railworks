@@ -1,5 +1,6 @@
 package dev.hibari.station;
 
+import dev.hibari.common.HibariSavedData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -7,9 +8,9 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Per-dimension, KR-owned codes and line metadata; YMTR's serialized objects stay untouched. */
+/** Per-dimension, Hibari codes and line metadata; YMTR's serialized objects stay untouched. */
 public final class StationCodes extends SavedData {
-	private static final String DATA_NAME = "kivotosrailway_station_codes";
+	private static final String DATA_NAME = "hibarirail_station_codes";
 	private final Map<Integer, String> lineCodes = new HashMap<>();
 	private final Map<Long, Map<Integer, String>> stationNumbers = new HashMap<>();
 	private final Map<Long, Integer> routeColors = new HashMap<>();
@@ -19,7 +20,7 @@ public final class StationCodes extends SavedData {
 	public long powerSupplyRevision() { return powerSupplyRevision; }
 
 	public static StationCodes get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(StationCodes::load, StationCodes::new, DATA_NAME);
+		return HibariSavedData.get(level, StationCodes::load, StationCodes::new, DATA_NAME);
 	}
 
 	public String lineCode(int color) {

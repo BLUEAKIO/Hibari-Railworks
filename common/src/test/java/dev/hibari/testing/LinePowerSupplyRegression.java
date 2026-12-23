@@ -62,9 +62,9 @@ public final class LinePowerSupplyRegression {
 		SharedConstants.tryDetectVersion();
 		final Path directory = Files.createDirectories(Path.of("line-power-supply-world", "data"));
 		final DimensionDataStorage storage = new DimensionDataStorage(directory.toFile(), DataFixers.getDataFixer());
-		storage.set("kivotosrailway_station_codes", codes);
+		storage.set("hibarirail_station_codes", codes);
 		storage.save();
-		final CompoundTag disk = storage.readTagFromDisk("kivotosrailway_station_codes",
+		final CompoundTag disk = storage.readTagFromDisk("hibarirail_station_codes",
 				SharedConstants.getCurrentVersion().getDataVersion().getVersion());
 		check(disk != null && StationCodes.load(disk.getCompound("data")).powerSupply(largeId) == LinePowerSupply.THIRD_RAIL,
 				"large route IDs and supply choices survive actual disk writes");

@@ -19,7 +19,7 @@ public final class HibariRailworksCreativeTabs {
 	}
 
 	private static net.minecraft.world.item.CreativeModeTab register(String name, ItemLike icon, Consumer<Consumer<ItemLike>> items) {
-		return FabricItemGroupBuilder.create(new ResourceLocation("hibarirail", "kr_minecraft_" + name))
+		return FabricItemGroupBuilder.create(new ResourceLocation("hibarirail", "minecraft_" + name))
 				.icon(() -> new ItemStack(icon))
 				.appendItems(stacks -> items.accept(item -> stacks.add(new ItemStack(item))))
 				.build();

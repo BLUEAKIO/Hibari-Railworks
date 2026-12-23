@@ -24,11 +24,11 @@ import java.util.Map;
 /** Shared, opt-in fixtures for the original MTR client. Never reopen an existing user world. */
 final class MtrTestWorld {
 	static Runnable checks(String version) {
-		var output = Path.of(System.getProperty("kr.runtimeChecksOutput"));
-		if (!version.equals(System.getProperty("kr.expectedYmtrVersion"))) throw new AssertionError(version);
-		if (Boolean.getBoolean("kr.lineSettingsChecks")) return new LinePowerSupplyRuntimeChecks(output, version)::tick;
-		if (Boolean.getBoolean("kr.waistPowerChecks")) return new GuangzhouWaistPowerRuntimeChecks(output)::tick;
-		throw new IllegalArgumentException("Select krLineSettingsChecks or krWaistPowerChecks");
+		var output = Path.of(System.getProperty("hibari.runtimeChecksOutput"));
+		if (!version.equals(System.getProperty("hibari.expectedYmtrVersion"))) throw new AssertionError(version);
+		if (Boolean.getBoolean("hibari.lineSettingsChecks")) return new LinePowerSupplyRuntimeChecks(output, version)::tick;
+		if (Boolean.getBoolean("hibari.waistPowerChecks")) return new GuangzhouWaistPowerRuntimeChecks(output)::tick;
+		throw new IllegalArgumentException("Select hibariLineSettingsChecks or hibariWaistPowerChecks");
 	}
 
 	static void confirm(Minecraft client, String name) {
@@ -48,7 +48,7 @@ final class MtrTestWorld {
 
 	static void create(Minecraft client, String name) throws Exception {
 		var dir = client.gameDirectory.toPath().toRealPath();
-		if (!dir.equals(Path.of(System.getProperty("kr.expectedGameDirectory")).toRealPath()) || !name.startsWith("qa-")
+		if (!dir.equals(Path.of(System.getProperty("hibari.expectedGameDirectory")).toRealPath()) || !name.startsWith("qa-")
 				|| Files.exists(dir.resolve("saves").resolve(name))) throw new AssertionError(dir + ": " + name);
 		client.options.renderDistance = 6;
 		client.options.simulationDistance = 6;

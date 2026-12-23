@@ -33,7 +33,7 @@ public final class PsdRouteVisibility {
 		return index().atPlatform(platformId);
 	}
 
-	public static boolean isKrTop(BlockPSDTop.TileEntityRouteBase entity) {
+	public static boolean isHibariTop(BlockPSDTop.TileEntityRouteBase entity) {
 		if (entity.getLevel() == null) return false;
 		final Block below = entity.getLevel().getBlockState(entity.getBlockPos().below()).getBlock();
 		return HibariRailworksFacilities.matches(below, HibariRailworksFacilities.PSD_DOOR_BLOCK)
