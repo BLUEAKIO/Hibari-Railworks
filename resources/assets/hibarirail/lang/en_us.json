@@ -165,5 +165,12 @@
   "gui.hibarirail.service_type": "Service",
   "gui.hibarirail.service_local": "Local",
   "gui.hibarirail.service_express": "Express",
-  "gui.hibarirail.service_hint": "Saved immediately. Guangzhou platform doors mark the stops on this service. Set the return service separately. Train operation is unaffected."
+  "gui.hibarirail.service_hint": "Saved immediately. Guangzhou platform doors mark the stops on this service. Set the return service separately. Train operation is unaffected.",
+  "gui.hibarirail.line_code_example": "e.g. 04",
+  "gui.hibarirail.station_number_example": "01 or 04|01",
+  "gui.hibarirail.station_code_preview": "Preview: %s",
+  "gui.hibarirail.station_code_override": "! %1$s (using %2$s)",
+  "gui.hibarirail.station_code_details": "Line code: %1$s, station number: %2$s",
+  "gui.hibarirail.station_code_conflict": "The prefix %1$s differs from the line code %2$s. Signs will use line %2$s and station %3$s.",
+  "gui.hibarirail.station_code_help": "Enter line code 04 and station number 01 separately, or enter 04|01, 04｜01 or 04-01 as the station number."
 }

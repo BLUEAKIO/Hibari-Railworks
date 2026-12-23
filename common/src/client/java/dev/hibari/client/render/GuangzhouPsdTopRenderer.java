@@ -181,9 +181,8 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
 		if (station == null) return null;
 		if (!display.door() && display.glassPanels() <= 1) return SignSpec.blank(color);
-		final String code = PsdDisplayCache.stationNumber(station.id, route.color);
-		final String stationCode = stationSuffix(code);
-		final String lineCode = lineCode(route);
+		final String stationCode = PsdDisplayCache.stationNumber(station.id, route.color);
+		final String lineCode = PsdDisplayCache.lineCode(route.color);
 		final boolean leftward = display.leftward();
 		final Kind kind = display.door() ? Kind.DOOR
 				: route.circularState == Route.CircularState.NONE && selected.next() == null
@@ -309,14 +308,6 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		return leftward ? List.of(branch, main) : List.of(main, branch);
 	}
 
-	private static String lineCode(Route route) {
-		return PsdDisplayCache.lineCode(route.color);
-	}
-
-	private static String stationSuffix(String code) {
-		return code.contains("-") ? code.substring(code.lastIndexOf('-') + 1) : code;
-	}
-
 	private static TextPair nextStation(Route route, int index) {
 		Station next = new PsdRouteIndex.Call(route, index).nextStation(ClientData.DATA_CACHE.platformIdToStation);
 		return next == null ? TextPair.EMPTY : splitName(next.name);
@@ -339,7 +330,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 			if (station == null) continue;
 			if (station.id != previousStationId) {
 				stations.add(new Stop(splitName(station.name),
-						stationSuffix(PsdDisplayCache.stationNumber(station.id, route.color)),
+						PsdDisplayCache.stationNumber(station.id, route.color),
 						false, false, expressStops.contains(station.id), transfersAt(station.id, route)));
 				previousStationId = station.id;
 			}

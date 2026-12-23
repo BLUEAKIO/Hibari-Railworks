@@ -165,5 +165,12 @@
   "gui.hibarirail.service_type": "列车种别",
   "gui.hibarirail.service_local": "普通（慢车）",
   "gui.hibarirail.service_express": "快车",
-  "gui.hibarirail.service_hint": "立即保存。广州屏蔽门按本交路的停站标注快车停靠站。返程需单独设置，不改变列车运行。"
+  "gui.hibarirail.service_hint": "立即保存。广州屏蔽门按本交路的停站标注快车停靠站。返程需单独设置，不改变列车运行。",
+  "gui.hibarirail.line_code_example": "例：04",
+  "gui.hibarirail.station_number_example": "01 或 04|01",
+  "gui.hibarirail.station_code_preview": "预览：%s",
+  "gui.hibarirail.station_code_override": "! %1$s（%2$s 优先）",
+  "gui.hibarirail.station_code_details": "线路代码：%1$s，站号：%2$s",
+  "gui.hibarirail.station_code_conflict": "站号中的 %1$s 与线路代码 %2$s 不同，显示时以 %2$s 为准，站号为 %3$s。",
+  "gui.hibarirail.station_code_help": "可分开填写线路代码 04 和站号 01，也可将站号写成 04|01、04｜01 或 04-01。"
 }

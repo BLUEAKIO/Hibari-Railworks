@@ -50,6 +50,19 @@ if (legacyMtr) sourceSets.main.resources.srcDir(rootProject.file('common/src/1.1
 sourceSets.main.resources.srcDir(rootProject.file('resources'))
 sourceSets.test.java.srcDir(rootProject.file('common/src/test/java'))
 
+def stationCodeTest = tasks.register('stationCodeRegressionTest', JavaExec) {
+	group = 'verification'
+	description = 'Verify legacy station codes and Tokyu / Guangzhou badges without starting Minecraft'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+	if (project.name == 'fabric') classpath += sourceSets.client.output
+	mainClass = 'dev.hibari.client.render.StationCodeRegression'
+	systemProperty 'java.awt.headless', 'true'
+	workingDir = layout.buildDirectory.dir('station-code-regression').get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+tasks.named('check') { dependsOn stationCodeTest }
+
 // Uppercase notices are not valid resource IDs. Ship them with the licenses on both loaders.
 def fontNotices = ['OFL.txt', 'README.md', 'SOURCE_HAN_SANS_LICENSE.txt']
 sourceSets.main.resources.exclude(fontNotices.collect { "assets/hibarirail/font/$it".toString() })

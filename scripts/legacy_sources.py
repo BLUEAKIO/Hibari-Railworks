@@ -47,6 +47,10 @@ def translate(name, src, loader):
         src = re.sub(r'([fF]ield)\.get([XY])\(\)', lambda m: m[1] + '.' + m[2].lower(), src)
         src = re.sub(r'field.setY\((.+)\);', r'field.y = \1;', src).replace('field.setFocused(', 'field.setFocus(')
         src = re.sub(r'Button\.builder\((.*?)\)\s*\.bounds\((.*?)\)\.build\(\)', r'new Button(\2, \1)', src, flags=re.S)
+    if name == 'StationCodePreview':
+        src = src.replace('drawString(graphics, font, ', 'font.draw(graphics, ')
+        src = src.replace('graphics.renderTooltip(font, font.split(hint, 140), mouseX, mouseY);',
+                          'if (net.minecraft.client.Minecraft.getInstance().screen != null) net.minecraft.client.Minecraft.getInstance().screen.renderTooltip(graphics, font.split(hint, 140), mouseX, mouseY);')
     if name == 'EditRouteScreenMixin':
         # MTR 3 draws the long announcements label at y=106. Leave it a full line,
         # and wrap the station heading above the first editable station number.

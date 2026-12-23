@@ -167,9 +167,8 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 		final int routeIndex = routes.get(0).index();
 		final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
 		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
-		final String code = station == null ? "" : PsdDisplayCache.stationNumber(station.id, route.color);
-		final String stationCode = stationSuffix(code);
-		final String lineCode = lineCode(route);
+		final String stationCode = station == null ? "" : PsdDisplayCache.stationNumber(station.id, route.color);
+		final String lineCode = PsdDisplayCache.lineCode(route.color);
 		final String previousCode = numberAt(route, routeIndex - 1);
 		final String nextCode = numberAt(route, routeIndex + 1);
 		return new SignSpec(display.kind(), display.panels(), display.routePanels(), display.segmentStart(),
@@ -181,14 +180,6 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 				display.kind() == Kind.ROUTE ? STOPS.get(platformId) : List.of(), display.leftward());
 	}
 
-	private static String lineCode(Route route) {
-		return PsdDisplayCache.lineCode(route.color);
-	}
-
-	private static String stationSuffix(String code) {
-		return code.contains("-") ? code.substring(code.lastIndexOf('-') + 1) : code;
-	}
-
 	private static TextPair stationAt(Route route, int index) {
 		if (route == null || index < 0 || index >= route.platformIds.size()) return TextPair.EMPTY;
 		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index).platformId);
@@ -198,7 +189,7 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 	private static String numberAt(Route route, int index) {
 		if (route == null || index < 0 || index >= route.platformIds.size()) return "";
 		final Station station = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(index).platformId);
-		return station == null ? "" : stationSuffix(PsdDisplayCache.stationNumber(station.id, route.color));
+		return station == null ? "" : PsdDisplayCache.stationNumber(station.id, route.color);
 	}
 
 	private static List<Stop> stops(long platformId) {
@@ -215,7 +206,7 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 			if (station == null) continue;
 			if (station.id != previousStationId) {
 				stations.add(new Stop(splitName(station.name),
-						stationSuffix(PsdDisplayCache.stationNumber(station.id, route.color)), false,
+						PsdDisplayCache.stationNumber(station.id, route.color), false,
 						transfersAt(index, ClientData.DATA_CACHE.getConnectingStationsIncludingThisOne(station), route.color)));
 				previousStationId = station.id;
 			}

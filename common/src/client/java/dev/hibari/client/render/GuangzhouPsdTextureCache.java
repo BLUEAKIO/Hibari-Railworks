@@ -1,5 +1,6 @@
 package dev.hibari.client.render;
 
+import dev.hibari.client.StationCodeDisplay;
 import com.mojang.logging.LogUtils;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
@@ -1077,15 +1078,16 @@ final class GuangzhouPsdTextureCache {
 
 	private static void drawStationBadge(Graphics2D g, String lineCode, String stationCode,
 			double x, double y, double width, double height, Color line) {
-		if (lineCode.isBlank() && stationCode.isBlank()) return;
+		final StationCodeDisplay code = StationCodeDisplay.parse(lineCode, stationCode);
+		if (code.line().isEmpty() && code.number().isEmpty()) return;
 		g.setColor(line);
 		g.setStroke(new BasicStroke(width > 50 ? 3F : 2F));
 		g.draw(rounded(x + 1, y + 1, width - 2, height - 2, (height - 2) / 2));
 		g.fill(new Rectangle2D.Double(x + width / 2 - 1, y + 2, 2, height - 4));
 		final Color textColor = line.equals(PASSED_STATION_GRAY) ? PASSED_STATION_GRAY : Color.BLACK;
-		fit(g, lineCode, regular().deriveFont((float) (height * 0.67)), textColor,
+		fit(g, code.line(), regular().deriveFont((float) (height * 0.67)), textColor,
 				x + 2, y + 2, width / 2 - 4, height - 4, Align.CENTER);
-		fit(g, stationCode, regular().deriveFont((float) (height * 0.67)), textColor,
+		fit(g, code.number(), regular().deriveFont((float) (height * 0.67)), textColor,
 				x + width / 2 + 2, y + 2, width / 2 - 4, height - 4, Align.CENTER);
 	}
 

@@ -165,5 +165,12 @@
   "gui.hibarirail.service_type": "列車種別",
   "gui.hibarirail.service_local": "普通（慢車）",
   "gui.hibarirail.service_express": "快車",
-  "gui.hibarirail.service_hint": "立即儲存。廣州月台門依本交路的停站標示快車停靠站。回程需另行設定，不改變列車運行。"
+  "gui.hibarirail.service_hint": "立即儲存。廣州月台門依本交路的停站標示快車停靠站。回程需另行設定，不改變列車運行。",
+  "gui.hibarirail.line_code_example": "例：04",
+  "gui.hibarirail.station_number_example": "01 或 04|01",
+  "gui.hibarirail.station_code_preview": "預覽：%s",
+  "gui.hibarirail.station_code_override": "! %1$s（%2$s 優先）",
+  "gui.hibarirail.station_code_details": "路線代碼：%1$s，站號：%2$s",
+  "gui.hibarirail.station_code_conflict": "站號內的 %1$s 與路線代碼 %2$s 不同，顯示時以 %2$s 為準，站號為 %3$s。",
+  "gui.hibarirail.station_code_help": "可分開填寫路線代碼 04 和站號 01，或將站號寫成 04|01、04｜01 或 04-01。"
 }

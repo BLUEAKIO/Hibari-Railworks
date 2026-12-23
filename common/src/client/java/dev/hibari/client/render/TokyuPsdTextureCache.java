@@ -1,5 +1,6 @@
 package dev.hibari.client.render;
 
+import dev.hibari.client.StationCodeDisplay;
 import net.minecraft.resources.ResourceLocation;
 
 import java.awt.Color;
@@ -287,13 +288,14 @@ final class TokyuPsdTextureCache {
 		g.setColor(Color.WHITE);
 		g.setStroke(new java.awt.BasicStroke(size >= 100 ? 5 : 2));
 		g.drawRoundRect(x + 2, y + 2, size - 4, size - 4, size / 5, size / 5);
-		if (stationCode.isBlank()) {
-			badgeText(g, lineCode, size / 2, x + 5, y + size / 5, size - 10, size * 3 / 5);
+		final StationCodeDisplay code = StationCodeDisplay.parse(lineCode, stationCode);
+		if (code.number().isEmpty()) {
+			badgeText(g, code.line(), size / 2, x + 5, y + size / 5, size - 10, size * 3 / 5);
 		} else {
 			final int inset = Math.max(3, size / 10);
-			badgeText(g, lineCode, size * 32 / 100, x + inset - 1, y + size / 10 + 2,
+			badgeText(g, code.line(), size * 32 / 100, x + inset - 1, y + size / 10 + 2,
 					size - 2 * inset, size * 3 / 10);
-			badgeText(g, stationCode, size * 52 / 100, x + inset, y + size * 4 / 10,
+			badgeText(g, code.number(), size * 52 / 100, x + inset, y + size * 4 / 10,
 					size - 2 * inset, size * 5 / 10);
 		}
 	}
