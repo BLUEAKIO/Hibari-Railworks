@@ -47,13 +47,21 @@ public final class DoorLampClient {
 	public static float open(HoshinoPsdDoorBlockEntity entity) {
 		return entity.getOpenForRender(CACHE.frame(), MTRClient.getLastFrameDuration());
 	}
-	public static DoorLampRules.Meaning meaning(Level level, BlockPos anchor) {
+	private static void subscribe(Level level, BlockPos anchor) {
 		world();
 		var player = Minecraft.getInstance().player;
-		if (player != null && anchor.distToCenterSqr(player.position()) <= (double) DoorLampPackets.RANGE * DoorLampPackets.RANGE) CACHE.touch(anchor);
+		if (player != null && anchor.distToCenterSqr(player.position()) <= (double) DoorLampPackets.RANGE * DoorLampPackets.RANGE)
+			HoshinoLampVisual.subscribe(level, anchor, CACHE);
+	}
+	public static DoorLampRules.Meaning meaning(Level level, BlockPos anchor) {
+		subscribe(level, anchor);
 		return HoshinoLampVisual.meaning(level, anchor, CACHE, MTRClient.getLastFrameDuration());
 	}
 	public static boolean lit(Level level, BlockPos anchor) {
-		return DoorLampRules.hoshino(meaning(level, anchor)).lit(level.getGameTime());
+		return HoshinoLampVisual.lit(level, anchor, meaning(level, anchor));
+	}
+	public static boolean lit(Level level, BlockPos anchor, boolean ordinary) {
+		subscribe(level, anchor);
+		return HoshinoLampVisual.lit(level, anchor, CACHE, ordinary);
 	}
 }

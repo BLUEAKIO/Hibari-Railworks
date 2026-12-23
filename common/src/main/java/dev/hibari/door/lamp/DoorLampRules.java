@@ -1,5 +1,7 @@
 package dev.hibari.door.lamp;
 
+import dev.hibari.door.settings.DoorSettings;
+
 /** Loader-independent meanings and eligibility. A future palette does not change the train rules. */
 public final class DoorLampRules {
 	public static final int DETECTION_TICKS = 2;
@@ -48,5 +50,9 @@ public final class DoorLampRules {
 			case OPEN -> Mode.STEADY;
 			case MOVING, TRAIN_WARNING -> Mode.FLASH;
 		}, PERIOD_TICKS, ON_TICKS);
+	}
+
+	public static boolean lit(Meaning meaning, DoorSettings settings, long tick) {
+		return meaning == Meaning.TRAIN_WARNING ? settings.rate().lit(tick) : hoshino(meaning).lit(tick);
 	}
 }

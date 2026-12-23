@@ -35,12 +35,14 @@ public final class RedstoneDoorSupport {
 		// its left leaf; an orphaned right leaf still needs its own redstone scan.
 		if (!pairedLowerDoorPos.equals(lowerDoorPos)
 				&& level.getBlockState(lowerDoorPos).getValue(BlockPSDAPGDoorBase.SIDE) == EnumSide.RIGHT) return;
-		final boolean powered = (hasRedstonePower(level, lowerDoorPos)
+		final BlockEntity first = level.getBlockEntity(lowerDoorPos);
+		final boolean ignore = first instanceof RedstoneDoorBlockEntity door && door.settings().ignoreRedstone();
+		final boolean powered = !ignore && (hasRedstonePower(level, lowerDoorPos)
 				|| hasRedstonePower(level, pairedLowerDoorPos))
 				&& areDoorPartsUnlocked(level, lowerDoorPos)
 				&& areDoorPartsUnlocked(level, pairedLowerDoorPos);
 
-		setRedstoneOpen(level.getBlockEntity(lowerDoorPos), powered);
+		setRedstoneOpen(first, powered);
 		setRedstoneOpen(level.getBlockEntity(lowerDoorPos.above()), powered);
 		if (!pairedLowerDoorPos.equals(lowerDoorPos)) {
 			setRedstoneOpen(level.getBlockEntity(pairedLowerDoorPos), powered);

@@ -1,10 +1,7 @@
 package dev.hibari.door.lamp;
 
-import dev.hibari.door.HoshinoApgDoorBlock;
-import dev.hibari.door.HoshinoPsdDoorBlock;
-import dev.hibari.door.HoshinoPsdDoorBlockEntity;
-import dev.hibari.door.HoshinoPsdTopBlock;
-import dev.hibari.door.HoshinoPsdTopBlockEntity;
+import dev.hibari.door.RedstoneDoorBlockEntity;
+import mtr.block.BlockAPGDoor;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock.EnumSide;
@@ -20,18 +17,18 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import java.util.Set;
 
-/** Only Hoshino opts into train warning. The anchor is the left lower leaf. */
 public final class HoshinoLampGroupAdapter implements DoorLampGroupAdapter {
 	@Override
 	public Group read(ServerLevel level, RailwayData railway, BlockPos anchor) {
 		if (!level.hasChunkAt(anchor)) return null;
 		BlockState first = level.getBlockState(anchor);
-		if (!isAnchor(first)) return null;
+		if (railway == null || !isAnchor(first) || !(level.getBlockEntity(anchor) instanceof RedstoneDoorBlockEntity entity)
+				|| !entity.settings().enabled(entity.warningByDefault())) return null;
 		DoorLampRules.Eligibility control = control(level, anchor, first);
 		if (control == DoorLampRules.Eligibility.UNKNOWN) return unknown(anchor);
-		long platformId = first.getBlock() instanceof HoshinoApgDoorBlock
+		long platformId = first.getBlock() instanceof BlockAPGDoor
 				? apgPlatformId(anchor, railway.platforms, railway.dataCache)
-				: ((HoshinoPsdTopBlockEntity) level.getBlockEntity(anchor.above(2))).getPlatformId(railway.platforms, railway.dataCache);
+				: ((BlockPSDTop.TileEntityRouteBase) level.getBlockEntity(anchor.above(2))).getPlatformId(railway.platforms, railway.dataCache);
 		return new Group(anchor.immutable(), platformId, control);
 	}
 
@@ -41,7 +38,7 @@ public final class HoshinoLampGroupAdapter implements DoorLampGroupAdapter {
 	}
 
 	private static boolean isAnchor(BlockState state) {
-		return (state.getBlock() instanceof HoshinoPsdDoorBlock || state.getBlock() instanceof HoshinoApgDoorBlock)
+		return state.getBlock() instanceof BlockPSDAPGDoorBase
 				&& state.getValue(BlockPSDAPGDoorBase.HALF) == DoubleBlockHalf.LOWER
 				&& state.getValue(BlockPSDAPGDoorBase.SIDE) == EnumSide.LEFT;
 	}
@@ -54,7 +51,7 @@ public final class HoshinoLampGroupAdapter implements DoorLampGroupAdapter {
 	}
 
 	private static DoorLampRules.Eligibility control(Level level, BlockPos anchor, BlockState first) {
-		int rows = first.getBlock() instanceof HoshinoApgDoorBlock ? 2 : 3;
+		int rows = first.getBlock() instanceof BlockAPGDoor ? 2 : 3;
 		Direction facing = first.getValue(BlockPSDAPGDoorBase.FACING);
 		BlockPos second = anchor.relative(facing.getClockWise());
 		boolean locked = false;
@@ -66,14 +63,14 @@ public final class HoshinoLampGroupAdapter implements DoorLampGroupAdapter {
 				if (!level.hasChunkAt(pos)) return DoorLampRules.Eligibility.UNKNOWN;
 				BlockState state = level.getBlockState(pos);
 				if (height == 2) {
-					if (!(state.getBlock() instanceof HoshinoPsdTopBlock)
+					if (!(state.getBlock() instanceof BlockPSDTop)
 							|| state.getValue(BlockPSDTop.FACING) != facing
-							|| !(level.getBlockEntity(pos) instanceof HoshinoPsdTopBlockEntity)) return DoorLampRules.Eligibility.UNKNOWN;
+							|| !(level.getBlockEntity(pos) instanceof BlockPSDTop.TileEntityRouteBase)) return DoorLampRules.Eligibility.UNKNOWN;
 				} else {
 					if (state.getBlock() != first.getBlock() || state.getValue(BlockPSDAPGDoorBase.FACING) != facing
 							|| state.getValue(BlockPSDAPGDoorBase.HALF) != (height == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER)
 							|| state.getValue(BlockPSDAPGDoorBase.SIDE) != (leaf == 0 ? EnumSide.LEFT : EnumSide.RIGHT)
-							|| !(level.getBlockEntity(pos) instanceof HoshinoPsdDoorBlockEntity entity)) return DoorLampRules.Eligibility.UNKNOWN;
+							|| !(level.getBlockEntity(pos) instanceof RedstoneDoorBlockEntity entity)) return DoorLampRules.Eligibility.UNKNOWN;
 					locked |= !state.getValue(BlockPSDAPGDoorBase.UNLOCKED);
 					redstone |= entity.isOpenedByRedstone();
 				}

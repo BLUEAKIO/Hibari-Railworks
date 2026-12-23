@@ -1,5 +1,7 @@
 package dev.hibari.client.render;
 
+import dev.hibari.client.network.DoorLampClient;
+
 import dev.hibari.client.network.DoorNumberClient;
 import dev.hibari.station.BranchTopology;
 
@@ -114,7 +116,7 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 				level.getBrightness(LightLayer.SKY, signFront));
 		if (door) {
 			boolean lit = spec != null && level.getBlockEntity(pos.below()) instanceof GuangzhouPsdDoorBlockEntity leaf
-					&& PsdLampRenderer.lit(leaf.getDoorOpenValue());
+					&& DoorLampClient.lit(level, pos.below(2), PsdLampRenderer.lit(leaf.getDoorOpenValue()));
 			PsdLampRenderer.GUANGZHOU.render(facing, lit, matrices, buffers, signLight, overlay);
 		}
 		if (spec == null) return;

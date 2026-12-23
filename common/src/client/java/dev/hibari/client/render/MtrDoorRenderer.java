@@ -1,5 +1,7 @@
 package dev.hibari.client.render;
 
+import dev.hibari.client.network.DoorLampClient;
+
 import dev.hibari.door.MainApgDoorBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -112,6 +114,8 @@ final class MtrDoorRenderer<T extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBa
 		}
 		int value = entity.getOpenValue();
 		boolean lit = value > 0 && (value >= BlockPSDAPGDoorBase.MAX_OPEN_VALUE || (System.currentTimeMillis() / 500) % 2 == 0);
+		var lower = entity.getBlockPos().below();
+		lit = DoorLampClient.lit(level, right ? lower.relative(facing.getCounterClockWise()) : lower, lit);
 		poses.pushPose();
 		if (apg) {
 			poses.translate(0.5 + (right ? -0.515625 : 0.515625), 0, 0);

@@ -1,5 +1,7 @@
 package dev.hibari.client.render;
 
+import dev.hibari.client.network.DoorLampClient;
+
 import dev.hibari.door.LanzhouPsdDoorBlock;
 import dev.hibari.door.SwingEmergencyDoorBlock;
 import dev.hibari.door.LanzhouPsdDoorBlockEntity;
@@ -70,7 +72,7 @@ public final class LanzhouPsdTopRenderer extends BlockEntityRendererMapper<Lanzh
 		final boolean hasRoute = PsdRouteVisibility.hasRoute(platformId);
 		if (door) {
 			boolean lit = hasRoute && level.getBlockEntity(pos.below()) instanceof LanzhouPsdDoorBlockEntity leaf
-					&& PsdLampRenderer.lit(leaf.getOpenValue());
+					&& DoorLampClient.lit(level, pos.below(2), PsdLampRenderer.lit(leaf.getOpenValue()));
 			PsdLampRenderer.LANZHOU.render(facing, lit, matrices, buffers, light, overlay);
 		}
 		if (!hasRoute) return;

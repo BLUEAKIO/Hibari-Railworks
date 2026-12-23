@@ -1,9 +1,11 @@
 package dev.hibari.forge.network;
 
 import dev.hibari.door.EmergencyDoorBlock;
+import dev.hibari.client.screen.DoorSettingsScreen;
 import dev.hibari.door.number.DoorNumberService;
 import dev.hibari.door.number.DoorNumberToolItem;
 import dev.hibari.door.number.DoorNumbering;
+import dev.hibari.door.settings.DoorSettingsService;
 import dev.hibari.station.BranchEdit;
 import dev.hibari.station.ExpressEdit;
 import dev.hibari.station.StationCodeEdit;
@@ -39,8 +41,7 @@ import java.util.function.Supplier;
 /** Forge transport for shared display data and server-authoritative door numbering. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
-	// Version 6 adds explicit per-route express service edits.
-	private static final String VERSION = "6";
+	private static final String VERSION = "7";
 	private static final StationCodeService CODES = new StationCodeService();
 	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -59,6 +60,7 @@ public final class ForgeDisplayNetwork {
 		@Override
 		public void result(ServerPlayer player, boolean success, int count) { send(player, new DoorNumberResult(success, count)); }
 	});
+	private static final DoorSettingsService SETTINGS = new DoorSettingsService();
 
 	private ForgeDisplayNetwork() { }
 
@@ -87,10 +89,29 @@ public final class ForgeDisplayNetwork {
 				BranchEdit::read, ForgeDisplayNetwork::updateBranch, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 		CHANNEL.registerMessage(11, ExpressEdit.class, ExpressEdit::write,
 				ExpressEdit::read, ForgeDisplayNetwork::updateExpress, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+		CHANNEL.registerMessage(12, DoorSettingsService.Open.class, DoorSettingsService.Open::write,
+				DoorSettingsService.Open::read, (packet, supplier) -> {
+			var context = supplier.get();
+			context.enqueueWork(() -> DoorSettingsScreen.show(packet, edit -> CHANNEL.sendToServer(edit)));
+			context.setPacketHandled(true);
+		}, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+		CHANNEL.registerMessage(13, DoorSettingsService.Edit.class, DoorSettingsService.Edit::write,
+				DoorSettingsService.Edit::read, (packet, supplier) -> {
+			var context = supplier.get();
+			var player = context.getSender();
+			if (player != null && SETTINGS.allow(player.getUUID())) context.enqueueWork(() -> SETTINGS.save(player, packet));
+			context.setPacketHandled(true);
+		}, Optional.of(NetworkDirection.PLAY_TO_SERVER));
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGH)
 	public static void useTool(PlayerInteractEvent.RightClickBlock event) {
+		if (SETTINGS.interact(event.getEntity(), event.getLevel(), event.getHand(), event.getPos(),
+				(player, open) -> send(player, open))) {
+			event.setCancellationResult(InteractionResult.SUCCESS);
+			event.setCanceled(true);
+			return;
+		}
 		if (!(event.getEntity().getItemInHand(event.getHand()).getItem() instanceof DoorNumberToolItem)) return;
 		if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof EmergencyDoorBlock) return;
 		if (event.getEntity() instanceof ServerPlayer player) SERVICE.select(player, event.getPos());
@@ -105,6 +126,7 @@ public final class ForgeDisplayNetwork {
 
 	@SubscribeEvent
 	public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+		SETTINGS.forget(event.getEntity().getUUID());
 		SERVICE.forget(event.getEntity().getUUID());
 		POWER_SUPPLIES.forget(event.getEntity().getUUID());
 		CODES.forget(event.getEntity().getUUID());
@@ -112,6 +134,7 @@ public final class ForgeDisplayNetwork {
 
 	@SubscribeEvent
 	public static void stopped(ServerStoppedEvent event) {
+		SETTINGS.clear();
 		SERVICE.clear();
 		POWER_SUPPLIES.clear();
 		CODES.clear();
@@ -119,12 +142,14 @@ public final class ForgeDisplayNetwork {
 
 	@SubscribeEvent
 	public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+		SETTINGS.forget(event.getEntity().getUUID());
 		SERVICE.forget(event.getEntity().getUUID());
 		if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
 	}
 
 	@SubscribeEvent
 	public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+		SETTINGS.forget(event.getEntity().getUUID());
 		SERVICE.forget(event.getEntity().getUUID());
 		if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
 	}

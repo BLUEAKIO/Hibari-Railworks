@@ -5,6 +5,8 @@ import dev.hibari.door.HibariRailworksFacilities;
 import mtr.block.BlockPSDAPGDoorBase;
 import dev.hibari.common.DoorNumberLabels;
 import mtr.block.IBlock.EnumSide;
+import mtr.data.RailwayData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -21,6 +23,10 @@ public final class DoorNumbering {
 	private static final int MAX_SPAN = 512;
 
 	private DoorNumbering() {
+	}
+
+	public static boolean canEdit(ServerPlayer player) {
+		return !RailwayData.hasNoPermission(player);
 	}
 
 	public static BlockPos anchor(Level level, BlockPos clicked) {

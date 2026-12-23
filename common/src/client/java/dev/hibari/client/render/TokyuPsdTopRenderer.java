@@ -1,5 +1,7 @@
 package dev.hibari.client.render;
 
+import dev.hibari.client.network.DoorLampClient;
+
 import dev.hibari.client.render.PsdGlassRows.Column;
 
 import dev.hibari.door.SwingEmergencyDoorBlock;
@@ -101,7 +103,8 @@ public final class TokyuPsdTopRenderer extends BlockEntityRendererMapper<TokyuPs
 			// The fixture stays on a blank cover. Only the left half draws it, like the two-panel sign.
 			final int open = spec != null && level.getBlockEntity(pos.below()) instanceof TokyuPsdDoorBlockEntity leaf
 					? leaf.getDoorOpenValue() : 0;
-			PsdLampRenderer.TOKYU.render(facing, PsdLampRenderer.lit(open), matrices, buffers, light, overlay);
+			boolean lit = spec != null && DoorLampClient.lit(level, pos.below(2), PsdLampRenderer.lit(open));
+			PsdLampRenderer.TOKYU.render(facing, lit, matrices, buffers, light, overlay);
 		}
 		if (spec == null) return;
 		final ResourceLocation texture = TokyuPsdTextureCache.get(spec);

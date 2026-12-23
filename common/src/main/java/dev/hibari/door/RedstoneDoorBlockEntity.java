@@ -1,5 +1,6 @@
 package dev.hibari.door;
 
+import dev.hibari.door.settings.DoorSettings;
 import mtr.block.BlockPSDAPGDoorBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -8,7 +9,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** One controller for our paired doors. Native MTR doors keep their own ticker. */
-public abstract class RedstoneDoorBlockEntity extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase implements RedstoneControllableDoor {
+public abstract class RedstoneDoorBlockEntity extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase implements RedstoneControllableDoor, DoorSettings.Target {
+	private DoorSettings settings = DoorSettings.DEFAULT;
 	private boolean openedByRedstone;
 	private int doorOpenValue;
 
@@ -44,10 +46,21 @@ public abstract class RedstoneDoorBlockEntity extends BlockPSDAPGDoorBase.TileEn
 
 	public final int getDoorOpenValue() { return doorOpenValue; }
 	public final boolean isOpenedByRedstone() { return openedByRedstone; }
+	@Override public final DoorSettings settings() { return settings; }
+	@Override public final boolean warningByDefault() { return this instanceof HoshinoPsdDoorBlockEntity; }
+	@Override public final void setSettings(DoorSettings value) {
+		if (settings.equals(value)) return;
+		boolean redstoneChanged = settings.ignoreRedstone() != value.ignoreRedstone();
+		settings = value;
+		if (redstoneChanged && level instanceof ServerLevel server) RedstoneDoorSupport.update(server, worldPosition);
+		setChanged();
+		syncData();
+	}
 
 	@Override
 	public void readCompoundTag(CompoundTag tag) {
 		super.readCompoundTag(tag);
+		settings = DoorSettings.load(tag);
 		openedByRedstone = tag.getBoolean("redstone_open");
 		doorOpenValue = tag.getInt("open");
 	}
@@ -55,6 +68,7 @@ public abstract class RedstoneDoorBlockEntity extends BlockPSDAPGDoorBase.TileEn
 	@Override
 	public void writeCompoundTag(CompoundTag tag) {
 		super.writeCompoundTag(tag);
+		settings.save(tag);
 		tag.putBoolean("redstone_open", openedByRedstone);
 	}
 }

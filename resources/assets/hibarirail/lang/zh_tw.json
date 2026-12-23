@@ -172,5 +172,20 @@
   "gui.hibarirail.station_code_override": "! %1$s（%2$s 優先）",
   "gui.hibarirail.station_code_details": "路線代碼：%1$s，站號：%2$s",
   "gui.hibarirail.station_code_conflict": "站號內的 %1$s 與路線代碼 %2$s 不同，顯示時以 %2$s 為準，站號為 %3$s。",
-  "gui.hibarirail.station_code_help": "可分開填寫路線代碼 04 和站號 01，或將站號寫成 04|01、04｜01 或 04-01。"
+  "gui.hibarirail.station_code_help": "可分開填寫路線代碼 04 和站號 01，或將站號寫成 04|01、04｜01 或 04-01。",
+  "gui.hibarirail.door_settings.title": "月台門設定",
+  "gui.hibarirail.door_settings.scope": "僅此門組 · %s",
+  "gui.hibarirail.door_settings.warning": "列車接近閃燈：%s",
+  "gui.hibarirail.door_settings.default": "門款預設（%s）",
+  "gui.hibarirail.door_settings.rate": "閃燈頻率：%s",
+  "gui.hibarirail.door_settings.slow": "慢速（0.5 Hz）",
+  "gui.hibarirail.door_settings.normal": "預設（1 Hz）",
+  "gui.hibarirail.door_settings.fast": "快速（2 Hz）",
+  "gui.hibarirail.door_settings.ignore_redstone": "屏蔽紅石訊號：%s",
+  "gui.hibarirail.door_settings.hint": "屏蔽紅石不影響列車開關門和門燈預警",
+  "gui.hibarirail.door_settings.reset": "恢復門款預設",
+  "gui.hibarirail.door_settings.save": "儲存",
+  "gui.hibarirail.door_settings.denied": "沒有權限修改這組月台門",
+  "gui.hibarirail.door_settings.saved": "已儲存這組月台門的設定",
+  "gui.hibarirail.door_settings.expired": "設定未儲存，請使用鑰匙重新開啟"
 }

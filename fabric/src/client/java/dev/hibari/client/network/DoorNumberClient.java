@@ -1,9 +1,11 @@
 package dev.hibari.client.network;
 
 import dev.hibari.client.screen.DoorNumberPreviewScreen;
+import dev.hibari.client.screen.DoorSettingsScreen;
 
 import dev.hibari.door.number.DoorNumberNetworking;
 import dev.hibari.door.number.DoorNumberService;
+import dev.hibari.door.settings.DoorSettingsService;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -23,6 +25,14 @@ public final class DoorNumberClient {
 	}
 
 	public static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(DoorNumberNetworking.SETTINGS_OPEN, (client, handler, packet, sender) -> {
+			var open = DoorSettingsService.Open.read(packet);
+			client.execute(() -> DoorSettingsScreen.show(open, edit -> {
+				FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+				edit.write(buffer);
+				ClientPlayNetworking.send(DoorNumberNetworking.SETTINGS_SAVE, buffer);
+			}));
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DoorNumberCache.reset(null));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			var batch = DoorNumberCache.tick(client.level, client.level != null && client.player != null

@@ -7,6 +7,7 @@ import dev.hibari.door.HoshinoApgDoorBlock;
 import dev.hibari.door.HoshinoApgGlassBlock;
 import dev.hibari.door.HoshinoPsdDoorBlockEntity;
 import dev.hibari.door.HibariRailworksFacilities;
+import dev.hibari.door.RedstoneDoorBlockEntity;
 import dev.hibari.door.lamp.DoorLampRules;
 import dev.hibari.door.lamp.HoshinoLampGroupAdapter;
 import dev.hibari.door.lamp.YmtrPlatformTrainAdapter;
@@ -130,7 +131,20 @@ public final class HoshinoLampRuntimeChecks {
 					check(!DoorLampClient.lit(client.level, A) && DoorLampClient.lit(client.level, B), "station_off_phase_redstone_steady");
 					check(!DoorLampClient.lit(client.level, APG_A) && DoorLampClient.lit(client.level, APG_B), "apg_shared_cabinet_off_and_steady");
 					check(textureCount() == textureCount, "blink_does_not_rebuild_sign_texture"); capture("hoshino-lamps-off.png");
-					server(() -> { lock(B, true); power(C, true); }); advance();
+					server(() -> ignoreRedstone(B, true)); move(40);
+				}
+				case 40 -> {
+					if (!ready(60)) return;
+					expect(B, DoorLampRules.Meaning.TRAIN_WARNING, "ignored_power_allows_train_warning");
+					expect(APG_B, DoorLampRules.Meaning.OPEN, "neighbor_still_powered");
+					server(() -> { ignoreRedstone(B, false); ignoreRedstone(APG_B, true); }); advance();
+				}
+				case 41 -> {
+					if (!ready(60)) return;
+					expect(B, DoorLampRules.Meaning.OPEN, "restored_while_powered");
+					expect(APG_B, DoorLampRules.Meaning.TRAIN_WARNING, "apg_ignores_power");
+					expect(APG_A, DoorLampRules.Meaning.TRAIN_WARNING, "shared_cabinet_independent");
+					server(() -> { ignoreRedstone(APG_B, false); lock(B, true); power(C, true); }); move(5);
 				}
 				case 5 -> {
 					if (!ready(70)) return;
@@ -307,6 +321,15 @@ public final class HoshinoLampRuntimeChecks {
 		if (anchor.equals(A)) return List.of(A, APG_A);
 		if (anchor.equals(B)) return List.of(B, APG_B);
 		return List.of(anchor);
+	}
+	private void ignoreRedstone(BlockPos anchor, boolean ignore) {
+		ServerLevel level = player().serverLevel();
+		var first = (RedstoneDoorBlockEntity) level.getBlockEntity(anchor);
+		first.setSettings(first.settings().withIgnoreRedstone(ignore));
+		for (BlockPos lower : List.of(anchor, anchor.west())) for (int height = 0; height < 2; height++) {
+			var part = (RedstoneDoorBlockEntity) level.getBlockEntity(lower.above(height));
+			check(part.isOpenedByRedstone() != ignore, "redstone_switch_" + ignore + "_" + part.getBlockPos());
+		}
 	}
 	private void power(BlockPos anchor, boolean on) {
 		for (BlockPos pos : counterparts(anchor)) player().serverLevel().setBlockAndUpdate(pos.south(),

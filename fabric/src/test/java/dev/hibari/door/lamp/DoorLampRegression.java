@@ -19,6 +19,7 @@ public final class DoorLampRegression {
 	private DoorLampRegression() { }
 
 	public static void run() {
+		DoorSettingsRegression.run();
 		eligibilityAndDisplay(); stoppingAndDeparture(); passingAndReverse(); multiTrainAndLifecycle(); packetsAndCache();
 		System.out.println("Hoshino lamp regressions passed: " + assertions + " assertions");
 	}

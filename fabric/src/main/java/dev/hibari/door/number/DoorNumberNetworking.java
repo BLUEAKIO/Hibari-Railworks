@@ -1,6 +1,7 @@
 package dev.hibari.door.number;
 
 import dev.hibari.door.EmergencyDoorBlock;
+import dev.hibari.door.settings.DoorSettingsService;
 import dev.hibari.HibariRailworksMod;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
@@ -19,6 +20,9 @@ import java.util.List;
 
 /** Fabric transport for the shared, server-authoritative door-number service. */
 public final class DoorNumberNetworking {
+	public static final ResourceLocation SETTINGS_OPEN = id("door_settings_open");
+	public static final ResourceLocation SETTINGS_SAVE = id("door_settings_save");
+	private static final DoorSettingsService SETTINGS = new DoorSettingsService();
 	public static final ResourceLocation PREVIEW = id("door_number_preview");
 	public static final ResourceLocation APPLY = id("door_number_apply");
 	public static final ResourceLocation RESULT = id("door_number_result");
@@ -55,17 +59,33 @@ public final class DoorNumberNetworking {
 
 	private DoorNumberNetworking() { }
 
+	private static void forget(ServerPlayer player) {
+		SERVICE.forget(player.getUUID());
+		SETTINGS.forget(player.getUUID());
+	}
+
 	public static void register() {
 		// YMTR consumes non-brush interactions before Item.useOn can run.
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (SETTINGS.interact(player, level, hand, hit.getBlockPos(), (serverPlayer, open) -> {
+				if (!ServerPlayNetworking.canSend(serverPlayer, SETTINGS_OPEN)) return;
+				FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
+				open.write(packet);
+				ServerPlayNetworking.send(serverPlayer, SETTINGS_OPEN, packet);
+			})) return InteractionResult.SUCCESS;
 			if (!(player.getItemInHand(hand).getItem() instanceof DoorNumberToolItem)) return InteractionResult.PASS;
 			if (level.getBlockState(hit.getBlockPos()).getBlock() instanceof EmergencyDoorBlock) return InteractionResult.PASS;
 			if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) select(serverPlayer, hit.getBlockPos());
 			return InteractionResult.SUCCESS;
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SERVICE.forget(handler.player.getUUID()));
-		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> SERVICE.forget(player.getUUID()));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SERVICE.clear());
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player));
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> forget(player));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> { SERVICE.clear(); SETTINGS.clear(); });
+		ServerPlayNetworking.registerGlobalReceiver(SETTINGS_SAVE, (server, player, handler, packet, sender) -> {
+			if (!SETTINGS.allow(player.getUUID())) return;
+			var edit = DoorSettingsService.Edit.read(packet);
+			server.execute(() -> SETTINGS.save(player, edit));
+		});
 		ServerPlayNetworking.registerGlobalReceiver(APPLY, (server, player, handler, packet, sender) -> {
 			if (!SERVICE.allowApply(player.getUUID())) return;
 			final String start = packet.readUtf(24).trim();

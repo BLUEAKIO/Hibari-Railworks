@@ -84,6 +84,9 @@ with ZipFile(jars[0]) as jar:
     check_guangzhou_waist(jar)
     assert not any(n.endswith('/testing/FabricRuntimeChecks.class') for n in jar.namelist()), "Test mod leaked into Fabric release"
     assert "dev/hibari/door/number/DoorNumberService.class" in jar.namelist(), "Missing shared numbering service"
+    for component in ('door/settings/DoorSettings', 'door/settings/DoorSettingsService', 'door/settings/DoorPair',
+                      'client/screen/DoorSettingsScreen'):
+        assert f'dev/hibari/{component}.class' in jar.namelist(), component
 
     metadata = json.loads(jar.read("fabric.mod.json"))
     assert metadata["id"] == "hibarirail", "Incorrect public mod ID"
