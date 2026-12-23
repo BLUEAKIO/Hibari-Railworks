@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
 /** Internal cover shared by Tokyu doors, route glass, direction glass and end glass. */
-public final class TokyuPsdTopBlock extends BlockPSDTop {
+public final class TokyuPsdTopBlock extends DirectionalCoverBlock {
 	// YMTR also gives the two ends of a glass run side=left/right.
 	static final BooleanProperty ABOVE_DOOR = BooleanProperty.create("above_door");
 

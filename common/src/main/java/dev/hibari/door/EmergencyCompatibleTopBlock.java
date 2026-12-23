@@ -1,6 +1,5 @@
 package dev.hibari.door;
 
-import mtr.block.BlockPSDTop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -10,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
 /** A swinging support is not a YMTR glass block. Keep its cover fixed until the support is removed. */
-abstract class EmergencyCompatibleTopBlock extends BlockPSDTop {
+abstract class EmergencyCompatibleTopBlock extends DirectionalCoverBlock {
 	@Override
 	public @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
 			LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
