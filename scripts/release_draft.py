@@ -20,7 +20,7 @@ MOD_ID = "hibarirail"
 TARGETS = {
     "ymtr": ("1.20.1", "YMTR", "YMTR"),
     "mtr3": ("1.18.2", "MTR3", "MTR 3"),
-    "mtr4": ("1.20.1", "MTR4", "MTR 4"),
+    "mtr4": ("1.20.1", "MTR4", "MTR 4.0.5"),
 }
 LOADERS = ("Fabric", "Forge")
 
@@ -58,21 +58,18 @@ def config(text):
     for line in text.splitlines():
         key, sep, value = line.partition("=")
         key = key.strip()
-        if not (key.startswith("mod_version_") or key == "mtr_release_source"):
+        if not key.startswith("mod_version_"):
             continue
         require(sep and key not in values, f"Invalid or repeated setting: {key}")
         values[key] = value.strip()
-    source = values.pop("mtr_release_source", "")
     if not values:  # Initial migration from the last Minecraft-prefixed release.
-        return {"ymtr": "1.1.1"}, None
+        return {"ymtr": "1.1.1"}
     expected = {"mod_version_" + key for key in TARGETS}
     require(values.keys() == expected, f"Missing or unknown targets: {sorted(expected ^ values.keys())}")
     versions = {key: values["mod_version_" + key] for key in TARGETS if values["mod_version_" + key]}
     for version in versions.values():
         parse_version("v" + version, "1.20.1")
-    if "mtr4" in versions:
-        require(re.fullmatch(r"[0-9a-f]{40}", source), "Pin the separate experimental source to a full commit SHA")
-    return versions, source
+    return versions
 
 
 def changed(previous, current):
@@ -92,11 +89,10 @@ def version_groups(versions, targets):
     return groups
 
 
-def make_spec(tag, version, sha, keys, versions, batch_tags, source, destination_info=None):
+def make_spec(tag, version, sha, keys, versions, batch_tags, destination_info=None):
     return {"tag": tag, "version": version, "sha": sha, "versions": versions,
-            "builds": [{"target": key, "sha": source if key == "mtr4" else sha} for key in keys],
-            "batch_tags": batch_tags, "mtr4_sha": source if "mtr4" in keys else "",
-            **(destination_info or {})}
+            "builds": [{"target": key, "sha": sha} for key in keys],
+            "batch_tags": batch_tags, **(destination_info or {})}
 
 
 def jar_name(key, loader, version):
@@ -169,11 +165,11 @@ def plan():
     destination_info = {}
     if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
         if not tag:
-            versions, source = config((ROOT / "gradle.properties").read_text(encoding="utf-8"))
+            versions = config((ROOT / "gradle.properties").read_text(encoding="utf-8"))
             targets = list(versions)
             groups = version_groups(versions, targets)
             batch_tags = {key: "v" + versions[key] for key in targets}
-            return [make_spec("v" + version, version, sha, keys, versions, batch_tags, source)
+            return [make_spec("v" + version, version, sha, keys, versions, batch_tags)
                     for version, keys in groups.items()]
         version = parse_version(tag, "1.20.1")
         # A draft has a tag name but usually no Git ref. Pin its ID and state across the build.
@@ -191,23 +187,23 @@ def plan():
             require(obj["type"] == "commit", "Expected a tag pointing to a commit")
             sha = obj["sha"]
         if tag.startswith("1.20.1-"):
-            versions, source = {"ymtr": version}, None
+            versions = {"ymtr": version}
         else:
-            versions, source = config(properties_at(sha))
+            versions = config(properties_at(sha))
         targets = [key for key, value in versions.items() if value == version]
         require(targets, "No target matches this tag")
         batch_tags = {key: tag for key in targets}
-        return [make_spec(tag, version, sha, targets, versions, batch_tags, source, destination_info)]
+        return [make_spec(tag, version, sha, targets, versions, batch_tags, destination_info)]
     else:
         require(os.environ["GITHUB_EVENT_NAME"] == "push" and not tag, "Unexpected event")
-        previous, _ = config(properties_at(os.environ["BEFORE"]))
-        versions, source = config((ROOT / "gradle.properties").read_text(encoding="utf-8"))
+        previous = config(properties_at(os.environ["BEFORE"]))
+        versions = config((ROOT / "gradle.properties").read_text(encoding="utf-8"))
         targets = changed(previous, versions)
         if not targets:
             return []
         groups = version_groups(versions, targets)
         batch_tags = {key: "v" + versions[key] for key in targets}
-        return [make_spec("v" + version, version, sha, keys, versions, batch_tags, source)
+        return [make_spec("v" + version, version, sha, keys, versions, batch_tags)
                 for version, keys in groups.items()]
 
 

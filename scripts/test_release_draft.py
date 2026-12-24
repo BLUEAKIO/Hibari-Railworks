@@ -14,8 +14,7 @@ PIN = 'b' * 40
 
 
 def settings(**values):
-    return '\n'.join([f'mtr_release_source={PIN}'] +
-                     [f'mod_version_{k}={values.get(k, "")}' for k in draft.TARGETS])
+    return '\n'.join([f'mod_version_{k}={values.get(k, "")}' for k in draft.TARGETS])
 
 
 def asset(name, size=1):
@@ -53,7 +52,7 @@ class ReleaseDraftTest(unittest.TestCase):
             self.assertEqual(len(specs), 1)
             spec = specs[0]
             self.assertEqual(spec['tag'], 'v1.2.0')
-            self.assertEqual(spec['builds'], [{'target': target, 'sha': PIN if target == 'mtr4' else SHA}])
+            self.assertEqual(spec['builds'], [{'target': target, 'sha': SHA}])
         specs = self.select(**dict.fromkeys(draft.TARGETS, '1.2.0'))
         self.assertEqual(len(specs), 1)
         spec = specs[0]
@@ -64,10 +63,8 @@ class ReleaseDraftTest(unittest.TestCase):
         self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0', 'v1.3.0-rc.1'])
         self.assertEqual([spec['builds'] for spec in specs], [
             [{'target': 'ymtr', 'sha': SHA}, {'target': 'mtr3', 'sha': SHA}],
-            [{'target': 'mtr4', 'sha': PIN}],
+            [{'target': 'mtr4', 'sha': SHA}],
         ])
-        self.assertEqual(specs[0]['mtr4_sha'], '')
-        self.assertEqual(specs[1]['mtr4_sha'], PIN)
         self.assertEqual(specs[0]['batch_tags'], {'ymtr': 'v1.3.0', 'mtr3': 'v1.3.0', 'mtr4': 'v1.3.0-rc.1'})
         body = draft.notes([], specs[0]['versions'], ['ymtr', 'mtr3'], 'v1.3.0', specs[0]['batch_tags'])
         self.assertEqual(body.count('/download/v1.3.0/'), 4)
@@ -79,12 +76,10 @@ class ReleaseDraftTest(unittest.TestCase):
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG=''):
             specs = draft.plan()
         self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0', 'v1.3.0-rc.1'])
-        self.assertEqual(specs[0]['mtr4_sha'], '')
-        self.assertEqual(specs[1]['mtr4_sha'], PIN)
         self.api.assert_not_called()
 
     def test_both_main_targets_follow_the_same_commit(self):
-        values = settings(ymtr='1.2.0', mtr3='1.2.0').replace(PIN, '')
+        values = settings(ymtr='1.2.0', mtr3='1.2.0')
         (self.root / 'gradle.properties').write_text(values, encoding='utf-8')
         self.assertEqual(draft.plan()[0]['builds'], [{'target': name, 'sha': SHA} for name in ('ymtr', 'mtr3')])
         self.previous.return_value = values
@@ -157,8 +152,6 @@ class ReleaseDraftTest(unittest.TestCase):
                 self.select(**values)
         with self.assertRaises(ValueError):
             draft.config(settings(ymtr='1.2.0') + '\nmod_version_ymtr=1.2.1')
-        with self.assertRaises(ValueError):
-            draft.config(settings(ymtr='1.2.0', mtr4='1.2.0').replace(PIN, 'main'))
 
     def test_mtr3_release_filenames_and_older_downloads(self):
         version = '1.2.0'

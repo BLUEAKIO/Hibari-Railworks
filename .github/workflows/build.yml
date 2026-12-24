@@ -14,8 +14,13 @@ jobs:
         include:
           - game: '1.20.1'
             checks: ''
+            args: ''
           - game: '1.18.2'
             checks: '--legacy'
+            args: ''
+          - game: '1.20.1'
+            checks: '--mtr4'
+            args: '-Pmtr4=true'
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -44,25 +49,20 @@ jobs:
       - name: Fetch and verify MTR 3.2.2-hotfix-1
         if: matrix.game == '1.18.2'
         run: python3 scripts/fetch_mtr_1182.py
+      - name: Fetch and verify MTR 4.0.5
+        if: matrix.checks == '--mtr4'
+        run: python3 scripts/fetch_mtr_405.py
       - name: Build both loaders
-        run: ./gradlew build -Pminecraft_version=${{ matrix.game }}
+        run: ./gradlew build -Pminecraft_version=${{ matrix.game }} ${{ matrix.args }}
       - name: Verify distributable jars and railway API
         run: |
-          python3 scripts/check_extshape_compat.py ${{ matrix.checks }}
-          python3 scripts/check_ymtr_compat.py ${{ matrix.checks }}
-      - name: Read the pinned MTR 4 source revision
-        if: matrix.game == '1.20.1'
-        id: experimental
-        run: |
-          revision=$(sed -n 's/^mtr_release_source=//p' gradle.properties)
-          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-          echo "sha=$revision" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v6
-        if: matrix.game == '1.20.1'
-        with:
-          ref: ${{ steps.experimental.outputs.sha }}
-          path: build/experimental
-          persist-credentials: false
-      - name: Check public names in the pinned MTR 4 sources
-        if: matrix.game == '1.20.1'
-        run: python3 scripts/check_public_names.py --source-root build/experimental
+          if [ "${{ matrix.checks }}" = '--mtr4' ]; then
+            for loader in fabric forge; do
+              jars=( "$loader"/build/1.20.1-mtr4/libs/*-MTR4.jar )
+              test "${#jars[@]}" -eq 1
+              python3 scripts/check_mtr_405.py "$loader" "${jars[0]}"
+            done
+          else
+            python3 scripts/check_extshape_compat.py ${{ matrix.checks }}
+            python3 scripts/check_ymtr_compat.py ${{ matrix.checks }}
+          fi

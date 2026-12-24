@@ -149,15 +149,17 @@ GitHub Actions、显式传入 `-Pmod_version=<版本>` 或无 `.git` 的源码�
 
 1.20.1 + YMTR 的正式包输出到 `fabric/build/libs` 和 `forge/build/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<模组版本>-YMTR.jar`。推送及 PR 工作流构建并检查两端；发布流程只上传验证通过的安装包。
 
+1.20.1 + 原版 MTR 4.0.5 先运行 `python scripts/fetch_mtr_405.py`，再运行 `gradlew.bat build -Pmtr4=true`；输出到 `fabric/build/1.20.1-mtr4/libs` 和 `forge/build/1.20.1-mtr4/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<模组版本>-MTR4.jar`，可用 `python scripts/check_mtr_405.py <fabric|forge> <jar>` 检查。
+
 ### 发布草稿
 
 在 `main` 分支的 `gradle.properties` 中只改本次要发布的版本号，不写 v。同一版本的目标共用一份草稿和 Tag；同一次推送里出现不同版本时，工作流按版本分组，各自生成对应草稿和 Tag。普通开发构建仍使用 `mod_version`，不影响发布。
 
 - `mod_version_ymtr`：1.20.1 + YMTR，源码取触发工作流的提交。
 - `mod_version_mtr3`：1.18.2 + MTR 3.2.2-hotfix-1，同样使用触发工作流的提交。
-- `mod_version_mtr4`：1.20.1 + MTR 4.0.6，使用 `mtr_release_source` 固定的完整提交号。只更新源码引用不会发布新版本。
+- `mod_version_mtr4`：1.20.1 + 原版 MTR 4.0.5，使用触发工作流的提交，构建时传入 `-Pmtr4=true`。
 
-推送时会同时检查主线和上述固定提交的公开命名。可用 `python scripts/check_public_names.py` 检查当前工作树，或用 `--source-root` 指定另一份检出的源码；命令末尾可附加待检查的 JAR 路径。双端发行包检查也会检查包内文件名和内容。
+推送时会检查当前工作树的公开命名。可用 `python scripts/check_public_names.py` 检查当前工作树；命令末尾可附加待检查的 JAR 路径。双端发行包检查也会检查包内文件名和内容。
 
 每个组合首次发布前留空，发布后保留上次版本号。两项一起改成 1.2.0 会生成一份 `v1.2.0` 草稿，包含两版各自的 Fabric、Forge 共四个安装包；如果同时把 MTR 4 填成 `1.3.0-rc.1`，同一提交会再生成一份 `v1.3.0-rc.1` 预发布草稿。每组版本都必须是新的未使用版本号，不要提前清空旧值或复用已发布的版本号。
 
