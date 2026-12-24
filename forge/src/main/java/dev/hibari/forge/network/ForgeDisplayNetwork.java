@@ -41,7 +41,7 @@ import java.util.function.Supplier;
 /** Forge transport for shared display data and server-authoritative door numbering. */
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
-	private static final String VERSION = "7";
+	private static final String VERSION = "8";
 	private static final StationCodeService CODES = new StationCodeService();
 	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(

@@ -12,22 +12,30 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
 public final class DoorSettingsService {
-	public record Open(int token, ResourceLocation dimension, BlockPos pos, boolean byDefault, DoorSettings settings) {
+	public record Open(int token, ResourceLocation dimension, BlockPos pos, boolean byDefault, DoorSettings settings, int count, boolean mixed) {
 		public void write(FriendlyByteBuf buffer) {
 			buffer.writeVarInt(token).writeResourceLocation(dimension);
-			buffer.writeBlockPos(pos).writeBoolean(byDefault);
+			buffer.writeBlockPos(pos);
+			buffer.writeBoolean(byDefault);
+			buffer.writeVarInt(count);
+			buffer.writeBoolean(mixed);
 			settings.write(buffer);
 		}
 
 		public static Open read(FriendlyByteBuf buffer) {
-			return new Open(buffer.readVarInt(), buffer.readResourceLocation(), buffer.readBlockPos(), buffer.readBoolean(), DoorSettings.read(buffer));
+			int token = buffer.readVarInt();
+			ResourceLocation dimension = buffer.readResourceLocation();
+			BlockPos pos = buffer.readBlockPos();
+			boolean byDefault = buffer.readBoolean();
+			int count = buffer.readVarInt();
+			boolean mixed = buffer.readBoolean();
+			return new Open(token, dimension, pos, byDefault, DoorSettings.read(buffer), count, mixed);
 		}
 	}
 
@@ -40,22 +48,24 @@ public final class DoorSettingsService {
 		public static Edit read(FriendlyByteBuf buffer) { return new Edit(buffer.readVarInt(), DoorSettings.read(buffer)); }
 	}
 
-	private record Session(Open open, InteractionHand hand, WeakReference<DoorSettings.Target> target, long expires) { }
+	private record Session(Open open, InteractionHand hand, DoorAssembly.Group group, long expires) { }
 	private final Map<UUID, Session> sessions = new HashMap<>();
 	private final PacketRateLimiter edits = new PacketRateLimiter(4, 2);
 	private int nextToken;
 
 	public boolean interact(Player player, Level level, InteractionHand hand, BlockPos pos, BiConsumer<ServerPlayer, Open> send) {
 		if (!(player.getItemInHand(hand).getItem() instanceof UtilityKeyItem)) return false;
-		DoorSettings.Target target = DoorPair.clicked(level, pos);
-		if (target == null) return false;
+		if (level.isClientSide) return DoorAssembly.mayOpen(level, pos);
+		DoorAssembly.Group group = DoorAssembly.at(level, pos);
+		if (group == null) return false;
 		if (player instanceof ServerPlayer serverPlayer) {
-			if (!canEdit(serverPlayer, pos, hand)) {
+			if (!canEdit(serverPlayer, pos, hand) || !canEditGroup(serverPlayer, group)) {
 				serverPlayer.displayClientMessage(Component.translatable("gui.hibarirail.door_settings.denied"), true);
 				return true;
 			}
-			Open open = new Open(++nextToken, level.dimension().location(), pos.immutable(), target.warningByDefault(), target.settings());
-			sessions.put(player.getUUID(), new Session(open, hand, new WeakReference<>(target), level.getGameTime() + 6000));
+			Open open = new Open(++nextToken, level.dimension().location(), pos.immutable(),
+					group.byDefault(), group.settings(), group.doors().size(), group.mixed());
+			sessions.put(player.getUUID(), new Session(open, hand, group, level.getGameTime() + 6000));
 			send.accept(serverPlayer, open);
 		}
 		return true;
@@ -69,10 +79,11 @@ public final class DoorSettingsService {
 		sessions.remove(player.getUUID());
 		Open open = session.open;
 		var level = player.serverLevel();
-		DoorSettings.Target target = session.target.get();
-		boolean valid = target != null && level.getGameTime() <= session.expires && level.dimension().location().equals(open.dimension)
-				&& canEdit(player, open.pos, session.hand) && DoorPair.clicked(level, open.pos) == target && target.settings().equals(open.settings);
-		if (valid) target.setSettings(edit.settings);
+		boolean valid = level.getGameTime() <= session.expires && level.dimension().location().equals(open.dimension)
+				&& canEdit(player, open.pos, session.hand)
+				&& canEditGroup(player, session.group)
+				&& session.group.unchanged(DoorAssembly.at(level, open.pos));
+		if (valid) session.group.apply(edit.settings);
 		player.displayClientMessage(Component.translatable(valid ? "gui.hibarirail.door_settings.saved" : "gui.hibarirail.door_settings.expired"), true);
 	}
 
@@ -80,6 +91,10 @@ public final class DoorSettingsService {
 		return !player.isRemoved() && player.isAlive() && player.getItemInHand(hand).getItem() instanceof UtilityKeyItem
 				&& pos.distToCenterSqr(player.getEyePosition()) <= 64 && player.serverLevel().mayInteract(player, pos)
 				&& DoorNumbering.canEdit(player);
+	}
+
+	private static boolean canEditGroup(ServerPlayer player, DoorAssembly.Group group) {
+		return group.doors().stream().allMatch(door -> player.serverLevel().mayInteract(player, door.anchor()));
 	}
 
 	public void forget(UUID player) { sessions.remove(player); edits.remove(player); }

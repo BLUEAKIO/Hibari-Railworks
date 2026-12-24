@@ -95,7 +95,7 @@ public final class DoorSettingsScreen extends Screen {
 		button(left + half + 4, footer + 44, half, Component.translatable(PREFIX + "save"), () -> {
 			send.accept(new Edit(open.token(), draft));
 			onClose();
-		}).active = !draft.equals(open.settings());
+		}).active = open.mixed() || !draft.equals(open.settings());
 	}
 
 	private Button button(int left, int row, int span, Component label, Runnable action) {
@@ -110,8 +110,8 @@ public final class DoorSettingsScreen extends Screen {
 	@Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 		renderBackground(graphics);
 		graphics.drawCenteredString(font, title, width / 2, top, 0xFFFFFF);
-		graphics.drawCenteredString(font, Component.translatable(PREFIX + "scope", open.pos().toShortString()), width / 2, top + 16, 0xB6C8D9);
-		graphics.drawCenteredString(font, Component.translatable(PREFIX + "hint"), width / 2, footer + 3, 0xBBBBBB);
+		graphics.drawCenteredString(font, Component.translatable(PREFIX + "scope", open.count(), open.pos().toShortString()), width / 2, top + 16, 0xB6C8D9);
+		graphics.drawCenteredString(font, Component.translatable(PREFIX + (open.mixed() ? "mixed" : "hint")), width / 2, footer + 3, 0xBBBBBB);
 		super.render(graphics, mouseX, mouseY, delta);
 	}
 

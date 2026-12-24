@@ -2,6 +2,7 @@ package dev.hibari.door.lamp;
 
 import dev.hibari.door.HoshinoApgTracks;
 import dev.hibari.door.settings.DoorSettings;
+import dev.hibari.door.settings.DoorAssemblyRegression;
 import dev.hibari.door.settings.DoorSettingsService;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ public final class DoorSettingsRegression {
 	private DoorSettingsRegression() { }
 
 	public static void run() {
+		DoorAssemblyRegression.run();
 		CompoundTag tag = new CompoundTag();
 		tag.putBoolean("redstone_open", true);
 		var defaults = DoorSettings.load(tag);
@@ -35,7 +37,7 @@ public final class DoorSettingsRegression {
 				check(DoorSettings.load(buffer.readNbt()).equals(settings), "persistence");
 				check(settings.enabled(true) == (mode != DoorSettings.Warning.OFF), "default on");
 				check(settings.enabled(false) == (mode == DoorSettings.Warning.ON), "default off");
-				var open = new DoorSettingsService.Open(7, new ResourceLocation("minecraft", "overworld"), new BlockPos(-10, 78, 20), true, settings);
+				var open = new DoorSettingsService.Open(7, new ResourceLocation("minecraft", "overworld"), new BlockPos(-10, 78, 20), true, settings, 3, true);
 				var edit = new DoorSettingsService.Edit(7, settings);
 				open.write(buffer);
 				edit.write(buffer);
