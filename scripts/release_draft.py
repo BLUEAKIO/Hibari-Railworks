@@ -76,7 +76,7 @@ def config(text):
 
 
 def changed(previous, current):
-    require(previous.keys() <= current.keys(), "Do not silently remove an existing download")
+    require(current, "Do not silently remove an existing download")
     targets = [key for key, value in current.items() if previous.get(key) != value]
     for key in targets:
         version = current[key]

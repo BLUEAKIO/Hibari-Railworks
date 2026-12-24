@@ -93,6 +93,16 @@ class ReleaseDraftTest(unittest.TestCase):
                                     {'object': {'type': 'commit', 'sha': PIN}}]
             self.assertEqual(draft.plan()[0]['builds'], [{'target': name, 'sha': PIN} for name in ('ymtr', 'mtr3')])
 
+    def test_clearing_target_does_not_trigger_release(self):
+        self.previous.return_value = settings(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
+        self.assertEqual(self.select(ymtr='1.3.0', mtr3='1.3.0'), [])
+
+    def test_clearing_target_keeps_other_changes(self):
+        self.previous.return_value = settings(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
+        specs = self.select(ymtr='1.4.0', mtr3='1.3.0')
+        self.assertEqual([spec['tag'] for spec in specs], ['v1.4.0'])
+        self.assertEqual(specs[0]['builds'], [{'target': 'ymtr', 'sha': SHA}])
+
     def test_manual_draft_upload_keeps_id_notes_and_existing_files(self):
         self.previous.return_value = settings(ymtr='1.2.0', mtr3='1.2.0')
         files = [draft.jar_name(key, loader, '1.2.0') for key in ('ymtr', 'mtr3') for loader in draft.LOADERS]
