@@ -1,0 +1,169 @@
+package dev.hibari.door.number;
+
+import dev.hibari.common.PacketRateLimiter;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Shared, server-authoritative selection and persistence. Loader code only transports packets. */
+public final class DoorNumberService {
+	public static final int MAX_SYNC_ENTRIES = DoorNumbering.MAX_GROUPS;
+	private final Map<UUID, Selection> SELECTIONS = new HashMap<>();
+	private final PacketRateLimiter queries = new PacketRateLimiter(1024, 512);
+	private final PacketRateLimiter applications = new PacketRateLimiter(2, 1);
+	private final PacketRateLimiter selectionsLimit = new PacketRateLimiter(4, 2);
+	private final String namespace;
+	private final Transport transport;
+
+	public DoorNumberService(String namespace, Transport transport) {
+		this.namespace = namespace;
+		this.transport = transport;
+	}
+
+	/** Called on the network thread, before allocating a server-thread task. */
+	public boolean allowQuery(UUID player, int count) {
+		return count > 0 && count <= MAX_SYNC_ENTRIES && queries.allow(player, count);
+	}
+
+	public boolean allowApply(UUID player) { return applications.allow(player, 1); }
+
+	public void forget(UUID player) {
+		SELECTIONS.remove(player);
+		queries.remove(player);
+		applications.remove(player);
+		selectionsLimit.remove(player);
+	}
+
+	public void clear() {
+		SELECTIONS.clear();
+		queries.clear();
+		applications.clear();
+		selectionsLimit.clear();
+	}
+
+	public void query(ServerPlayer player, List<BlockPos> anchors) {
+		if (player.isRemoved()) return;
+		ServerLevel level = player.serverLevel();
+		DoorNumbers numbers = DoorNumbers.get(level);
+		transport.sync(player, anchors.stream().map(pos -> level.hasChunkAt(pos)
+				&& pos.distSqr(player.blockPosition()) <= 192 * 192
+				&& pos.equals(DoorNumbering.anchor(level, pos))
+				? Entry.saved(numbers, pos) : new Entry(pos, "", "")).toList());
+	}
+
+	public void select(ServerPlayer player, BlockPos clicked) {
+		if (player.isRemoved() || !selectionsLimit.allow(player.getUUID(), 1)) return;
+		if (!DoorNumberTarget.canEdit(player)) {
+			message(player, "door_number_permission");
+			return;
+		}
+		if (player.isShiftKeyDown()) {
+			SELECTIONS.remove(player.getUUID());
+			message(player, "door_number_reset");
+			return;
+		}
+		final ServerLevel level = player.serverLevel();
+		final BlockPos anchor = DoorNumbering.anchor(level, clicked);
+		if (anchor == null) {
+			message(player, "door_number_not_door");
+			return;
+		}
+		final Selection current = SELECTIONS.get(player.getUUID());
+		if (current == null || current.preview != null || !current.dimension.equals(level.dimension())) {
+			SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), anchor, null));
+			message(player, "door_number_first");
+			return;
+		}
+		final List<BlockPos> groups = DoorNumbering.groups(level, current.first, anchor);
+		if (groups.isEmpty()) {
+			message(player, "door_number_invalid_range");
+			return;
+		}
+		SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), current.first, groups));
+		final DoorNumbers saved = DoorNumbers.get(level);
+		transport.preview(player, groups.stream()
+				.map(pos -> Entry.saved(saved, pos)).toList(),
+				DoorNumberTarget.isGuangzhou(level.getBlockState(groups.get(0)).getBlock()));
+	}
+
+	public void apply(ServerPlayer player, String start, List<String> inside, List<String> outside) {
+		final Selection selection = SELECTIONS.get(player.getUUID());
+		if (selection == null || selection.preview == null || !selection.dimension.equals(player.level().dimension())
+				|| player.isRemoved() || !DoorNumberTarget.canEdit(player)
+				|| !(player.getMainHandItem().getItem() instanceof DoorNumberToolItem
+						|| player.getOffhandItem().getItem() instanceof DoorNumberToolItem)) {
+			result(player, false, 0);
+			return;
+		}
+		final ServerLevel level = player.serverLevel();
+		final List<BlockPos> current = DoorNumbering.groups(level, selection.first,
+				selection.preview.get(selection.preview.size() - 1));
+		if (!current.equals(selection.preview) || DoorNumbering.labels(start, current.size()).isEmpty()
+				|| inside.size() != current.size() || outside.size() != current.size()) {
+			result(player, false, 0);
+			return;
+		}
+		for (int i = 0; i < current.size(); i++) {
+			if (!DoorNumbering.validLabel(inside.get(i), false)
+					|| !DoorNumbering.validLabel(outside.get(i), true)) {
+				result(player, false, 0);
+				return;
+			}
+		}
+		final DoorNumbers numbers = DoorNumbers.get(level);
+		numbers.setBatchCodes(current, inside, outside);
+		level.getDataStorage().save();
+		try {
+			final var disk = level.getDataStorage().readTagFromDisk(DoorNumbers.DATA_NAME,
+					SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+			if (disk == null) throw new IOException("Door-number data file is missing after save");
+			final var entries = disk.getCompound("data").getCompound("numbers");
+			final var outsideEntries = disk.getCompound("data").getCompound("outside_numbers");
+			for (int i = 0; i < current.size(); i++) {
+				final String key = Long.toString(current.get(i).asLong());
+				if (!inside.get(i).equals(entries.getString(key))
+						|| !outside.get(i).equals(outsideEntries.getString(key))) {
+					throw new IOException("Door-number data differs from the saved preview");
+				}
+			}
+		} catch (IOException | RuntimeException exception) {
+			numbers.setDirty();
+			org.slf4j.LoggerFactory.getLogger(DoorNumberService.class).error("Could not confirm door-number save", exception);
+			result(player, false, 0);
+			return;
+		}
+		SELECTIONS.remove(player.getUUID());
+		final List<Entry> updated = current.stream().map(pos -> Entry.saved(numbers, pos)).toList();
+		for (final ServerPlayer watcher : level.players()) transport.sync(watcher, updated);
+		result(player, true, current.size());
+	}
+
+	private void result(ServerPlayer player, boolean success, int count) { transport.result(player, success, count); }
+
+	private void message(ServerPlayer player, String key) {
+		player.displayClientMessage(Component.translatable("message." + namespace + "." + key), true);
+	}
+
+	public record Entry(BlockPos anchor, String inside, String outside) {
+		private static Entry saved(DoorNumbers numbers, BlockPos pos) {
+			return new Entry(pos, numbers.get(pos), numbers.getOutside(pos));
+		}
+	}
+	private record Selection(ResourceKey<Level> dimension, BlockPos first, List<BlockPos> preview) { }
+
+	public interface Transport {
+		void preview(ServerPlayer player, List<Entry> entries, boolean guangzhou);
+		void sync(ServerPlayer player, List<Entry> entries);
+		void result(ServerPlayer player, boolean success, int count);
+	}
+}

@@ -51,6 +51,7 @@ sourceSets.client.java.srcDir(rootProject.file('common/src/client/java'))
 
 // Use the same archive for Loom's compile classpath and Fabric's development loader.
 def railJar = hibariRailJar
+if (mtr4Target && !railJar.isFile()) throw new GradleException('Run python scripts/fetch_mtr_405.py')
 if (!railJar.isFile()) {
 	throw new GradleException("Missing $railJar" + (legacyMtr ? '; run python scripts/fetch_mtr_1182.py' : ''))
 }
@@ -66,7 +67,7 @@ if (railMetadata?.id != 'mtr' || railMetadata.version != project.railVersion) {
 	throw new GradleException("Expected mtr ${project.railVersion} in $railJar, found ${railMetadata?.id} ${railMetadata?.version}")
 }
 
-if (!legacyMtr) {
+if (!legacyMtr && !mtr4Target) {
 	def modsDir = layout.buildDirectory.dir('ymtr-runtime/mods')
 	def prepareMods = tasks.register('prepareYmtrRuntimeMods', Sync) {
 		description = 'Stage the selected YMTR and other local Fabric mods for development'
@@ -94,20 +95,20 @@ dependencies {
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
-	if (!legacyMtr) modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
-	if (legacyMtr) modImplementation files(railJar)
+	if (!legacyMtr && !mtr4Target) modImplementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
+	if (legacyMtr || mtr4Target) modImplementation files(railJar)
 	else modCompileOnly files(railJar)
 	// Sodium 0.5.x compiles chunks through its own BlockRenderContext. This
 	// compile-only dependency is never bundled; the optional mixin config is
 	// disabled when Sodium is absent.
-	if (!legacyMtr) modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
+	if (!legacyMtr && !mtr4Target) modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
 	compileOnly "io.github.llamalad7:mixinextras-fabric:${project.mixinextras_version}"
 	// Keep both APIs on the compile classpath without bundling either mod.
 	def yjcmJar = new File(localMods, project.yjcm_jar)
 	def anteJar = new File(localMods, project.ante_jar)
-	if (!legacyMtr && yjcmJar.isFile()) modCompileOnly files(yjcmJar)
+	if (!legacyMtr && !mtr4Target && yjcmJar.isFile()) modCompileOnly files(yjcmJar)
 	// ANTE remains an external runtime dependency; keep its compile-only classpath.
-	if (!legacyMtr && anteJar.isFile()) compileOnly files(anteJar)
+	if (!legacyMtr && !mtr4Target && anteJar.isFile()) compileOnly files(anteJar)
 
 }
 
@@ -144,8 +145,10 @@ tasks.register("guangzhouBranchRegressionTest", JavaExec) {
 }
 
 tasks.named("check") {
-	dependsOn tasks.named("hibariRegressionTest")
-	dependsOn tasks.named("guangzhouBranchRegressionTest")
+	if (!mtr4Target) {
+		dependsOn tasks.named("hibariRegressionTest")
+		dependsOn tasks.named("guangzhouBranchRegressionTest")
+	}
 }
 
 processResources {
@@ -231,3 +234,4 @@ if (project.hasProperty('hibariRuntimeChecks')) {
 }
 
 if (legacyMtr) apply from: '../gradle/hibari-legacy.gradle'
+if (mtr4Target) apply from: '../gradle/hibari-mtr4.gradle'

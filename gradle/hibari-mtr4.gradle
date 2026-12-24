@@ -1,0 +1,157 @@
+if (project.hasProperty('hibariRuntimeChecks')) throw new GradleException('YMTR runtime fixtures cannot run on MTR 4')
+if (!hibariRailJar.isFile()) throw new GradleException('Run python scripts/fetch_mtr_405.py')
+
+def fabric = project.name == 'fabric'
+def mappedFacilities = tasks.register('mapMtr4Facilities', Sync) {
+	into layout.buildDirectory.dir('generated/mtr4Facilities')
+	filteringCharset = 'UTF-8'
+	from(rootProject.file('common/src/main/java')) {
+		include '**/EmergencyDoorSet.java', '**/SwingEmergencyDoor*.java', '**/PsdDisplayBlockEntity.java', '**/EmergencyDoorTopBlockEntity.java'
+		filter { String line ->
+			line.replace('import mtr.block.', 'import org.mtr.mod.block.')
+					.replaceAll(/BlockPSDTop[.](FACING|SIDE_EXTENDED|PERSISTENT|AIR_LEFT|AIR_RIGHT)\b/, 'BlockPSDTop.$1.data')
+					.replace('BlockEntityType<?> type', 'BlockEntityType<? extends org.mtr.mapping.mapper.BlockEntityExtension> type')
+					.replace('BlockPSDTop.TileEntityRouteBase', 'BlockPSDTop.BlockEntityBase')
+					.replace('super(type, pos, state);', 'super(new org.mtr.mapping.holder.BlockEntityType<>(type), new org.mtr.mapping.holder.BlockPos(pos), new org.mtr.mapping.holder.BlockState(state));')
+		}
+	}
+	from(rootProject.file('common/src/main/java')) {
+		include '**/DoorPair.java', '**/DoorAssembly.java'
+		filter { String line ->
+			line.replace('import mtr.block.', 'import org.mtr.mod.block.')
+					.replace('import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;', 'import org.mtr.mod.block.IBlock.DoubleBlockHalf;')
+					.replaceAll(/BlockPSDAPGDoorBase[.](HALF|SIDE|FACING)\b/, 'BlockPSDAPGDoorBase.$1.data')
+					.replace('BlockPSDTop.FACING', 'BlockPSDTop.FACING.data')
+		}
+	}
+}
+def mappedDoors = tasks.register('mapMtr4Doors', Sync) {
+	into layout.buildDirectory.dir('generated/mtr4Doors')
+	from(rootProject.file('common/src/main/java')) { include '**/GlassWaistRun.java' }
+	from(rootProject.file('common/src/client/java')) {
+		include '**/PsdGlassRows.java', '**/PsdLampRenderer.java', '**/DoorLeafMesh.java', '**/DoorLeafModel.java'
+		include '**/SwingEmergencyRenderer.java', '**/DoorSettingsScreen.java'
+		include '**/AsyncPsdTextureCache.java', '**/NativeImageTransfer.java'
+		include '**/GroundGuideQuad.java', '**/GroundGuideRows.java', '**/PsdRenderBounds.java', '**/StationCodeSnapshot.java', '**/StationCodeDisplay.java', '**/StationCodePreview.java'
+	}
+	from(rootProject.file('common/src/client/java')) {
+		include '**/OutsideDoorNumberRenderer.java'
+		filter { String line ->
+			line.replace('import mtr.block.', 'import org.mtr.mod.block.')
+					.replace('import dev.hibari.door.HoshinoApgDoorBlock;', 'import dev.hibari.door.PlatformDesign;')
+					.replace('import dev.hibari.door.MainApgDoorBlockEntity;', 'import dev.hibari.door.HibariRailworksFacilities;')
+					.replace('BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase', 'HibariRailworksFacilities.DoorEntity')
+					.replace('entity instanceof MainApgDoorBlockEntity', 'HibariRailworksFacilities.design(state.getBlock()) == PlatformDesign.DEFAULT_APG')
+					.replace('state.getBlock() instanceof HoshinoApgDoorBlock', 'HibariRailworksFacilities.design(state.getBlock()) == PlatformDesign.HOSHINO_APG')
+					.replaceAll(/BlockPSDAPGDoorBase[.](HALF|SIDE|FACING)\b/, 'BlockPSDAPGDoorBase.$1.data')
+		}
+	}
+	if (fabric) from('src/client/java') {
+		include '**/DoorGlassModels.java', '**/HoshinoPsdLayeredModel.java', '**/LanzhouPsdLayeredModel.java'
+	}
+	filteringCharset = 'UTF-8'
+	filter { String line ->
+		line.replace('import mtr.block.IBlock.EnumSide;', 'import org.mtr.mod.block.IBlock.EnumSide;')
+				.replace('import mtr.block.BlockPSDAPGBase;', 'import org.mtr.mod.block.BlockPSDAPGBase;')
+				.replace('import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;', 'import org.mtr.mod.block.IBlock.DoubleBlockHalf;')
+				.replace('state.getValue(BlockPSDAPGBase.HALF)', 'state.getValue(BlockPSDAPGBase.HALF.data)')
+				.replace('import mtr.block.BlockPSDAPGDoorBase;', 'import org.mtr.mod.block.BlockPSDAPGDoorBase;')
+				.replace('import mtr.data.IGui;', 'import net.minecraft.client.renderer.LightTexture;')
+				.replace('import mtr.mappings.UtilitiesClient;', 'import com.mojang.math.Axis;')
+				.replace('IGui.MAX_LIGHT_GLOWING', 'LightTexture.FULL_BRIGHT')
+				.replace('lit(int open)', 'lit(double open)')
+				.replace('BlockPSDAPGDoorBase.MAX_OPEN_VALUE', '1.0')
+				.replace('PsdRenderBatch.buffer(buffers, ', 'buffers.getBuffer(')
+				.replace(' || !PsdRenderBatch.visible(buffers, top.getRenderBoundingBox())', '')
+				.replace('GuangzhouGlassWaistRenderer.emergency', 'GuangzhouDoorWaistRenderer.emergency')
+				.replace('PsdRenderBatch.TRANSPARENT', 'null')
+				.replace('PsdClientResources.frame()', 'net.minecraft.Util.getMillis()')
+				.replace('PsdClientResources.expired(upload.lastSeen)', '(net.minecraft.Util.getMillis() - upload.lastSeen > 2000)')
+				.replace('UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());', 'matrices.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));')
+	}
+}
+def shared = ['blocks/', 'HibariRailworksCreativeTabs.java', 'forge/blocks/', 'forge/ForgeCreativeTabs.java',
+		'common/HibariSavedData.java', 'common/LegacyIdentifiers.java']
+shared.addAll(['door/EmergencyDoorAccess.java', 'door/EmergencyDoorBlock.java', 'door/EmergencyDoorPart.java',
+		'door/EmergencyDoorShapes.java', 'door/ApgEmergencyDoorBlock.java',
+		'item/UtilityKeyItem.java', 'common/DoorNumberLabels.java', 'common/PacketRateLimiter.java',
+		'door/settings/DoorSettings.java', 'door/settings/DoorSettingsService.java',
+		'door/lamp/DoorLampRules.java', 'door/lamp/PlatformWarningTracker.java',
+		'door/number/DoorNumberToolItem.java',
+		'client/screen/DoorNumberPreviewScreen.java', 'client/screen/DoorOutsideAutoScreen.java'])
+shared.addAll(['door/HoshinoApgTracks.java', 'door/waist/DoorWaistGeometry.java', 'door/waist/GlassEndWaistShape.java',
+		'door/waist/GlassWaistLayout.java', 'door/waist/GuangzhouDoorWaist.java', 'station/LinePowerSupply.java',
+		'station/StationCodes.java', 'station/StationCodeEdit.java', 'station/BranchEdit.java', 'station/ExpressEdit.java'])
+def oldRoots = sourceSets.main.java.srcDirs*.toPath()
+sourceSets.main.java {
+	srcDir mappedFacilities
+	srcDir rootProject.file('common/src/mtr4/java')
+	srcDir 'src/mtr4/java'
+	if (!fabric) srcDir rootProject.file('common/src/mtr4/client')
+	if (!fabric) srcDir mappedDoors
+	exclude { entry ->
+		!entry.directory && oldRoots.any { entry.file.toPath().startsWith(it) } &&
+				!shared.any { entry.path.startsWith('dev/hibari/' + it) }
+	}
+}
+sourceSets.test.java.setSrcDirs([rootProject.file('common/src/mtr4/test')])
+sourceSets.test.java.srcDir(rootProject.file('fabric/src/test/java'))
+sourceSets.test.java.include '**/PlatformDesignRegression.java', '**/EmergencyDoorRegression.java', '**/DoorNumberRoundTrip.java',
+		'**/DoorSettingsRegression.java', '**/DoorAssemblyRegression.java', '**/TransitTrainRegression.java', '**/StationCodeRoundTrip.java'
+sourceSets.main.resources.srcDir rootProject.file('common/src/mtr4/resources')
+if (fabric) {
+	sourceSets.main.resources.srcDir 'src/mtr4/resources'
+	dependencies { compileOnly 'com.google.code.findbugs:jsr305:3.0.2' }
+	sourceSets.client.java.setSrcDirs(['src/mtr4/client', 'src/client/java', rootProject.file('common/src/mtr4/client'), mappedDoors])
+	sourceSets.client.java.exclude { entry ->
+		!entry.directory && entry.file.toPath().startsWith(file('src/client/java').toPath()) &&
+				!(entry.name in ['DoorNumberPreviewScreen.java', 'DoorOutsideAutoScreen.java'])
+	}
+	tasks.named('processClientResources') {
+		exclude 'hibarirail.sodium.mixins.json'
+		doLast {
+			def config = new File(destinationDir, 'hibarirail.client.mixins.json')
+			def mixins = new groovy.json.JsonSlurper().parse(config)
+			mixins.client = []
+			config.setText(groovy.json.JsonOutput.toJson(mixins), 'UTF-8')
+		}
+	}
+}
+tasks.named('processResources') {
+	exclude 'hibarirail.legacy.mixins.json', 'hibarirail.forge.mixins.json', 'hibarirail.sodium.mixins.json'
+	if (fabric) doLast {
+		def metadata = new File(destinationDir, 'fabric.mod.json')
+		def mod = new groovy.json.JsonSlurper().parse(metadata)
+		mod.depends.minecraft = project.minecraft_version
+		mod.depends.mtr = project.railVersion
+		mod.remove('suggests')
+		mod.entrypoints.client = ['dev.hibari.client.mtr4.TransitClient']
+		mod.mixins = [[config: 'hibarirail.mtr4.common.mixins.json'],
+				[config: 'hibarirail.client.mixins.json', environment: 'client'],
+				[config: 'hibarirail.mtr4.mixins.json', environment: 'client'],
+				[config: 'hibarirail.mtr4.fabric.mixins.json', environment: 'client']]
+		metadata.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mod)), 'UTF-8')
+	}
+}
+
+def archive = tasks.named(fabric ? 'remapJar' : 'jar').flatMap { it.archiveFile }
+def checkMtr4 = tasks.register('checkMtr4Archive', Exec) {
+	group = 'verification'
+	dependsOn(fabric ? 'remapJar' : 'reobfJar')
+	workingDir rootProject.projectDir
+	def python = providers.gradleProperty('psdPython').getOrElse(
+			System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ? 'python' : 'python3')
+	commandLine python, 'scripts/check_mtr_405.py', project.name, archive.get().asFile
+}
+def checkDoors = tasks.register('checkMtr4Doors', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	workingDir layout.buildDirectory.dir('doorChecks')
+	doFirst { workingDir.mkdirs() }
+	mainClass = 'dev.hibari.door.PlatformDesignRegression'
+	args rootProject.file('resources/assets/hibarirail/blockstates').absolutePath
+	args rootProject.file('resources/assets/hibarirail/models/item').absolutePath
+	args file('src/main/java/dev/hibari/door/HibariRailworksFacilities.java').absolutePath
+}
+tasks.named('check') { dependsOn checkMtr4, checkDoors }

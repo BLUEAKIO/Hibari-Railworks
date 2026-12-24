@@ -1,25 +1,42 @@
+
 // Both loader plugins need the target before they configure mappings and source sets.
 // A single Gradle invocation can configure only one Minecraft version.
-def targets = [
-	'1.20.1': [branch: 'YMTR', jarVersion: ymtr_version],
-	'1.18.2': [branch: 'MTR', jarVersion: '1.18.2-3.2.2-hotfix-1']
-]
-targets.each { mc, target ->
-	if (!target.jarVersion.startsWith(mc + '-')) {
-		throw new GradleException("Expected $target.branch for Minecraft $mc, got $target.jarVersion")
+def requestedTasks = gradle.startParameter.taskNames.collect { it.replaceFirst('^:', '') }
+def ymtr = [mc: '1.20.1', branch: 'YMTR', jarVersion: ymtr_version]
+def mtr4 = [mc: '1.20.1', branch: 'MTR4', jarVersion: mtr4_version]
+def mtr3 = [mc: '1.18.2', branch: 'MTR', jarVersion: '1.18.2-3.2.2-hotfix-1']
+def launchTargets = [ymtr, mtr4, mtr3]
+launchTargets.each { target ->
+	if (target.branch == 'MTR4') {
+		if (target.jarVersion != '4.0.5') throw new GradleException('MTR 4 requires 4.0.5')
+		target.version = target.jarVersion
+	} else {
+		if (!target.jarVersion.startsWith(target.mc + '-')) {
+			throw new GradleException("Expected $target.branch for Minecraft $target.mc, got $target.jarVersion")
+		}
+		target.version = target.jarVersion.substring(target.mc.length() + 1)
 	}
-	target.version = target.jarVersion.substring(mc.length() + 1)
 }
-def clientLabel = { loader, mc ->
-	def target = targets[mc]
+def launchTaskName = { loader, target -> "run$loader-$target.mc-$target.branch-$target.version".toString() }
+def useMtr4 = providers.gradleProperty('mtr4').map { it.toBoolean() }.getOrElse(false) ||
+		[Fabric: ':fabric:runClient', Forge: ':forge:runClient'].keySet().any { loader ->
+			launchTaskName(loader, mtr4) in requestedTasks
+		}
+if (useMtr4 && (requestedTasks.any { it.contains('-YMTR-') } || gradle.startParameter.projectProperties.containsKey('ymtr_version'))) {
+	throw new GradleException('Choose either MTR 4 or YMTR, not both.')
+}
+def targets = [
+	'1.20.1': useMtr4 ? mtr4 : ymtr,
+	'1.18.2': mtr3
+]
+def clientLabel = { loader, target ->
 	def dependencies = "$target.branch $target.version"
 	if (loader == 'Fabric') {
 		dependencies += ' + Fabric API'
 	}
-	"Start $loader | Minecraft $mc | $dependencies"
+	"Start $loader | Minecraft $target.mc | $dependencies"
 }
 
-def requestedTasks = gradle.startParameter.taskNames.collect { it.replaceFirst('^:', '') }
 if ('runClient' in requestedTasks) {
 	throw new GradleException('Choose a Hibari task by loader, Minecraft and railway version (see gradlew tasks).')
 }
@@ -30,29 +47,31 @@ if (explicitVersion != null) requestedVersions.add(explicitVersion)
 [Fabric: ':fabric:runClient', Forge: ':forge:runClient'].each { loader, clientTask ->
 	def defaultName = "run${loader}Client".toString()
 	tasks.register(defaultName) {
-		description = clientLabel(loader, project.minecraft_version)
+		description = clientLabel(loader, targets[project.minecraft_version])
 		dependsOn clientTask
 	}
-	targets.each { mc, target ->
-		def railway = target.branch
-		def version = target.version
-		def launchName = "run$loader-$mc-$railway-$version".toString()
-		def oldName = defaultName + mc.replace('.', '_')
-		if (launchName in requestedTasks || oldName in requestedTasks) requestedVersions.add(mc)
-		def launch = tasks.register(launchName) {
-			group = "Hibari $mc + $railway $version"
-			description = clientLabel(loader, mc)
-			if (project.minecraft_version == mc) {
+	launchTargets.each { target ->
+		def launchName = launchTaskName(loader, target)
+		if (launchName in requestedTasks) requestedVersions.add(target.mc)
+		tasks.register(launchName) {
+			group = "Hibari $target.mc + $target.branch $target.version"
+			description = clientLabel(loader, target)
+			if (project.minecraft_version == target.mc && project.railBranch == target.branch && project.mtr4Target == (target.branch == 'MTR4')) {
 				dependsOn clientTask
 			} else {
 				// An abbreviated task name must not launch the default game by mistake.
-				doFirst { throw new GradleException("Run $launchName by its full name or specify -Pminecraft_version=$mc") }
+				doFirst { throw new GradleException("Run $launchName by its full name to select Minecraft $target.mc and $target.branch $target.version.") }
 			}
 		}
+	}
+	targets.each { mc, target ->
+		def oldName = defaultName + mc.replace('.', '_')
+		def launchName = launchTaskName(loader, target)
+		if (oldName in requestedTasks) requestedVersions.add(mc)
 		// Keep existing scripts working without duplicating entries in the Gradle groups.
 		tasks.register(oldName) {
 			description = "Alias for $launchName"
-			dependsOn launch
+			dependsOn launchName
 		}
 	}
 }
@@ -61,6 +80,7 @@ if (requestedVersions.size() > 1) {
 	throw new GradleException("Conflicting Minecraft versions: ${requestedVersions.join(', ')}. Select one version per invocation and check -Pminecraft_version.")
 }
 def targetVersion = requestedVersions ? requestedVersions.first() : minecraft_version
+if (useMtr4 && targetVersion != '1.20.1') throw new GradleException('MTR 4 requires Minecraft 1.20.1')
 if (!targets.containsKey(targetVersion)) {
 	throw new GradleException("Unsupported Minecraft target: $targetVersion")
 }
@@ -71,7 +91,9 @@ if (!(mod_version ==~ /[A-Za-z0-9][A-Za-z0-9._+-]*/)) {
 
 allprojects {
 	ext.minecraft_version = targetVersion
+	ext.mtr4Target = useMtr4
 	ext.railBranch = targets[targetVersion].branch
+	if (useMtr4) layout.buildDirectory = file('build/1.20.1-mtr4')
 	ext.legacyMtr = targetVersion == '1.18.2'
 	if (legacyMtr) {
 		layout.buildDirectory = file('build/1.18.2')
@@ -80,5 +102,5 @@ allprojects {
 		ext.architectury_api_version = '4.12.94'
 	}
 	ext.railVersion = targets[targetVersion].jarVersion
-	if (project != rootProject) ext.hibariLaunchLabel = clientLabel(project.name.capitalize(), targetVersion)
+	if (project != rootProject) ext.hibariLaunchLabel = clientLabel(project.name.capitalize(), targets[targetVersion])
 }

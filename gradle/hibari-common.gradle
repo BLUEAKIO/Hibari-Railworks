@@ -8,7 +8,8 @@ version = project.mod_version
 
 // Launch profiles use the mod metadata version, never the local archive timestamp.
 ext.hibariRunDir = rootProject.file("run/${minecraft_version}-Hibari${mod_version}-${railBranch}/${project.name}")
-ext.hibariRailJar = rootProject.file("local-deps/${railBranch.toLowerCase(Locale.ROOT)}/MTR-${project.name}-${railVersion}.jar")
+ext.hibariRailArtifactVersion = mtr4Target ? "${railVersion}+${minecraft_version}" : railVersion
+ext.hibariRailJar = rootProject.file("local-deps/${railBranch == 'YMTR' ? 'ymtr' : 'mtr'}/MTR-${project.name}-${hibariRailArtifactVersion}.jar")
 
 // Register after ForgeGradle's own afterEvaluate -> projectsEvaluated callback:
 // the plugin assigns runClient's group when it creates the task.
@@ -61,7 +62,7 @@ def stationCodeTest = tasks.register('stationCodeRegressionTest', JavaExec) {
 	workingDir = layout.buildDirectory.dir('station-code-regression').get().asFile
 	doFirst { workingDir.mkdirs() }
 }
-tasks.named('check') { dependsOn stationCodeTest }
+if (!mtr4Target) tasks.named('check') { dependsOn stationCodeTest }
 
 // Uppercase notices are not valid resource IDs. Ship them with the licenses on both loaders.
 def fontNotices = ['OFL.txt', 'README.md', 'SOURCE_HAN_SANS_LICENSE.txt']

@@ -1,6 +1,7 @@
 package dev.hibari.door;
 
 import mtr.block.BlockPSDTop;
+import net.minecraft.world.level.block.Block;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -8,7 +9,7 @@ import java.util.EnumMap;
 
 /** A body, its temporary swing space and its stationary cover always share one registration family. */
 final class EmergencyDoorSet {
-	@Nullable final BlockPSDTop cover;
+	@Nullable final Block cover;
 	final EmergencyDoorShapes shapes;
 	final SwingEmergencyDoorBlock body;
 	final SwingEmergencyDoorBlock swing;

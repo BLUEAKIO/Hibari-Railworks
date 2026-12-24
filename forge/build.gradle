@@ -11,8 +11,9 @@ minecraft {
 	runs {
 		client {
 			workingDirectory project.hibariRunDir
-			args '--mixin.config', 'hibarirail.forge.mixins.json'
-			args '--mixin.config', 'hibarirail.legacy.mixins.json'
+			if (mtr4Target) args '--mixin.config', 'hibarirail.mtr4.common.mixins.json'
+			args '--mixin.config', (mtr4Target ? 'hibarirail.mtr4.mixins.json' : 'hibarirail.forge.mixins.json')
+			if (!mtr4Target) args '--mixin.config', 'hibarirail.legacy.mixins.json'
 			if (legacyMtr) args '--mixin.config', 'hibarirail.mtr.mixins.json'
 			if (project.hasProperty('hibariRuntimeChecks')) {
 				property 'hibari.runtimeChecks', 'true'
@@ -37,6 +38,13 @@ minecraft {
 			mods {
 				hibarirail { source sourceSets.main }
 			}
+		}
+		if (mtr4Target) server {
+			workingDirectory project.hibariRunDir
+			args '--mixin.config', 'hibarirail.mtr4.common.mixins.json'
+			property 'mixin.env.remapRefMap', 'true'
+			property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
+			mods { hibarirail { source sourceSets.main } }
 		}
 	}
 }
@@ -76,16 +84,16 @@ repositories {
 dependencies {
 	minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
 	if (hibariRailJar.isFile()) {
-		compileOnly fg.deobf("local.ymtr:MTR-forge:${project.railVersion}")
-		runtimeOnly fg.deobf("local.ymtr:MTR-forge:${project.railVersion}")
+		compileOnly fg.deobf("local.ymtr:MTR-forge:${project.hibariRailArtifactVersion}")
+		runtimeOnly fg.deobf("local.ymtr:MTR-forge:${project.hibariRailArtifactVersion}")
 	}
 	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
-	runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
+	if (!mtr4Target) runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
 }
 
 // Use Forge's own Mixin processor and mappings for the shared YMTR editor hooks.
 tasks.named('jar', Jar) {
-	manifest.attributes('MixinConfigs': 'hibarirail.forge.mixins.json,hibarirail.legacy.mixins.json' + (legacyMtr ? ',hibarirail.mtr.mixins.json' : ''))
+	manifest.attributes('MixinConfigs': mtr4Target ? 'hibarirail.mtr4.common.mixins.json,hibarirail.mtr4.mixins.json' : 'hibarirail.forge.mixins.json,hibarirail.legacy.mixins.json' + (legacyMtr ? ',hibarirail.mtr.mixins.json' : ''))
 }
 
 tasks.named('compileJava', JavaCompile) {
@@ -111,7 +119,7 @@ tasks.named('processResources', ProcessResources) {
 	filesMatching('META-INF/mods.toml') {
 		expand mod_version: project.mod_version, logo_file: logoFile, minecraft: project.minecraft_version, loader: legacyMtr ? '40' : '47',
 				mc_range: legacyMtr ? '[1.18.2,1.19)' : '[1.20.1,1.20.2)',
-				rail_range: legacyMtr ? "[$railVersion]" : '[1.20.1-3.6.7.1,)'
+				rail_range: legacyMtr || mtr4Target ? "[$railVersion]" : '[1.20.1-3.6.7.1,)'
 	}
 	inputs.property 'minecraft', project.minecraft_version
 	filesMatching('pack.mcmeta') {
@@ -120,3 +128,4 @@ tasks.named('processResources', ProcessResources) {
 }
 
 if (legacyMtr) apply from: '../gradle/hibari-legacy.gradle'
+if (mtr4Target) apply from: '../gradle/hibari-mtr4.gradle'

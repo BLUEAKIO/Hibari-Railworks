@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.hibari.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "LegacyDoorIdMixin",
+    "TransitDoorRedstoneMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
