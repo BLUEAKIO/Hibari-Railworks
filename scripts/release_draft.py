@@ -78,11 +78,25 @@ def config(text):
 def changed(previous, current):
     require(previous.keys() <= current.keys(), "Do not silently remove an existing download")
     targets = [key for key, value in current.items() if previous.get(key) != value]
-    if targets:
-        version = current[targets[0]]
-        require(all(current[key] == version for key in targets), "One push must use one new version")
+    for key in targets:
+        version = current[key]
         require(version not in previous.values(), "Use a fresh version for a new release")
     return targets
+
+
+def version_groups(versions, targets):
+    groups = {}
+    for key in TARGETS:
+        if key in targets:
+            groups.setdefault(versions[key], []).append(key)
+    return groups
+
+
+def make_spec(tag, version, sha, keys, versions, batch_tags, source, destination_info=None):
+    return {"tag": tag, "version": version, "sha": sha, "versions": versions,
+            "builds": [{"target": key, "sha": source if key == "mtr4" else sha} for key in keys],
+            "batch_tags": batch_tags, "mtr4_sha": source if "mtr4" in keys else "",
+            **(destination_info or {})}
 
 
 def jar_name(key, loader, version):
@@ -117,12 +131,13 @@ def published_files(releases, key, version):
     raise ValueError(f"Missing published Fabric/Forge pair: {key} {version}")
 
 
-def notes(releases, versions, targets, tag):
+def notes(releases, versions, targets, tag, batch_tags=None):
+    batch_tags = {key: tag for key in targets} if batch_tags is None else batch_tags
     rows = ["## 下载", ""]
     for key, version in versions.items():
         mc, _, rail = TARGETS[key]
-        if key in targets:
-            source, files = tag, [jar_name(key, loader, version) for loader in LOADERS]
+        if key in batch_tags:
+            source, files = batch_tags[key], [jar_name(key, loader, version) for loader in LOADERS]
             status = "本次更新"
         else:
             source, files = published_files(releases, key, version)
@@ -153,6 +168,13 @@ def plan():
     tag = os.environ.get("REPAIR_TAG", "")
     destination_info = {}
     if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+        if not tag:
+            versions, source = config((ROOT / "gradle.properties").read_text(encoding="utf-8"))
+            targets = list(versions)
+            groups = version_groups(versions, targets)
+            batch_tags = {key: "v" + versions[key] for key in targets}
+            return [make_spec("v" + version, version, sha, keys, versions, batch_tags, source)
+                    for version, keys in groups.items()]
         version = parse_version(tag, "1.20.1")
         # A draft has a tag name but usually no Git ref. Pin its ID and state across the build.
         release = matching_release(api("releases?per_page=100", pages=True), tag)
@@ -174,18 +196,19 @@ def plan():
             versions, source = config(properties_at(sha))
         targets = [key for key, value in versions.items() if value == version]
         require(targets, "No target matches this tag")
+        batch_tags = {key: tag for key in targets}
+        return [make_spec(tag, version, sha, targets, versions, batch_tags, source, destination_info)]
     else:
         require(os.environ["GITHUB_EVENT_NAME"] == "push" and not tag, "Unexpected event")
         previous, _ = config(properties_at(os.environ["BEFORE"]))
         versions, source = config((ROOT / "gradle.properties").read_text(encoding="utf-8"))
         targets = changed(previous, versions)
         if not targets:
-            return None
-        version = versions[targets[0]]
-        tag = "v" + version
-    builds = [{"target": key, "sha": source if key == "mtr4" else sha} for key in targets]
-    return {"tag": tag, "version": version, "sha": sha, "versions": versions, "builds": builds,
-            "mtr4_sha": source if "mtr4" in targets else "", **destination_info}
+            return []
+        groups = version_groups(versions, targets)
+        batch_tags = {key: "v" + versions[key] for key in targets}
+        return [make_spec("v" + version, version, sha, keys, versions, batch_tags, source)
+                for version, keys in groups.items()]
 
 
 def verify_jar(path, loader, version):
@@ -217,7 +240,7 @@ def destination(spec):
     refs = api("git/matching-refs/tags/" + quote(tag))
     require(not any(ref["ref"] == "refs/tags/" + tag for ref in refs), "Tag already exists")
     targets = [row["target"] for row in spec["builds"]]
-    body = notes(releases, spec["versions"], targets, tag)
+    body = notes(releases, spec["versions"], targets, tag, spec.get("batch_tags"))
     return api("releases", data={
         "draft": True, "prerelease": "-" in version.split("+")[0],
         "name": f"{NAME} {tag}", "tag_name": tag, "target_commitish": spec["sha"], "body": body,
@@ -255,17 +278,18 @@ def attach(spec, directory):
 def main():
     require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_REF"] == "refs/heads/main",
             "Run this workflow only on the official release branch")
-    spec = plan()
+    specs = plan()
     if sys.argv[1:] == ["plan"]:
-        if spec is None:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            print("specs=" + json.dumps(specs, separators=(",", ":")), file=out)
+        if not specs:
             print("No release version changed")
             return
-        print(spec)
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            print("spec=" + json.dumps(spec, separators=(",", ":")), file=out)
+        print(json.dumps(specs, ensure_ascii=False))
     elif sys.argv[1:] == ["attach"]:
-        require(spec and spec == json.loads(os.environ["BUILD_SPEC"]), "Source changed after build")
-        attach(spec, Path(os.environ["RUNNER_TEMP"]) / "release-jars")
+        expected = json.loads(os.environ["BUILD_SPEC"])
+        require(any(spec == expected for spec in specs), "Source changed after build")
+        attach(expected, Path(os.environ["RUNNER_TEMP"]) / "release-jars")
     else:
         raise SystemExit("usage: release_draft.py plan|attach")
 

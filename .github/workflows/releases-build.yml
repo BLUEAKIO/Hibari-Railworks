@@ -1,5 +1,5 @@
 name: Build release jars
-run-name: "${{ inputs.tag && format('Repair {0}', inputs.tag) || 'Prepare release draft' }}"
+run-name: "${{ inputs.tag && format('Repair {0}', inputs.tag) || 'Prepare release drafts' }}"
 
 on:
   push:
@@ -8,8 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: '给已有草稿或已发布版本补包，填写完整 Tag，例如 v1.2.0 或 1.20.1-v1.1.1'
-        required: true
+        description: '给已有草稿或已发布版本补包时填写完整 Tag；留空则按当前 gradle.properties 按版本生成草稿'
+        required: false
+        default: ''
         type: string
 
 permissions:
@@ -27,7 +28,7 @@ jobs:
     permissions:
       contents: write
     outputs:
-      spec: ${{ steps.plan.outputs.spec }}
+      specs: ${{ steps.plan.outputs.specs }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -43,15 +44,19 @@ jobs:
 
   build:
     needs: plan
-    if: needs.plan.outputs.spec != ''
+    if: needs.plan.outputs.specs != '[]'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        spec: ${{ fromJSON(needs.plan.outputs.specs) }}
     concurrency:
-      group: release-${{ fromJSON(needs.plan.outputs.spec).tag }}
+      group: release-${{ matrix.spec.tag }}
       cancel-in-progress: false
     env:
-      BUILD_SPEC: ${{ needs.plan.outputs.spec }}
+      BUILD_SPEC: ${{ toJSON(matrix.spec) }}
     steps:
       # Keep the trusted release tools separate from the code selected for a rebuild.
       - uses: actions/checkout@v6
@@ -61,18 +66,18 @@ jobs:
           path: control
       - uses: actions/checkout@v6
         with:
-          ref: ${{ fromJSON(needs.plan.outputs.spec).sha }}
+          ref: ${{ matrix.spec.sha }}
           persist-credentials: false
           path: source
       - uses: actions/checkout@v6
-        if: fromJSON(needs.plan.outputs.spec).mtr4_sha != ''
+        if: matrix.spec.mtr4_sha != ''
         with:
-          ref: ${{ fromJSON(needs.plan.outputs.spec).mtr4_sha }}
+          ref: ${{ matrix.spec.mtr4_sha }}
           persist-credentials: false
           path: experimental
       - uses: gradle/actions/wrapper-validation@v6
       - uses: actions/setup-java@v5
-        if: fromJSON(needs.plan.outputs.spec).mtr4_sha != ''
+        if: matrix.spec.mtr4_sha != ''
         id: jdk21
         with:
           java-version: '21'

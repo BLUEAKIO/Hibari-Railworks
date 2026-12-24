@@ -42,28 +42,56 @@ class ReleaseDraftTest(unittest.TestCase):
 
     def test_initial_install_and_unrelated_change(self):
         self.previous.return_value = 'mod_version=1.0.0'
-        self.assertIsNone(self.select(ymtr='1.1.1'))
+        self.assertEqual(self.select(ymtr='1.1.1'), [])
         self.previous.return_value = settings(ymtr='1.1.1') + '\nforge_version=47.0.0'
-        self.assertIsNone(self.select(ymtr='1.1.1'))
+        self.assertEqual(self.select(ymtr='1.1.1'), [])
 
     def test_single_target_or_shared_tag(self):
         for target in draft.TARGETS:
             values = {'ymtr': '1.1.1', target: '1.2.0'}
-            spec = self.select(**values)
+            specs = self.select(**values)
+            self.assertEqual(len(specs), 1)
+            spec = specs[0]
             self.assertEqual(spec['tag'], 'v1.2.0')
             self.assertEqual(spec['builds'], [{'target': target, 'sha': PIN if target == 'mtr4' else SHA}])
-        spec = self.select(**dict.fromkeys(draft.TARGETS, '1.2.0'))
+        specs = self.select(**dict.fromkeys(draft.TARGETS, '1.2.0'))
+        self.assertEqual(len(specs), 1)
+        spec = specs[0]
         self.assertEqual(len(spec['builds']), len(draft.TARGETS))
+
+    def test_one_push_can_create_multiple_version_groups(self):
+        specs = self.select(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
+        self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0', 'v1.3.0-rc.1'])
+        self.assertEqual([spec['builds'] for spec in specs], [
+            [{'target': 'ymtr', 'sha': SHA}, {'target': 'mtr3', 'sha': SHA}],
+            [{'target': 'mtr4', 'sha': PIN}],
+        ])
+        self.assertEqual(specs[0]['mtr4_sha'], '')
+        self.assertEqual(specs[1]['mtr4_sha'], PIN)
+        self.assertEqual(specs[0]['batch_tags'], {'ymtr': 'v1.3.0', 'mtr3': 'v1.3.0', 'mtr4': 'v1.3.0-rc.1'})
+        body = draft.notes([], specs[0]['versions'], ['ymtr', 'mtr3'], 'v1.3.0', specs[0]['batch_tags'])
+        self.assertEqual(body.count('/download/v1.3.0/'), 4)
+        self.assertEqual(body.count('/download/v1.3.0-rc.1/'), 2)
+
+    def test_manifest_dispatch_without_tag_creates_all_groups(self):
+        (self.root / 'gradle.properties').write_text(
+            settings(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1'), encoding='utf-8')
+        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG=''):
+            specs = draft.plan()
+        self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0', 'v1.3.0-rc.1'])
+        self.assertEqual(specs[0]['mtr4_sha'], '')
+        self.assertEqual(specs[1]['mtr4_sha'], PIN)
+        self.api.assert_not_called()
 
     def test_both_main_targets_follow_the_same_commit(self):
         values = settings(ymtr='1.2.0', mtr3='1.2.0').replace(PIN, '')
         (self.root / 'gradle.properties').write_text(values, encoding='utf-8')
-        self.assertEqual(draft.plan()['builds'], [{'target': name, 'sha': SHA} for name in ('ymtr', 'mtr3')])
+        self.assertEqual(draft.plan()[0]['builds'], [{'target': name, 'sha': SHA} for name in ('ymtr', 'mtr3')])
         self.previous.return_value = values
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
             self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': 'v1.2.0'}],
                                     {'object': {'type': 'commit', 'sha': PIN}}]
-            self.assertEqual(draft.plan()['builds'], [{'target': name, 'sha': PIN} for name in ('ymtr', 'mtr3')])
+            self.assertEqual(draft.plan()[0]['builds'], [{'target': name, 'sha': PIN} for name in ('ymtr', 'mtr3')])
 
     def test_manual_draft_upload_keeps_id_notes_and_existing_files(self):
         self.previous.return_value = settings(ymtr='1.2.0', mtr3='1.2.0')
@@ -94,7 +122,7 @@ class ReleaseDraftTest(unittest.TestCase):
 
         self.api.side_effect = github
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
-            spec = draft.plan()
+            spec = draft.plan()[0]
             self.assertEqual(spec['release_id'], 42)
             draft.attach(spec, self.assets)
             draft.attach(spec, self.assets)
@@ -113,7 +141,7 @@ class ReleaseDraftTest(unittest.TestCase):
                     draft.plan()
 
     def test_conflict_removal_or_invalid_setting(self):
-        for values in [{'ymtr': '1.2.0', 'mtr3': '1.3.0'}, {'ymtr': '1.2.0/invalid'}, {},
+        for values in [{'ymtr': '1.2.0/invalid'}, {},
                        {'ymtr': '1.1.1', 'mtr3': '1.1.1'}]:
             with self.subTest(values=values), self.assertRaises(ValueError):
                 self.select(**values)
@@ -135,12 +163,12 @@ class ReleaseDraftTest(unittest.TestCase):
     def test_legacy_download_and_missing_asset(self):
         old = {'tag_name': '1.20.1-v1.1.1', 'draft': False,
                'assets': [asset(draft.jar_name('ymtr', loader, '1.1.1')) for loader in draft.LOADERS]}
-        spec = self.select(ymtr='1.1.1', mtr3='1.2.0')
+        spec = self.select(ymtr='1.1.1', mtr3='1.3.0')[0]
         self.api.side_effect = [[old], [], {'id': 1}]
         draft.destination(spec)
         body = self.api.call_args.kwargs['data']['body']
         self.assertEqual(body.count('/download/1.20.1-v1.1.1/'), 2)
-        self.assertEqual(body.count('/download/v1.2.0/'), 2)
+        self.assertEqual(body.count('/download/v1.3.0/'), 2)
         old['assets'].pop()
         self.api.side_effect = [[old], []]
         with self.assertRaises(ValueError):
@@ -148,7 +176,7 @@ class ReleaseDraftTest(unittest.TestCase):
 
     def test_draft_only_and_retry_preserves_notes(self):
         version = '1.2.0-rc.1'
-        spec = self.select(ymtr=version)
+        spec = self.select(ymtr=version)[0]
         files = [draft.jar_name('ymtr', loader, version) for loader in draft.LOADERS]
         with ZipFile(self.assets / files[0], 'w') as jar:
             jar.writestr('fabric.mod.json', json.dumps({'id': draft.MOD_ID, 'version': version}))
@@ -189,7 +217,7 @@ class ReleaseDraftTest(unittest.TestCase):
             draft.attach(spec, self.assets)
 
     def test_refuse_taken_tag_and_fork(self):
-        spec = self.select(ymtr='1.2.0')
+        spec = self.select(ymtr='1.2.0')[0]
         self.api.side_effect = [[], [{'ref': 'refs/tags/v1.2.0'}]]
         with self.assertRaises(ValueError):
             draft.destination(spec)
@@ -201,4 +229,4 @@ class ReleaseDraftTest(unittest.TestCase):
         self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': tag}],
                                 {'object': {'type': 'commit', 'sha': PIN}}]
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG=tag):
-            self.assertEqual(draft.plan()['builds'], [{'target': 'ymtr', 'sha': PIN}])
+            self.assertEqual(draft.plan()[0]['builds'], [{'target': 'ymtr', 'sha': PIN}])
