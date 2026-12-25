@@ -81,17 +81,29 @@ def changed(previous, current):
     return targets
 
 
+def release_base(version):
+    return version.split("+", 1)[0].split("-", 1)[0]
+
+
+def release_versions(versions):
+    stable = set(versions.values())
+    return {key: (release_base(version) if release_base(version) in stable else version)
+            for key, version in versions.items()}
+
+
 def version_groups(versions, targets):
+    tags = release_versions(versions)
+    selected = {tags[key] for key in targets}
     groups = {}
     for key in TARGETS:
-        if key in targets:
-            groups.setdefault(versions[key], []).append(key)
+        if key in versions and tags[key] in selected:
+            groups.setdefault(tags[key], []).append(key)
     return groups
 
 
 def make_spec(tag, version, sha, keys, versions, batch_tags, destination_info=None):
     return {"tag": tag, "version": version, "sha": sha, "versions": versions,
-            "builds": [{"target": key, "sha": sha} for key in keys],
+            "builds": [{"target": key, "version": versions[key], "sha": sha} for key in keys],
             "batch_tags": batch_tags, **(destination_info or {})}
 
 
@@ -113,7 +125,12 @@ def available(release):
 
 def published_files(releases, key, version):
     mc = TARGETS[key][0]
-    for tag in ("v" + version, f"{mc}-v{version}", f"{mc}-{version}"):
+    tags = ["v" + version]
+    base = release_base(version)
+    if base != version:
+        tags.append("v" + base)
+    tags += [f"{mc}-v{version}", f"{mc}-{version}"]
+    for tag in tags:
         for release in releases:
             if release["draft"] or release["tag_name"] != tag:
                 continue
@@ -166,11 +183,10 @@ def plan():
     if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
         if not tag:
             versions = config((ROOT / "gradle.properties").read_text(encoding="utf-8"))
-            targets = list(versions)
-            groups = version_groups(versions, targets)
-            batch_tags = {key: "v" + versions[key] for key in targets}
-            return [make_spec("v" + version, version, sha, keys, versions, batch_tags)
-                    for version, keys in groups.items()]
+            groups = version_groups(versions, list(versions))
+            batch_tags = {key: "v" + group for group, keys in groups.items() for key in keys}
+            return [make_spec("v" + group, group, sha, keys, versions, batch_tags)
+                    for group, keys in groups.items()]
         version = parse_version(tag, "1.20.1")
         # A draft has a tag name but usually no Git ref. Pin its ID and state across the build.
         release = matching_release(api("releases?per_page=100", pages=True), tag)
@@ -190,7 +206,8 @@ def plan():
             versions = {"ymtr": version}
         else:
             versions = config(properties_at(sha))
-        targets = [key for key, value in versions.items() if value == version]
+        tags = release_versions(versions)
+        targets = [key for key in versions if tags[key] == version]
         require(targets, "No target matches this tag")
         batch_tags = {key: tag for key in targets}
         return [make_spec(tag, version, sha, targets, versions, batch_tags, destination_info)]
@@ -202,9 +219,9 @@ def plan():
         if not targets:
             return []
         groups = version_groups(versions, targets)
-        batch_tags = {key: "v" + versions[key] for key in targets}
-        return [make_spec("v" + version, version, sha, keys, versions, batch_tags)
-                for version, keys in groups.items()]
+        batch_tags = {key: "v" + group for group, keys in groups.items() for key in keys}
+        return [make_spec("v" + group, group, sha, keys, versions, batch_tags)
+                for group, keys in groups.items()]
 
 
 def verify_jar(path, loader, version):
@@ -248,11 +265,12 @@ def attach(spec, directory):
     repair = not spec.get("draft", True)
     files = {}
     for row in spec["builds"]:
+        row_version = row.get("version", version)
         for loader in LOADERS:
-            name = jar_name(row["target"], loader, version)
+            name = jar_name(row["target"], loader, row_version)
             path = directory / name
-            verify_jar(path, loader, version)
-            files[name] = old_name(row["target"], loader, version)
+            verify_jar(path, loader, row_version)
+            files[name] = old_name(row["target"], loader, row_version)
     require(set(files) == {p.name for p in directory.iterdir()}, "Unexpected files in release staging")
     release = destination(spec)
     endpoint = f'releases/{release["id"]}'

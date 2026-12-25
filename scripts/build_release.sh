@@ -2,9 +2,9 @@
 # Build every selected pair before the trusted uploader gets any files.
 set -euo pipefail
 staging="$PWD/release-jars"
-MOD_VERSION=$(jq -er '.version' <<< "$BUILD_SPEC")
 mapfile -t targets < <(jq -r '.builds[].target' <<< "$BUILD_SPEC")
 for TARGET in "${targets[@]}"; do (
+  MOD_VERSION=$(jq -er --arg target "$TARGET" '.builds[] | select(.target == $target) | .version' <<< "$BUILD_SPEC")
   echo "::group::Build $TARGET $MOD_VERSION"
   cd source
   sed -i -E '/^loom_(libraries_base|resources_base|version_manifests)[[:space:]]*=/d' gradle.properties

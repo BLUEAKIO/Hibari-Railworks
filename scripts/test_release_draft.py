@@ -52,41 +52,56 @@ class ReleaseDraftTest(unittest.TestCase):
             self.assertEqual(len(specs), 1)
             spec = specs[0]
             self.assertEqual(spec['tag'], 'v1.2.0')
-            self.assertEqual(spec['builds'], [{'target': target, 'sha': SHA}])
+            self.assertEqual(spec['builds'], [{'target': target, 'version': '1.2.0', 'sha': SHA}])
         specs = self.select(**dict.fromkeys(draft.TARGETS, '1.2.0'))
         self.assertEqual(len(specs), 1)
         spec = specs[0]
         self.assertEqual(len(spec['builds']), len(draft.TARGETS))
 
-    def test_one_push_can_create_multiple_version_groups(self):
+    def test_prerelease_target_joins_the_base_release_tag(self):
         specs = self.select(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
-        self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0', 'v1.3.0-rc.1'])
-        self.assertEqual([spec['builds'] for spec in specs], [
-            [{'target': 'ymtr', 'sha': SHA}, {'target': 'mtr3', 'sha': SHA}],
-            [{'target': 'mtr4', 'sha': SHA}],
+        self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0'])
+        spec = specs[0]
+        self.assertEqual(spec['builds'], [
+            {'target': 'ymtr', 'version': '1.3.0', 'sha': SHA},
+            {'target': 'mtr3', 'version': '1.3.0', 'sha': SHA},
+            {'target': 'mtr4', 'version': '1.3.0-rc.1', 'sha': SHA},
         ])
-        self.assertEqual(specs[0]['batch_tags'], {'ymtr': 'v1.3.0', 'mtr3': 'v1.3.0', 'mtr4': 'v1.3.0-rc.1'})
-        body = draft.notes([], specs[0]['versions'], ['ymtr', 'mtr3'], 'v1.3.0', specs[0]['batch_tags'])
-        self.assertEqual(body.count('/download/v1.3.0/'), 4)
-        self.assertEqual(body.count('/download/v1.3.0-rc.1/'), 2)
+        self.assertEqual(spec['batch_tags'], dict.fromkeys(draft.TARGETS, 'v1.3.0'))
+        body = draft.notes([], spec['versions'], ['ymtr', 'mtr3', 'mtr4'], 'v1.3.0', spec['batch_tags'])
+        self.assertEqual(body.count('/download/v1.3.0/'), 6)
+        self.assertNotIn('v1.3.0-rc.1/', body)
+
+    def test_one_push_can_create_multiple_version_groups(self):
+        specs = self.select(ymtr='1.3.0', mtr3='1.2.0', mtr4='1.3.0-rc.1')
+        self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0', 'v1.2.0'])
+        self.assertEqual([spec['builds'] for spec in specs], [
+            [{'target': 'ymtr', 'version': '1.3.0', 'sha': SHA},
+             {'target': 'mtr4', 'version': '1.3.0-rc.1', 'sha': SHA}],
+            [{'target': 'mtr3', 'version': '1.2.0', 'sha': SHA}],
+        ])
+        self.assertEqual(specs[0]['batch_tags'], {'ymtr': 'v1.3.0', 'mtr3': 'v1.2.0', 'mtr4': 'v1.3.0'})
 
     def test_manifest_dispatch_without_tag_creates_all_groups(self):
         (self.root / 'gradle.properties').write_text(
             settings(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1'), encoding='utf-8')
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG=''):
             specs = draft.plan()
-        self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0', 'v1.3.0-rc.1'])
+        self.assertEqual([spec['tag'] for spec in specs], ['v1.3.0'])
+        self.assertEqual([row['target'] for row in specs[0]['builds']], ['ymtr', 'mtr3', 'mtr4'])
         self.api.assert_not_called()
 
     def test_both_main_targets_follow_the_same_commit(self):
         values = settings(ymtr='1.2.0', mtr3='1.2.0')
         (self.root / 'gradle.properties').write_text(values, encoding='utf-8')
-        self.assertEqual(draft.plan()[0]['builds'], [{'target': name, 'sha': SHA} for name in ('ymtr', 'mtr3')])
+        self.assertEqual(draft.plan()[0]['builds'],
+                         [{'target': name, 'version': '1.2.0', 'sha': SHA} for name in ('ymtr', 'mtr3')])
         self.previous.return_value = values
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
             self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': 'v1.2.0'}],
                                     {'object': {'type': 'commit', 'sha': PIN}}]
-            self.assertEqual(draft.plan()[0]['builds'], [{'target': name, 'sha': PIN} for name in ('ymtr', 'mtr3')])
+            self.assertEqual(draft.plan()[0]['builds'],
+                             [{'target': name, 'version': '1.2.0', 'sha': PIN} for name in ('ymtr', 'mtr3')])
 
     def test_clearing_target_does_not_trigger_release(self):
         self.previous.return_value = settings(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
@@ -96,7 +111,7 @@ class ReleaseDraftTest(unittest.TestCase):
         self.previous.return_value = settings(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
         specs = self.select(ymtr='1.4.0', mtr3='1.3.0')
         self.assertEqual([spec['tag'] for spec in specs], ['v1.4.0'])
-        self.assertEqual(specs[0]['builds'], [{'target': 'ymtr', 'sha': SHA}])
+        self.assertEqual(specs[0]['builds'], [{'target': 'ymtr', 'version': '1.4.0', 'sha': SHA}])
 
     def test_manual_draft_upload_keeps_id_notes_and_existing_files(self):
         self.previous.return_value = settings(ymtr='1.2.0', mtr3='1.2.0')
@@ -162,6 +177,48 @@ class ReleaseDraftTest(unittest.TestCase):
         self.assertEqual(draft.published_files([release], 'mtr3', version), ('v1.2.0', old))
         release['assets'].extend(asset(name) for name in names)
         self.assertEqual(draft.published_files([release], 'mtr3', version), ('v1.2.0', names))
+
+    def test_unchanged_preview_downloads_link_to_base_release(self):
+        names = [draft.jar_name('mtr4', loader, '1.3.0-rc.1') for loader in draft.LOADERS]
+        release = {'draft': False, 'tag_name': 'v1.3.0', 'assets': [asset(name) for name in names]}
+        self.assertEqual(draft.published_files([release], 'mtr4', '1.3.0-rc.1'), ('v1.3.0', names))
+
+    def test_repair_published_release_attaches_preview_target(self):
+        self.previous.return_value = settings(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
+        release = {'id': 42, 'tag_name': 'v1.3.0', 'draft': False, 'target_commitish': 'main',
+                   'name': 'v1.3.0', 'body': 'Notes', 'html_url': 'mock', 'assets': []}
+        uploaded = []
+
+        def github(path, *, data=None, upload=None, pages=False):
+            if path == 'releases?per_page=100':
+                return [release]
+            if path == 'git/ref/tags/v1.3.0':
+                return {'object': {'type': 'commit', 'sha': PIN}}
+            if path == 'releases/42':
+                return release
+            self.assertEqual(path, 'releases/42/assets')
+            uploaded.append(upload.name)
+            release['assets'].append(asset(upload.name, upload.stat().st_size))
+            return release['assets'][-1]
+
+        self.api.side_effect = github
+        files = []
+        for key, version in (('ymtr', '1.3.0'), ('mtr3', '1.3.0'), ('mtr4', '1.3.0-rc.1')):
+            for loader in draft.LOADERS:
+                name = draft.jar_name(key, loader, version)
+                files.append(name)
+                with ZipFile(self.assets / name, 'w') as jar:
+                    if loader == 'Fabric':
+                        jar.writestr('fabric.mod.json', json.dumps({'id': draft.MOD_ID, 'version': version}))
+                    else:
+                        jar.writestr('META-INF/mods.toml',
+                                     f'[[mods]]\nmodId="{draft.MOD_ID}"\nversion="{version}"')
+        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.3.0'):
+            spec = draft.plan()[0]
+            self.assertEqual(spec['release_id'], 42)
+            self.assertEqual([row['version'] for row in spec['builds']], ['1.3.0', '1.3.0', '1.3.0-rc.1'])
+            draft.attach(spec, self.assets)
+        self.assertCountEqual(uploaded, files)
 
     def test_legacy_download_and_missing_asset(self):
         old = {'tag_name': '1.20.1-v1.1.1', 'draft': False,
@@ -232,4 +289,5 @@ class ReleaseDraftTest(unittest.TestCase):
         self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': tag}],
                                 {'object': {'type': 'commit', 'sha': PIN}}]
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG=tag):
-            self.assertEqual(draft.plan()[0]['builds'], [{'target': 'ymtr', 'sha': PIN}])
+            self.assertEqual(draft.plan()[0]['builds'],
+                             [{'target': 'ymtr', 'version': '1.1.1', 'sha': PIN}])
