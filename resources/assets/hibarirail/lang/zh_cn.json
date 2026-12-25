@@ -112,6 +112,7 @@
   "gui.hibarirail.station_numbers": "车站编号",
   "gui.hibarirail.station_number": "站号",
   "gui.hibarirail.route_station_numbers": "沿线站号（同色共用）",
+  "gui.hibarirail.route_settings": "线路设置",
   "gui.hibarirail.no_route_stations": "该线路暂无车站",
   "gui.hibarirail.no_lines": "该车站暂无关联线路",
   "block.hibarirail.guangzhou_psd_door_2017": "广州地铁2017款全高屏蔽门",

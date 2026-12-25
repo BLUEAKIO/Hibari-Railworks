@@ -119,7 +119,7 @@ tasks.named('processResources', ProcessResources) {
 	filesMatching('META-INF/mods.toml') {
 		expand mod_version: project.mod_version, logo_file: logoFile, minecraft: project.minecraft_version, loader: legacyMtr ? '40' : '47',
 				mc_range: legacyMtr ? '[1.18.2,1.19)' : '[1.20.1,1.20.2)',
-				rail_range: legacyMtr || mtr4Target ? "[$railVersion]" : '[1.20.1-3.6.7.1,)'
+				rail_range: legacyMtr || mtr4Target ? "[$railVersion]" : '[1.20.1-3.6.7.1,4.0.0)'
 	}
 	inputs.property 'minecraft', project.minecraft_version
 	filesMatching('pack.mcmeta') {

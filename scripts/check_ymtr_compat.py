@@ -136,14 +136,16 @@ def check(platform, legacy, mod_version):
                 references.update(ref for ref in info.references if ref[1].startswith('mtr/'))
                 referenced_classes.update(c for c in info.classes if c.startswith('mtr/'))
         if platform == 'fabric':
-            assert json.loads(jar.read('fabric.mod.json'))['depends']['mtr'] == (baseline if legacy else '>=' + baseline)
+            required = baseline if legacy else f'>={baseline} <4.0.0'
+            declared = json.loads(jar.read('fabric.mod.json'))['depends']['mtr']
+            assert declared == required, (platform, declared, required)
             configs = json.loads(jar.read('fabric.mod.json'))['mixins']
             config_name = 'hibarirail.client.mixins.json'
             assert any(isinstance(entry, dict) and entry.get('config') == config_name for entry in configs), config_name
         else:
             dependencies = jar.read('META-INF/mods.toml').decode('utf8').split('[[dependencies.hibarirail]]')[1:]
             mtr = [entry for entry in dependencies if 'modId="mtr"' in entry]
-            required = f'[{baseline}]' if legacy else f'[{baseline},)'
+            required = f'[{baseline}]' if legacy else f'[{baseline},4.0.0)'
             assert len(mtr) == 1 and 'mandatory=true' in mtr[0] and f'versionRange="{required}"' in mtr[0], mtr
             config_name = 'hibarirail.forge.mixins.json'
             assert f'MixinConfigs: {config_name}' in jar.read('META-INF/MANIFEST.MF').decode('utf8'), config_name

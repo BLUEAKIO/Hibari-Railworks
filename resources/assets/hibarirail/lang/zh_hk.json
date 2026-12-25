@@ -112,6 +112,7 @@
   "gui.hibarirail.station_numbers": "車站編號",
   "gui.hibarirail.station_number": "站號",
   "gui.hibarirail.route_station_numbers": "沿線站號（同色共用）",
+  "gui.hibarirail.route_settings": "路綫設定",
   "gui.hibarirail.no_route_stations": "這條路線暫無車站",
   "gui.hibarirail.no_lines": "此車站暫無相關路線",
   "block.hibarirail.guangzhou_psd_door_2017": "廣州地鐵2017款全高屏蔽門",
