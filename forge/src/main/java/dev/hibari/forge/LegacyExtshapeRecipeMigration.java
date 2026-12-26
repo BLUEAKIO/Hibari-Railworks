@@ -104,11 +104,22 @@ final class LegacyExtshapeRecipeMigration {
 
 	private static void backup(Path file) throws IOException {
 		Path backup = file.resolveSibling(file.getFileName() + BACKUP_SUFFIX);
-		if (!Files.exists(backup)) Files.copy(file, backup, StandardCopyOption.COPY_ATTRIBUTES);
+		for (int index = 1; Files.exists(backup); index++) {
+			if (Files.mismatch(file, backup) == -1) return;
+			backup = file.resolveSibling(file.getFileName() + BACKUP_SUFFIX + "." + index);
+		}
+		Path temporary = Files.createTempFile(file.getParent(), BACKUP_SUFFIX, ".tmp");
+		try {
+			Files.copy(file, temporary, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+			if (Files.mismatch(file, temporary) != -1) throw new IOException("Backup verification failed: " + file);
+			Files.move(temporary, backup);
+		} finally {
+			Files.deleteIfExists(temporary);
+		}
 	}
 
 	private static void writeAtomically(Path file, CompoundTag data) throws IOException {
-		Path temporary = file.resolveSibling(file.getFileName() + ".hibari-extshape-recipes.tmp");
+		Path temporary = Files.createTempFile(file.getParent(), BACKUP_SUFFIX, ".tmp");
 		try {
 			NbtIo.writeCompressed(data, temporary.toFile());
 			try {
