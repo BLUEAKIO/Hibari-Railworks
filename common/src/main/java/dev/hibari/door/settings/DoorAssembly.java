@@ -100,7 +100,7 @@ public final class DoorAssembly {
 		for (int sign : new int[]{-1, 1}) {
 			List<Column> columns = sign < 0 ? left : right;
 			boolean ended = false;
-			for (int distance = 1; distance < MAX_COLUMNS; distance++) {
+			for (int distance = 1; distance <= MAX_COLUMNS; distance++) {
 				Read next = read(level, lower.relative(across, sign * distance), style.design, facing, half);
 				if (next.boundary == Boundary.INVALID) return null;
 				if (next.boundary == Boundary.END) { ended = true; break; }

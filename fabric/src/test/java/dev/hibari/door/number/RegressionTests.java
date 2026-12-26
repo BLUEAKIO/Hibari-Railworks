@@ -89,6 +89,18 @@ public final class RegressionTests {
 				"old door-number worlds keep inside codes and have no outside code");
 		SharedConstants.tryDetectVersion();
 		final var dataDir = Files.createTempDirectory("hibari-door-numbers");
+		var snapshot = List.of(new DoorNumberService.Entry(anchor, doorNumbers.get(anchor), doorNumbers.getOutside(anchor)));
+		check(doorNumbers.matches(snapshot), "original preview accepted");
+		var blocked = Files.createFile(dataDir.resolve("blocked"));
+		try {
+			doorNumbers.commit(blocked, List.of(anchor), List.of("B01"), List.of(""));
+			throw new AssertionError("invalid directory accepted");
+		} catch (java.io.IOException expected) {
+			check(doorNumbers.matches(snapshot), "failed write preserved both labels");
+		}
+		doorNumbers.commit(dataDir, List.of(anchor), List.of("B01"), List.of(""));
+		check(!doorNumbers.matches(snapshot), "stale preview rejected");
+		doorNumbers.commit(dataDir, List.of(anchor), List.of("A01"), List.of(snapshot.get(0).outside()));
 		final DimensionDataStorage storage = new DimensionDataStorage(dataDir.toFile(), DataFixers.getDataFixer());
 		storage.set(DoorNumbers.DATA_NAME, doorNumbers);
 		storage.save();

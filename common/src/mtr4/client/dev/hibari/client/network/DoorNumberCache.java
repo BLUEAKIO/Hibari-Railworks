@@ -8,13 +8,16 @@ import net.minecraft.core.BlockPos;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /** One query and one cache entry per door pair, shared by the two signs. */
 public final class DoorNumberCache {
-	private static final Map<Long, DoorNumberService.Entry> numbers = new HashMap<>();
+	private static final int LIMIT = 4096;
+	private record Cached(DoorNumberService.Entry entry, int received) { }
+	private static final Map<Long, Cached> numbers = new LinkedHashMap<>(256, 0.75f, true);
 	private static final Set<Long> pending = new HashSet<>();
 	private static final Map<Long, Integer> requested = new HashMap<>();
 	private static ClientLevel world;
@@ -34,7 +37,12 @@ public final class DoorNumberCache {
 		if (world != level) reset(level);
 		if (level == null || !connected) return List.of();
 		requested.entrySet().removeIf(entry -> ticks - entry.getValue() >= 40);
-		if (++ticks % 5 != 0 || pending.isEmpty()) return List.of();
+		if (++ticks % 20 == 0) {
+			numbers.entrySet().removeIf(item -> ticks - item.getValue().received() >= 1200
+					|| !level.hasChunkAt(item.getValue().entry().anchor()));
+			pending.removeIf(pos -> !level.hasChunkAt(BlockPos.of(pos)));
+		}
+		if (ticks % 5 != 0 || pending.isEmpty()) return List.of();
 		var batch = pending.stream().limit(DoorNumberService.MAX_SYNC_ENTRIES).map(BlockPos::of).toList();
 		for (var pos : batch) {
 			pending.remove(pos.asLong());
@@ -49,7 +57,8 @@ public final class DoorNumberCache {
 		if (world != level) reset(level);
 		for (var entry : packet.entries()) {
 			long pos = entry.anchor().asLong();
-			numbers.put(pos, entry);
+			numbers.put(pos, new Cached(entry, ticks));
+			if (numbers.size() > LIMIT) numbers.remove(numbers.keySet().iterator().next());
 			pending.remove(pos);
 			requested.remove(pos);
 		}
@@ -61,9 +70,10 @@ public final class DoorNumberCache {
 		if (world != level) reset(level);
 		long pos = anchor.asLong();
 		var entry = numbers.get(pos);
-		if (entry == null && !requested.containsKey(pos) && client.player != null
+		if ((entry == null || ticks - entry.received() >= 600) && pending.size() < LIMIT
+				&& !requested.containsKey(pos) && client.player != null
 				&& client.player.blockPosition().closerThan(anchor, 192)) pending.add(pos);
-		return entry;
+		return entry == null ? null : entry.entry();
 	}
 
 	public static String insideAt(ClientLevel level, BlockPos anchor) {

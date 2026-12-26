@@ -3,7 +3,8 @@ package dev.hibari.door.number;
 import dev.hibari.common.PacketRateLimiter;
 import dev.hibari.door.GuangzhouPsdDoorBlock;
 import mtr.data.RailwayData;
-import net.minecraft.SharedConstants;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -58,10 +59,11 @@ public final class DoorNumberService {
 		if (player.isRemoved()) return;
 		ServerLevel level = player.serverLevel();
 		DoorNumbers numbers = DoorNumbers.get(level);
-		transport.sync(player, anchors.stream().map(pos -> level.hasChunkAt(pos)
+		var entries = anchors.stream().filter(pos -> level.hasChunkAt(pos)
 				&& pos.distSqr(player.blockPosition()) <= 192 * 192
-				&& pos.equals(DoorNumbering.anchor(level, pos))
-				? Entry.saved(numbers, pos) : new Entry(pos, "", "")).toList());
+				&& pos.equals(DoorNumbering.anchor(level, pos)))
+				.map(pos -> Entry.saved(numbers, pos)).toList();
+		if (!entries.isEmpty()) transport.sync(player, entries);
 	}
 
 	public void select(ServerPlayer player, BlockPos clicked) {
@@ -83,7 +85,7 @@ public final class DoorNumberService {
 		}
 		final Selection current = SELECTIONS.get(player.getUUID());
 		if (current == null || current.preview != null || !current.dimension.equals(level.dimension())) {
-			SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), anchor, null));
+			SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), anchor, null, null));
 			message(player, "door_number_first");
 			return;
 		}
@@ -92,10 +94,10 @@ public final class DoorNumberService {
 			message(player, "door_number_invalid_range");
 			return;
 		}
-		SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), current.first, groups));
 		final DoorNumbers saved = DoorNumbers.get(level);
-		transport.preview(player, groups.stream()
-				.map(pos -> Entry.saved(saved, pos)).toList(),
+		List<Entry> original = groups.stream().map(pos -> Entry.saved(saved, pos)).toList();
+		SELECTIONS.put(player.getUUID(), new Selection(level.dimension(), current.first, groups, original));
+		transport.preview(player, original,
 				level.getBlockState(groups.get(0)).getBlock() instanceof GuangzhouPsdDoorBlock);
 	}
 
@@ -124,30 +126,26 @@ public final class DoorNumberService {
 			}
 		}
 		final DoorNumbers numbers = DoorNumbers.get(level);
-		numbers.setBatchCodes(current, inside, outside);
-		level.getDataStorage().save();
+		if (!numbers.matches(selection.original)) {
+			SELECTIONS.remove(player.getUUID());
+			result(player, false, 0);
+			return;
+		}
 		try {
-			final var disk = level.getDataStorage().readTagFromDisk(DoorNumbers.DATA_NAME,
-					SharedConstants.getCurrentVersion().getDataVersion().getVersion());
-			if (disk == null) throw new IOException("Door-number data file is missing after save");
-			final var entries = disk.getCompound("data").getCompound("numbers");
-			final var outsideEntries = disk.getCompound("data").getCompound("outside_numbers");
-			for (int i = 0; i < current.size(); i++) {
-				final String key = Long.toString(current.get(i).asLong());
-				if (!inside.get(i).equals(entries.getString(key))
-						|| !outside.get(i).equals(outsideEntries.getString(key))) {
-					throw new IOException("Door-number data differs from the saved preview");
-				}
-			}
+			var root = level.getServer().getWorldPath(LevelResource.ROOT);
+			var directory = DimensionType.getStorageFolder(level.dimension(), root).resolve("data");
+			numbers.commit(directory, current, inside, outside);
 		} catch (IOException | RuntimeException exception) {
-			numbers.setDirty();
 			org.slf4j.LoggerFactory.getLogger(DoorNumberService.class).error("Could not confirm door-number save", exception);
 			result(player, false, 0);
 			return;
 		}
 		SELECTIONS.remove(player.getUUID());
 		final List<Entry> updated = current.stream().map(pos -> Entry.saved(numbers, pos)).toList();
-		for (final ServerPlayer watcher : level.players()) transport.sync(watcher, updated);
+		for (final ServerPlayer watcher : level.players()) {
+			var nearby = updated.stream().filter(entry -> entry.anchor().distSqr(watcher.blockPosition()) <= 192 * 192).toList();
+			if (!nearby.isEmpty()) transport.sync(watcher, nearby);
+		}
 		result(player, true, current.size());
 	}
 
@@ -173,7 +171,7 @@ public final class DoorNumberService {
 			return new Entry(buffer.readBlockPos(), buffer.readUtf(24), buffer.readUtf(24));
 		}
 	}
-	private record Selection(ResourceKey<Level> dimension, BlockPos first, List<BlockPos> preview) { }
+	private record Selection(ResourceKey<Level> dimension, BlockPos first, List<BlockPos> preview, List<Entry> original) { }
 
 	public interface Transport {
 		void preview(ServerPlayer player, List<Entry> entries, boolean guangzhou);

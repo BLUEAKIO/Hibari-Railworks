@@ -1,11 +1,17 @@
 package dev.hibari.door.number;
 
 import dev.hibari.common.HibariSavedData;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +50,32 @@ public final class DoorNumbers extends SavedData {
 			else outsideNumbers.put(pos, outside.get(i));
 		}
 		setDirty();
+	}
+
+	boolean matches(List<DoorNumberService.Entry> original) {
+		return original.stream().allMatch(entry -> entry.inside().equals(get(entry.anchor()))
+				&& entry.outside().equals(getOutside(entry.anchor())));
+	}
+
+	void commit(Path directory, List<BlockPos> anchors, List<String> inside, List<String> outside) throws IOException {
+		DoorNumbers staged = new DoorNumbers();
+		staged.numbers.putAll(numbers);
+		staged.outsideNumbers.putAll(outsideNumbers);
+		staged.setBatchCodes(anchors, inside, outside);
+		CompoundTag root = new CompoundTag();
+		root.put("data", staged.save(new CompoundTag()));
+		root.putInt("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+		Files.createDirectories(directory);
+		Path temporary = Files.createTempFile(directory, DATA_NAME, ".tmp");
+		try {
+			NbtIo.writeCompressed(root, temporary.toFile());
+			Files.move(temporary, directory.resolve(DATA_NAME + ".dat"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException | RuntimeException exception) {
+			Files.deleteIfExists(temporary);
+			throw exception;
+		}
+		setBatchCodes(anchors, inside, outside);
+		setDirty(false);
 	}
 
 	@Override

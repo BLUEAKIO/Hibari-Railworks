@@ -77,7 +77,7 @@ def check_doors(archive, loader):
         assert 'dev/hibari/' + component + '.class' in names, component
     service = ClassInfo(archive.read('dev/hibari/door/number/DoorNumberService.class'))
     methods = {name for field, owner, name, descriptor in service.references if not field}
-    assert {'canEdit', 'groups', 'setBatchCodes', 'sync', 'preview'} <= methods, methods
+    assert {'canEdit', 'groups', 'matches', 'commit', 'sync', 'preview'} <= methods, methods
     cover = ClassInfo(archive.read('dev/hibari/door/PlatformCover.class'))
     calls = {name for field, owner, name, descriptor in cover.references if not field}
     assert 'checkHoldingBrush' in calls and not {'checkHoldingItem', 'onUse2', 'getShearsMapped'} & calls
