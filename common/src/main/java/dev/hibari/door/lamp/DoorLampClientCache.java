@@ -34,7 +34,7 @@ public final class DoorLampClientCache {
 	public long frame() { return frame; }
 	public void tick() {
 		ticks++; visible.values().removeIf(value -> ticks - value.touched > 60);
-		platforms.keySet().removeIf(id -> visible.values().stream().noneMatch(value -> value.group != null && value.group.platformId() == id));
+		if (visible.isEmpty()) platforms.clear();
 	}
 	public void touch(BlockPos anchor) {
 		Visible value = visible.computeIfAbsent(anchor.immutable(), ignored -> new Visible());
@@ -55,6 +55,8 @@ public final class DoorLampClientCache {
 	public void receive(DoorLampPackets.Snapshot snapshot) {
 		if (!snapshot.dimension().equals(dimension) || snapshot.revision() <= revision) return;
 		revision = snapshot.revision();
+		platforms.clear();
+		for (Visible value : visible.values()) value.group = null;
 		for (DoorLampPackets.Group group : snapshot.groups()) {
 			Visible value = visible.get(group.anchor());
 			if (value != null) { value.group = group; value.received = ticks; }

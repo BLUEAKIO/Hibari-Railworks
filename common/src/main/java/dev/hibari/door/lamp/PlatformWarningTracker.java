@@ -24,12 +24,8 @@ public final class PlatformWarningTracker {
 		final Map<Long, Integer> warnings = new HashMap<>();
 		for (Observation observation : observations) {
 			seen.add(observation.visit());
-			State state = visits.computeIfAbsent(observation.visit(), ignored -> {
-				State initial = new State();
-				// A first snapshot taken after a scheduled departure must not replay its approach.
-				initial.consumed = observation.alreadyDeparted();
-				return initial;
-			});
+			State state = visits.computeIfAbsent(observation.visit(), ignored -> new State());
+			if (observation.alreadyDeparted()) state.consumed = true;
 			if (state.consumed) continue;
 			boolean stopped = observation.plannedStop() && observation.stoppedAtPlatform()
 					&& Math.abs(observation.speed()) <= DoorLampRules.STOP_SPEED;

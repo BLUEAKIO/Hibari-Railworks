@@ -74,6 +74,7 @@ public final class DoorLampService {
 	}
 
 	public void tick(MinecraftServer server) {
+		worlds.keySet().removeIf(level -> server.getLevel(level.dimension()) != level);
 		subscriptions.entrySet().removeIf(entry -> {
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			return player == null || !player.level().dimension().location().equals(entry.getValue().dimension);
@@ -96,7 +97,7 @@ public final class DoorLampService {
 			Set<Long> watched = new HashSet<>();
 			for (Subscription viewer : viewers.values()) for (BlockPos anchor : viewer.anchors.keySet()) {
 				if (groups.containsKey(anchor)) continue;
-				DoorLampGroupAdapter.Group group = adapter.read(level, railway, anchor);
+				DoorLampGroupAdapter.Group group = level.hasChunkAt(anchor) ? adapter.read(level, railway, anchor) : null;
 				groups.put(anchor, group == null ? new DoorLampPackets.Group(anchor, 0, DoorLampRules.Eligibility.UNKNOWN) :
 						new DoorLampPackets.Group(anchor, group.platformId(), group.eligibility()));
 				if (group != null && group.platformId() != 0) watched.add(group.platformId());

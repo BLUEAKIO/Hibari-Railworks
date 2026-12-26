@@ -55,6 +55,9 @@ public final class DoorLampRegression {
 		for (long tick : List.of(8L, 10L)) check(flags(tracker, observation(1, 1, 0, 200, 0, true, true, false), tick) == APPROACH, "stop confirmation debounce");
 		check(flags(tracker, observation(1, 1, 0, 200, 0, true, true, false), 12) == 0, "confirmed scheduled stop clears warning");
 		check(flags(tracker, observation(1, 1, 0, 210, 0.5, true, false, true), 14) == 0, "departure cannot restart consumed visit");
+		var shortStop = new PlatformWarningTracker();
+		check(flags(shortStop, observation(1, 1, 0, 180, 0.5, true, false, false), 0) == APPROACH, "short dwell approach");
+		check(flags(shortStop, observation(1, 1, 0, 210, 0.5, true, false, true), 2) == 0, "departure between samples ends approach");
 		// Same stop result with doors kept shut: the train classifier never depends on door-open state.
 		check(meaning(Eligibility.ELIGIBLE, 0, 0, 0) == Meaning.OFF, "stop without opening leaves lamps off");
 		check(flags(new PlatformWarningTracker(), observation(1, 1, 0, 220, 0.5, true, false, true), 0) == 0, "late join on a departing scheduled train");
@@ -105,6 +108,12 @@ public final class DoorLampRegression {
 		cache.receive(snapshot);
 		check(cache.meaning(ANCHOR, 0, 0) == Meaning.OFF, "old revision cannot undo group exclusion");
 		cache.receive(snapshot(3, group, PASSING));
+		cache.receive(new DoorLampPackets.Snapshot(DIMENSION, 4, 22, List.of(), List.of(new DoorLampPackets.Platform(9, PASSING))));
+		check(cache.meaning(ANCHOR, 0, 0) == Meaning.OFF, "removed group cannot inherit platform warning");
+		cache.receive(snapshot(5, group, PASSING));
+		cache.receive(new DoorLampPackets.Snapshot(DIMENSION, 6, 24, List.of(group), List.of()));
+		check(cache.meaning(ANCHOR, 0, 0) == Meaning.OFF, "missing platform clears old warning");
+		cache.receive(snapshot(7, group, PASSING));
 		for (int i = 0; i < 61; i++) { cache.touch(ANCHOR); cache.tick(); }
 		check(cache.meaning(ANCHOR, 0, 0) == Meaning.OFF, "lost heartbeat falls back without warning");
 		cache.world(new Object(), DIMENSION); cache.touch(ANCHOR);
