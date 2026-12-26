@@ -1,5 +1,6 @@
 package dev.hibari.client.network;
 
+import dev.hibari.client.render.TransitCoverRenderer;
 import dev.hibari.station.BranchEdit;
 import dev.hibari.station.ExpressEdit;
 import dev.hibari.station.LinePowerSupply;
@@ -104,7 +105,10 @@ public final class StationCodeClient {
 	public static int revision() { return CODES.revision(); }
 	public static String stationNumber(long stationId, int color) { return CODES.stationNumber(stationId, color); }
 
-	private static void clear() { CODES.apply(null); }
+	private static void clear() {
+		CODES.apply(null);
+		TransitCoverRenderer.disconnect();
+	}
 
 	public static void apply(CompoundTag snapshot) { CODES.apply(snapshot); }
 }

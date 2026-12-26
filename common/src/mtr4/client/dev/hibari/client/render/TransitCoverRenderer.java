@@ -86,13 +86,20 @@ public final class TransitCoverRenderer implements BlockEntityRenderer<CoverEnti
 		@Override public boolean shouldRenderOffScreen(ApgEmergencyDoorBlock.Anchor entity) { return true; }
 	}
 
-	public static void reload() {
+	static void clearRenderState() {
 		TransitDoorWarnings.clear();
 		GuangzhouDoorWaistRenderer.clear();
 		TransitDoorNumber.clear();
 		TransitTokyuSigns.clearRuns();
 		TransitLanzhouSigns.clearRuns();
 		TransitGroundGuide.clear();
+	}
+
+	public static void disconnect() {
+		PsdClientResources.clear();
+	}
+
+	public static void reload() {
 		PsdClientResources.reload();
 	}
 }

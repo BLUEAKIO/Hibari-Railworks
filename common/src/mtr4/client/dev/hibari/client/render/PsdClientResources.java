@@ -15,8 +15,8 @@ public final class PsdClientResources {
 	static void tick(Level level) {
 		if (level == null) return;
 		if (world.get() != level) {
+			clear();
 			world = new java.lang.ref.WeakReference<>(level);
-			reload(false);
 		}
 		final long gameTime = level.getGameTime();
 		if (gameTime == lastTick) return;
@@ -37,10 +37,11 @@ public final class PsdClientResources {
 	}
 
 	static void reload() {
-		reload(Minecraft.getInstance().level != null);
+		reload(world.get() != null && world.get() == Minecraft.getInstance().level);
 	}
 
 	private static void reload(boolean keepTextures) {
+		TransitCoverRenderer.clearRenderState();
 		GuangzhouPsdTextureCache.invalidate(keepTextures);
 		HoshinoPsdSignTextureCache.invalidate(keepTextures);
 		TokyuPsdTextureCache.invalidate(keepTextures);
@@ -60,6 +61,7 @@ public final class PsdClientResources {
 	}
 
 	static void clear() {
+		world.clear();
 		reload(false);
 		frame = 0;
 		lastTick = Long.MIN_VALUE;
