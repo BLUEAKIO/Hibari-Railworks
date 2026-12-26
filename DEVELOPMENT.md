@@ -101,6 +101,8 @@ Fabric 和 Forge 共用站台箭头判断：仅在自有门体、玻璃下方及
 
 内外侧编号按维度和左下门扇位置一同同步。外侧编号仅在工具中编辑和预览，不在世界内绘制，旧存档沿用原编号数据。
 
+发行包检查会拒绝旧外侧编号渲染器和渲染层对 `DoorNumberCache.outsideAt` 的直接调用。实机复查时，先确认客户端已收到非空外侧编号，再检查广州 2017 门的轨道侧在关门、开门、资源重载和保存重进后均不显示该编号，并用默认半高门核对编辑、自动填充及重进后的预览。上述场景仍待本项目实机验收。
+
 门号查询在排入服务器任务前按玩家限流：单包最多 128 个锚点，允许突发 1024 个、每秒补充 512 个；保存允许突发两次、每秒补充一次。客户端分批查询并重试，断线及世界切换清理状态。Forge 消息固定收发方向，协议版本 5 在门组响应中同步内外侧编号，Fabric 使用第二版门组查询和响应通道，拒绝不兼容旧端，联机双方须使用匹配版本。Release 标签严格校验版本字符，通过环境变量传给 Gradle，推送与发布工作流运行异常标签回归检查。
 
 使用 `gradlew.bat runFabricClient -PhibariRuntimeChecks --offline` 或 `gradlew.bat runForgeClient -PhibariRuntimeChecks --offline` 启用测试模组。结果分别写入 `fabric/build/runtime-checks/report.json` 和 `forge/build/runtime-checks/report.json`，测试模组不进入发行包。

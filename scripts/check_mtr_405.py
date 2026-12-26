@@ -4,7 +4,7 @@ import re
 import sys
 from zipfile import ZipFile
 
-from check_ymtr_compat import ClassInfo, resolve
+from check_ymtr_compat import ClassInfo, check_door_number_rendering, resolve
 from fetch_mtr_405 import FILES, verify
 
 
@@ -197,6 +197,7 @@ def check(loader, artifact):
                 continue
             data = archive.read(name)
             info = ClassInfo(data)
+            check_door_number_rendering(name, info)
             assert not any(ref.startswith('mtr/') for ref in info.classes), name
             pending.update(ref for ref in info.classes if ref.startswith('org/mtr/'))
             pending.update(match.decode() for match in re.findall(rb'L(org/mtr/[\w$/]+);', data))

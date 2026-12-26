@@ -115,6 +115,14 @@ def resolve(classes, owner, field, name, descriptor, seen=None):
     return None
 
 
+def check_door_number_rendering(name, info):
+    if not name.startswith('dev/hibari/client/render/'):
+        return
+    assert not name.endswith('/OutsideDoorNumberRenderer.class'), name
+    for _, owner, method, _ in info.references:
+        assert not (owner == 'dev/hibari/client/network/DoorNumberCache' and method == 'outsideAt'), name
+
+
 def check(platform, legacy, mod_version):
     baseline = '1.18.2-3.2.2-hotfix-1' if legacy else BASELINE
     versions = (baseline,) if legacy else VERSIONS
@@ -133,6 +141,7 @@ def check(platform, legacy, mod_version):
         for name in jar.namelist():
             if name.startswith('dev/hibari/') and name.endswith('.class'):
                 info = ClassInfo(jar.read(name))
+                check_door_number_rendering(name, info)
                 references.update(ref for ref in info.references if ref[1].startswith('mtr/'))
                 referenced_classes.update(c for c in info.classes if c.startswith('mtr/'))
         if platform == 'fabric':
