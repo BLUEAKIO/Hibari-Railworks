@@ -199,8 +199,6 @@ def rendering(name, src, loader):
         src = src.replace('final class PsdRenderBatch', 'public final class PsdRenderBatch')
         src = src.replace('static void finish()', 'public static void finish()')
         src = src.replace('layer.end(builder, RenderSystem.getVertexSorting())', 'layer.end(builder, 0, 0, 0)')
-    if name == 'OutsideDoorNumberRenderer':
-        src = src.replace('Font.DisplayMode.NORMAL', 'false')
     if name in ('MtrDoorRenderer', 'LanzhouPsdTopRenderer'):
         src = re.sub(r'(\w+)\.getOpenValue\(\)', r'((dev.hibari.mixin.mtr.DoorAccessor) (Object) \1).hibarirail$open()', src)
     if '.getModelManager()' in src:

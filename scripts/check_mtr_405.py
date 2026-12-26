@@ -63,7 +63,7 @@ def check_doors(archive, loader):
     render = 'dev/hibari/client/render/'
     for renderer in ('TransitDoorRenderer', 'TransitCoverRenderer', 'GuangzhouDoorWaistRenderer', 'DoorLeafMesh',
                      'SwingEmergencyRenderer', 'TransitCoverRenderer$HalfEmergency', 'TransitDoorNumber',
-                     'GuangzhouDoorBadge', 'OutsideDoorNumberRenderer', 'TransitDoorWarnings',
+                     'GuangzhouDoorBadge', 'TransitDoorWarnings',
                      'DoorGlassModels' if loader == 'fabric' else 'TransitGlassModel'):
         assert render + renderer + '.class' in archive.namelist(), renderer
     network = 'door/number/DoorNumberNetworking' if loader == 'fabric' else 'forge/network/ForgeDoorNumberNetwork'

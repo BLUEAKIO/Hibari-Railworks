@@ -34,18 +34,6 @@ def mappedDoors = tasks.register('mapMtr4Doors', Sync) {
 		include '**/AsyncPsdTextureCache.java', '**/NativeImageTransfer.java'
 		include '**/GroundGuideQuad.java', '**/GroundGuideRows.java', '**/PsdRenderBounds.java', '**/StationCodeSnapshot.java', '**/StationCodeDisplay.java', '**/StationCodePreview.java'
 	}
-	from(rootProject.file('common/src/client/java')) {
-		include '**/OutsideDoorNumberRenderer.java'
-		filter { String line ->
-			line.replace('import mtr.block.', 'import org.mtr.mod.block.')
-					.replace('import dev.hibari.door.HoshinoApgDoorBlock;', 'import dev.hibari.door.PlatformDesign;')
-					.replace('import dev.hibari.door.MainApgDoorBlockEntity;', 'import dev.hibari.door.HibariRailworksFacilities;')
-					.replace('BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase', 'HibariRailworksFacilities.DoorEntity')
-					.replace('entity instanceof MainApgDoorBlockEntity', 'HibariRailworksFacilities.design(state.getBlock()) == PlatformDesign.DEFAULT_APG')
-					.replace('state.getBlock() instanceof HoshinoApgDoorBlock', 'HibariRailworksFacilities.design(state.getBlock()) == PlatformDesign.HOSHINO_APG')
-					.replaceAll(/BlockPSDAPGDoorBase[.](HALF|SIDE|FACING)\b/, 'BlockPSDAPGDoorBase.$1.data')
-		}
-	}
 	if (fabric) from('src/client/java') {
 		include '**/DoorGlassModels.java', '**/HoshinoPsdLayeredModel.java', '**/LanzhouPsdLayeredModel.java'
 	}

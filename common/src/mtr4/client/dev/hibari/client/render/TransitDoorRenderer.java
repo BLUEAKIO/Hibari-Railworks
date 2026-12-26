@@ -74,7 +74,6 @@ public final class TransitDoorRenderer implements BlockEntityRenderer<DoorEntity
 		if (level == null) return;
 		if (nativeDoor != null) {
 			nativeDoor.render(entity, partialTick, poses, buffers, light, overlay);
-			OutsideDoorNumberRenderer.render(entity, poses, buffers, light, (float) entity.getDoorValue(), 0);
 			return;
 		}
 		var state = entity.getBlockState();
@@ -104,7 +103,6 @@ public final class TransitDoorRenderer implements BlockEntityRenderer<DoorEntity
 		poses.translate(slide, 0, track);
 		mesh.render(entity, level, poses, buffers, light, overlay, design == PlatformDesign.GUANGZHOU, facing);
 		poses.popPose();
-		OutsideDoorNumberRenderer.render(entity, poses, buffers, light, slide, track);
 	}
 
 	private static void cabinet(DoorEntity entity, Direction facing, boolean left, double track, PoseStack poses,
