@@ -21,6 +21,7 @@ def prepare = tasks.register('prepareLegacySources', Exec) {
 		dirs.addAll([file("src/1.18.2/$folder"), rootProject.file("common/src/1.18.2/$folder")])
 		if (project.name == 'forge') dirs.add(rootProject.file('common/src/1.18.2/client'))
 	}
+	if (name == 'main' && project.name == 'forge' && project.minecraft_version == '1.17.1') dirs.add(file('src/1.17.1/client'))
 	sources.java.setSrcDirs(dirs)
 	tasks.named(sources.compileJavaTaskName) { dependsOn prepare }
 }
@@ -33,6 +34,7 @@ tasks.withType(ProcessResources).configureEach {
 		filesMatching(['hibarirail.forge.mixins.json', 'hibarirail.legacy.mixins.json']) { filter { it.replace('"0.8.5"', '"0.8.4"') } }
 	}
 	def legacyMixins = ['DoorModelAccessor', 'DoorBatchMixin']
+	if (project.name == 'forge' && project.minecraft_version == '1.17.1') legacyMixins.add('GuangzhouDoorPacketMixin')
 	if (project.name == 'fabric') legacyMixins.add('DoorGlassBakeMixin')
 	if (project.minecraft_version == '1.19.4') legacyMixins.clear()
 	inputs.property 'legacyClientMixins', legacyMixins
@@ -64,6 +66,17 @@ if (project.hasProperty('hibariRuntimeChecks')) {
 	if (project.hasProperty('hibariWaistPowerChecks')) {
 		// Only check fresh captures after the runClient report passes.
 		tasks.matching { it.name == 'runClient' }.configureEach { finalizedBy screenCheck }
+		if (project.name == 'forge' && project.minecraft_version == '1.17.1') {
+			tasks.matching { it.name == 'runClient' }.configureEach {
+				doLast {
+					def log = new File(project.hibariRunDir, 'logs/latest.log')
+					if (!log.isFile() || log.lastModified() < runtimeChecksStartedAt) throw new GradleException("Missing fresh client log: $log")
+					if (log.readLines('UTF-8').any { it.contains('Received invalid update packet') && it.contains('guangzhou_psd_door_2017') }) {
+						throw new GradleException("Invalid Guangzhou door update in $log")
+					}
+				}
+			}
+		}
 		screenCheck.configure { onlyIf { tasks.named('runClient').get().state.failure == null } }
 	}
 	if (project.name == 'fabric') {

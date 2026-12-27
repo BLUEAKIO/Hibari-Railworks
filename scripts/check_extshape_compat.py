@@ -171,6 +171,8 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
         expected_mixins.update({"DoorModelAccessor", "DoorBatchMixin"})
         assert {"DoorGlassBakeMixin", "DoorModelAccessor", "DoorBatchMixin"} <= set(client_mixins["client"])
         assert "hibarirail.sodium.mixins.json" not in names
+    if game == '1.17.1':
+        expected_mixins.add('GuangzhouDoorPacketMixin')
     assert set(forge_mixins["client"]) == expected_mixins
     assert json.loads(forge.read(forge_mixins["refmap"]))["mappings"], "Empty Forge editor refmap"
     for mixin in forge_mixins["client"]:
