@@ -27,8 +27,21 @@ repositories {
 def gameDir = project.relativePath(hibariRunDir)
 def localMods = new File(hibariRunDir, 'mods')
 
+def mergedMinecraft = project.minecraft_version == '1.17.1'
+if (mergedMinecraft) {
+	sourceSets.create('client') {
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.runtimeClasspath
+	}
+	tasks.named('jar') { from sourceSets.client.output }
+	tasks.named('sourcesJar') { from sourceSets.client.allSource }
+	tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+		dependsOn tasks.named('jar')
+		classpath = sourceSets.main.runtimeClasspath - sourceSets.main.output + files(tasks.named('jar'))
+	}
+}
 loom {
-	splitEnvironmentSourceSets()
+	if (!mergedMinecraft) splitEnvironmentSourceSets()
 	mixin {
 		add sourceSets.main, 'hibarirail.common.refmap.json'
 		// Keep runtime config references independent of the published JAR filename.
@@ -53,7 +66,7 @@ sourceSets.client.java.srcDir(rootProject.file('common/src/client/java'))
 def railJar = hibariRailJar
 if (mtr4Target && !railJar.isFile()) throw new GradleException('Run python scripts/fetch_mtr_405.py')
 if (!railJar.isFile()) {
-	throw new GradleException("Missing $railJar" + (legacyMtr ? '; run python scripts/fetch_mtr_1182.py' : ''))
+	throw new GradleException("Missing $railJar" + (legacyMtr ? "; run python scripts/fetch_mtr_1182.py $minecraft_version" : ''))
 }
 
 def fabricMetadata = { File jar ->
@@ -161,7 +174,7 @@ processResources {
 			def metadata = new File(destinationDir, 'fabric.mod.json')
 			def mod = new groovy.json.JsonSlurper().parse(metadata)
 			mod.description = mod.description.replace('1.20.1', project.minecraft_version)
-			mod.depends.minecraft = '1.18.2'
+			mod.depends.minecraft = project.minecraft_version
 			mod.depends.mtr = project.railVersion
 			mod.depends.remove('fabric-api')
 			mod.depends.fabric = '*'

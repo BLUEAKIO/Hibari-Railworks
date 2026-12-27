@@ -70,10 +70,10 @@ def check_shape_models(jar):
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--mod-version', help='Check an explicit version instead of the current build')
-parser.add_argument('--legacy', action='store_true', help='Check 1.18.2 with MTR instead of 1.20.1 with YMTR')
+parser.add_argument('--legacy', nargs='?', const='1.18.2', choices=('1.17.1', '1.18.2', '1.19.4'), help='Check MTR 3 for this Minecraft version')
 args = parser.parse_args()
 mod_version = artifact_version(args.mod_version)
-game, branch, output = ('1.18.2', 'MTR3', 'build/1.18.2/libs') if args.legacy else ('1.20.1', 'YMTR', 'build/libs')
+game, branch, output = (args.legacy, 'MTR3', f'build/{args.legacy}/libs') if args.legacy else ('1.20.1', 'YMTR', 'build/libs')
 jars = list((Path("fabric") / output).glob(f"HibariRail-MTRAddons-Fabric-{game}-{mod_version}-{branch}.jar"))
 if len(jars) != 1:
     raise SystemExit(f"Expected one distributable jar, found: {jars}")
@@ -101,8 +101,8 @@ with ZipFile(jars[0]) as jar:
     client_mixins = json.loads(jar.read("hibarirail.client.mixins.json"))
     assert client_mixins["refmap"] in names, "Client Mixin refmap is missing from the jar"
     common_config = "hibarirail.mtr.mixins.json"
-    assert (common_config in metadata["mixins"]) == args.legacy
-    assert (common_config in names) == args.legacy
+    assert (common_config in metadata["mixins"]) == bool(args.legacy)
+    assert (common_config in names) == bool(args.legacy)
     for config in metadata["mixins"]:
         config_name = config if isinstance(config, str) else config["config"]
         mixin_config = json.loads(jar.read(config_name))
@@ -160,11 +160,14 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
     declared = next(line for line in manifest.splitlines() if line.startswith("MixinConfigs: "))
     assert set(declared.removeprefix("MixinConfigs: ").split(",")) == configs
     forge_mixins = json.loads(forge.read(forge_mixins_name))
+    if game == '1.17.1':
+        for config in (forge_mixins_name, 'hibarirail.legacy.mixins.json'):
+            assert json.loads(forge.read(config))['minVersion'] == '0.8.4', config
     expected_mixins = {
         "JadeModNameMixin", "JeiModNameMixin", "EditNameColorScreenBaseAccessor",
         "EditRouteScreenMixin", "EditStationScreenMixin",
     }
-    if args.legacy:
+    if args.legacy and game != '1.19.4':
         expected_mixins.update({"DoorModelAccessor", "DoorBatchMixin"})
         assert {"DoorGlassBakeMixin", "DoorModelAccessor", "DoorBatchMixin"} <= set(client_mixins["client"])
         assert "hibarirail.sodium.mixins.json" not in names
@@ -207,8 +210,8 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
             providers = json.loads(archive.read(path))["providers"]
             assert all(p["type"] != "legacy_unicode" for p in providers)
             assert any(p.get("id") == "minecraft:default" for p in providers)
-    assert json.loads(forge.read("pack.mcmeta"))["pack"]["pack_format"] == (8 if args.legacy else 15)
-    assert dependencies["minecraft"]["versionRange"] == ("[1.18.2,1.19)" if args.legacy else "[1.20.1,1.20.2)")
+    assert json.loads(forge.read("pack.mcmeta"))["pack"]["pack_format"] == {"1.17.1": 7, "1.18.2": 8, "1.19.4": 13, "1.20.1": 15}[game]
+    assert dependencies["minecraft"]["versionRange"] == (f"[{game}]" if args.legacy else "[1.20.1,1.20.2)")
     fabric_deps = json.loads(fabric.read("fabric.mod.json"))["depends"]
     assert fabric_deps["minecraft"].lstrip("~") == game
     assert ("fabric" if args.legacy else "fabric-api") in fabric_deps

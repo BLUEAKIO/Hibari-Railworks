@@ -3,7 +3,7 @@
 | 目录 | 适用版本 | 获取方式 |
 | --- | --- | --- |
 | `ymtr/` | 1.20.1 + YMTR | 仓库包含 3.6.7.1、3.6.7.2、3.6.7.4 的 Fabric 和 Forge 包，默认 3.6.7.1。 |
-| `mtr/` | 1.18.2 + 原版 MTR | 在仓库根目录执行 `python scripts/fetch_mtr_1182.py`，下载并校验 3.2.2-hotfix-1 的两端包。 |
+| `mtr/` | 1.17.1、1.18.2、1.19.4 + 原版 MTR | 在仓库根目录执行 `python scripts/fetch_mtr_1182.py 1.19.4`（按需替换游戏版本，省略为 1.18.2），下载并校验 3.2.2-hotfix-1 的两端包。 |
 
 保持文件名 `MTR-<fabric 或 forge>-<游戏版本>-<铁路模组版本>.jar`。Gradle 自动选择前置，无需复制到游戏目录。切换 YMTR 示例：`.\gradlew.bat runFabricClient1_20_1 "-Pymtr_version=1.20.1-3.6.7.4"`。
 

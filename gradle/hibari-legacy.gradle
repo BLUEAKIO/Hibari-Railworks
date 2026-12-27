@@ -3,19 +3,20 @@ def generated = layout.buildDirectory.dir('generated/legacy')
 def python = providers.gradleProperty('psdPython').orElse(
 	System.getProperty('os.name').toLowerCase(java.util.Locale.ROOT).contains('windows') ? 'python' : 'python3')
 def prepare = tasks.register('prepareLegacySources', Exec) {
+	inputs.property 'targetVersion', project.minecraft_version
 	inputs.file(rootProject.file('scripts/legacy_sources.py'))
 	inputs.files(fileTree('src') { include '**/*.java' }, rootProject.fileTree('common/src') { include '**/*.java' })
 	outputs.dir(generated)
 	workingDir rootDir
-	commandLine python.get(), 'scripts/legacy_sources.py', project.name, generated.get().asFile.absolutePath
+	commandLine python.get(), 'scripts/legacy_sources.py', project.name, generated.get().asFile.absolutePath, project.minecraft_version
 }
 ['main', 'test', 'client'].each { name ->
 	def sources = sourceSets.findByName(name)
 	if (sources == null) return
 	def dirs = [generated.get().dir(name)]
 	if (name == 'test') {
-		dirs.addAll([file('src/1.18.2/test'), rootProject.file('common/src/1.18.2/test')])
-	} else {
+		if (project.minecraft_version == '1.18.2') dirs.addAll([file('src/1.18.2/test'), rootProject.file('common/src/1.18.2/test')])
+	} else if (project.minecraft_version == '1.18.2') {
 		def folder = name == 'main' ? 'java' : 'client'
 		dirs.addAll([file("src/1.18.2/$folder"), rootProject.file("common/src/1.18.2/$folder")])
 		if (project.name == 'forge') dirs.add(rootProject.file('common/src/1.18.2/client'))
@@ -27,31 +28,38 @@ tasks.withType(Jar).configureEach { dependsOn prepare }
 
 // Put model access in the loader's client configuration, with its own remapping table.
 tasks.withType(ProcessResources).configureEach {
+	if (project.name == 'forge' && project.minecraft_version == '1.17.1') {
+		inputs.property 'legacyMixinVersion', '0.8.4'
+		filesMatching(['hibarirail.forge.mixins.json', 'hibarirail.legacy.mixins.json']) { filter { it.replace('"0.8.5"', '"0.8.4"') } }
+	}
 	def legacyMixins = ['DoorModelAccessor', 'DoorBatchMixin']
 	if (project.name == 'fabric') legacyMixins.add('DoorGlassBakeMixin')
+	if (project.minecraft_version == '1.19.4') legacyMixins.clear()
 	inputs.property 'legacyClientMixins', legacyMixins
 	filesMatching(['hibarirail.client.mixins.json', 'hibarirail.forge.mixins.json']) {
-		filter { line -> line.replace('"client": [', '"client": ["' + legacyMixins.join('", "') + '",') }
+		if (!legacyMixins.empty) filter { line -> line.replace('"client": [', '"client": ["' + legacyMixins.join('", "') + '",') }
 	}
 	exclude 'hibarirail.sodium.mixins.json', 'hibari-ymtr-font-compat/**'
 }
 
 if (project.name == 'forge') {
 	tasks.named('processTestResources') {
-		inputs.property 'testLoader', '40'
-		filesMatching('META-INF/mods.toml') { filter { it.replace('[47,)', '[40,)') } }
+		def loader = project.forge_version.tokenize('.')[0]
+		inputs.property 'testLoader', loader
+		filesMatching('META-INF/mods.toml') { filter { it.replace('[47,)', "[$loader,)") } }
 	}
 }
 def screenCheck = tasks.register('checkLegacyDoorScreenshots', Exec) {
 	group = 'verification'
-	description = 'Check both door leaves and floor markings in the last 1.18.2 waist-power run'
+	description = 'Check both door leaves and floor markings in the last MTR 3 waist-power run'
 	workingDir rootDir
 	commandLine python.get(), 'scripts/check_mtr_1182_screenshots.py', "build/guangzhou-waist-power/runtime/${project.name}/screenshots"
 }
 
 if (project.hasProperty('hibariRuntimeChecks')) {
+	if (project.name == 'forge') sourceSets.test.java.include 'dev/hibari/testing/**'
 	if (project.hasProperty('hibariLineSettingsChecks') == project.hasProperty('hibariWaistPowerChecks')) {
-		throw new GradleException('For 1.18.2 select exactly one of -PhibariLineSettingsChecks or -PhibariWaistPowerChecks')
+		throw new GradleException('For MTR 3 select exactly one of -PhibariLineSettingsChecks or -PhibariWaistPowerChecks')
 	}
 	if (project.hasProperty('hibariWaistPowerChecks')) {
 		// Only check fresh captures after the runClient report passes.

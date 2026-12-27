@@ -1,6 +1,6 @@
 # 开发与构建
 
-Minecraft 1.20.1 与 1.18.2，Java 17，Fabric 为主要开发端。根目录统一管理两端：
+Minecraft 1.17.1、1.18.2、1.19.4、1.20.1，Java 17，Fabric 为主要开发端。根目录统一管理两端：
 
 | 目录 | 内容 |
 | --- | --- |
@@ -15,7 +15,7 @@ Minecraft 1.20.1 与 1.18.2，Java 17，Fabric 为主要开发端。根目录统
 
 ## 多版本构建
 
-默认目标为 1.20.1 + YMTR；1.18.2 使用原版 MTR 3.2.2-hotfix-1。每次构建选择一个游戏版本，生成 Fabric 和 Forge 两份包。首次构建 1.18.2 时执行以下命令，下载脚本会校验两份外部依赖的 SHA-512；依赖不随模组打包。
+默认目标为 1.20.1 + YMTR；1.17.1、1.18.2 和 1.19.4 使用原版 MTR 3.2.2-hotfix-1。每次构建选择一个游戏版本，生成 Fabric 和 Forge 两份包。首次构建 1.18.2 时执行以下命令，下载脚本会校验两份外部依赖的 SHA-512；依赖不随模组打包。
 
 ~~~powershell
 python scripts/fetch_mtr_1182.py
@@ -24,7 +24,9 @@ python scripts/check_extshape_compat.py --legacy
 python scripts/check_ymtr_compat.py --legacy
 ~~~
 
-旧版产物在各加载器的 `build/1.18.2/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.18.2-<yyyyMMdd-HHmmss>-MTR3.jar`。日常构建检查两个版本，发布时只打包版本号有变动的组合。旧版共用源码由 `scripts/legacy_sources.py` 转换，平台差异放在各模块 `src/1.18.2` 下。请修改源码或转换规则，不直接编辑 `build/1.18.2/generated/legacy`。
+使用 1.17.1 或 1.19.4 时，在 `fetch_mtr_1182.py`、两个检查脚本的 `--legacy` 后传入相应游戏版本，Gradle 的 `-Pminecraft_version` 也使用同一版本。启动任务示例：`runFabric-1.19.4-MTR-3.2.2-hotfix-1` 和 `runForge-1.17.1-MTR-3.2.2-hotfix-1`。Gradle 使用 JDK 17，首次生成 Forge 1.17.1 映射还需 JDK 16，未检测到时用 `-Porg.gradle.java.installations.paths=<JDK16目录>` 指定。
+
+以 1.18.2 为例，旧版产物在各加载器的 `build/1.18.2/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.18.2-<yyyyMMdd-HHmmss>-MTR3.jar`。日常构建检查所有目标，发布时只打包版本号有变动的组合。旧版共用源码由 `scripts/legacy_sources.py` 转换，平台差异放在各模块 `src/1.18.2` 下。请修改源码或转换规则，不直接编辑 `build/1.18.2/generated/legacy`。
 
 | 目标 | Fabric | Forge |
 | --- | --- | --- |

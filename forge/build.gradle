@@ -88,7 +88,10 @@ dependencies {
 		runtimeOnly fg.deobf("local.ymtr:MTR-forge:${project.hibariRailArtifactVersion}")
 	}
 	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
-	if (!mtr4Target) runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
+	if (minecraft_version == '1.17.1') {
+		compileOnly 'org.jetbrains:annotations:24.0.1'
+		implementation fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
+	} else if (!mtr4Target) runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
 }
 
 // Use Forge's own Mixin processor and mappings for the shared YMTR editor hooks.
@@ -105,7 +108,7 @@ tasks.named('compileJava', JavaCompile) {
 			"-AoutRefMapFile=${destinationDirectory.get().asFile.absolutePath}/hibarirail.forge.refmap.json"]
 	doFirst {
 		if (!project.hibariRailJar.isFile()) {
-			throw new GradleException("Missing $hibariRailJar" + (legacyMtr ? '; run python scripts/fetch_mtr_1182.py' : ''))
+			throw new GradleException("Missing $hibariRailJar" + (legacyMtr ? "; run python scripts/fetch_mtr_1182.py $minecraft_version" : ''))
 		}
 	}
 }
@@ -117,13 +120,13 @@ tasks.named('processResources', ProcessResources) {
 	def logoFile = legacyMtr ? 'hibarirail.png' : icon
 	if (legacyMtr) filesMatching(icon) { details -> details.path = logoFile }
 	filesMatching('META-INF/mods.toml') {
-		expand mod_version: project.mod_version, logo_file: logoFile, minecraft: project.minecraft_version, loader: legacyMtr ? '40' : '47',
-				mc_range: legacyMtr ? '[1.18.2,1.19)' : '[1.20.1,1.20.2)',
+		expand mod_version: project.mod_version, logo_file: logoFile, minecraft: project.minecraft_version, loader: project.forge_version.tokenize('.')[0],
+				mc_range: legacyMtr ? "[$minecraft_version]" : '[1.20.1,1.20.2)',
 				rail_range: legacyMtr || mtr4Target ? "[$railVersion]" : '[1.20.1-3.6.7.1,4.0.0)'
 	}
 	inputs.property 'minecraft', project.minecraft_version
 	filesMatching('pack.mcmeta') {
-		expand format: legacyMtr ? 8 : 15
+		expand format: legacyMtr ? project.legacyPackFormat : 15
 	}
 }
 

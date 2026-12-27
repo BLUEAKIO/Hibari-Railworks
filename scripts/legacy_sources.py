@@ -1,4 +1,4 @@
-"""Generate 1.18.2 Java sources under build/. Only the old target needs API spelling changes."""
+"""Generate version-specific MTR 3 sources under build/."""
 from pathlib import Path
 import re
 import sys
@@ -104,18 +104,7 @@ def translate(name, src, loader):
         src = src.replace('bus.addListener(ForgeYmtrFontPack::addPack);', '')
         if name == 'ForgeDisplayNetwork':
             src = src.replace('event.getLevel()', 'event.getWorld()')
-            # Forge 40 dispatches the native MTR update and Hibari packets independently.
-            hooks = {
-                'private static final StationCodeService CODES': 'private static final MtrRouteEdits ROUTE_EDITS = new MtrRouteEdits();\n\tprivate static final StationCodeService CODES',
-                'CODES.clear();': 'ROUTE_EDITS.clear();\n\t\tCODES.clear();',
-                'if (event.phase == TickEvent.Phase.END) CODES.flush(': 'if (event.phase != TickEvent.Phase.END) return;\n\t\tROUTE_EDITS.flush();\n\t\tCODES.flush(',
-                'CODES.update(player, edit.station(), edit.id(), edit.color(), edit.value())': 'ROUTE_EDITS.update(CODES, player, edit)',
-                'CODES.updateBatch(player, edit.routeId(), edit.color(), edit.changes())': 'ROUTE_EDITS.updateBatch(CODES, player, edit)',
-            }
-            for old, new in hooks.items():
-                if src.count(old) != 1:
-                    raise ValueError(f'Expected one Forge route edit hook: {old}')
-                src = src.replace(old, new)
+            src = route_edits(src)
         if name == 'ForgeDoorClient':
             src = src.replace('Stage.AFTER_ENTITIES', 'Stage.AFTER_CUTOUT_BLOCKS')
             # Forge 40 has no after-block-entities event. Flush before glass (DoorBatchMixin).
@@ -136,6 +125,11 @@ def translate(name, src, loader):
         src = re.sub(r'(button|selector\(\))\.get([XY])\(\)', lambda m: m[1] + '.' + m[2].lower(), src)
         src = src.replace('box.setFocused(', 'box.setFocus(')
         src = re.sub(r'client\.options\.(renderDistance|simulationDistance|fov)\(\).set\((\d+)\)', r'client.options.\1 = \2', src)
+    src = runtime_checks(name, src, loader)
+    return rendering(name, src, loader)
+
+
+def runtime_checks(name, src, loader):
     if name == 'LinePowerSupplyRuntimeChecks' and loader == 'forge':
         marker = 'StationCodes.get(level).setLineCode(ORIGINAL_COLOR, "A1");'
         if src.count(marker) != 1:
@@ -174,7 +168,7 @@ def translate(name, src, loader):
                 case 20 -> {
                     if (!ready(40)) return;
                     MtrDoorChecks.verify(client.level, false); check(true, "mtr_close_synced");""")
-    return rendering(name, src, loader)
+    return src
 
 
 def rendering(name, src, loader):
@@ -224,7 +218,107 @@ def rendering(name, src, loader):
     return src
 
 
-def generate(loader, target):
+def route_edits(src):
+    hooks = {
+        'private static final StationCodeService CODES': 'private static final MtrRouteEdits ROUTE_EDITS = new MtrRouteEdits();\n\tprivate static final StationCodeService CODES',
+        'CODES.clear();': 'ROUTE_EDITS.clear();\n\t\tCODES.clear();',
+        'if (event.phase == TickEvent.Phase.END) CODES.flush(': 'if (event.phase != TickEvent.Phase.END) return;\n\t\tROUTE_EDITS.flush();\n\t\tCODES.flush(',
+        'CODES.update(player, edit.station(), edit.id(), edit.color(), edit.value())': 'ROUTE_EDITS.update(CODES, player, edit)',
+        'CODES.updateBatch(player, edit.routeId(), edit.color(), edit.changes())': 'ROUTE_EDITS.updateBatch(CODES, player, edit)',
+    }
+    for old, new in hooks.items():
+        if src.count(old) != 1:
+            raise ValueError(f'Expected one Forge route edit hook: {old}')
+        src = src.replace(old, new)
+    return src
+
+
+def fixture(name, src, version):
+    if version == '1.17.1' and name == 'MtrTestWorld':
+        src = src.replace('client.options.simulationDistance = 6;', '').replace('builtinCopy()', 'builtin()')
+        src = src.replace('var structures = access.registryOrThrow(Registry.STRUCTURE_SET_REGISTRY);', 'var biomes = access.registryOrThrow(Registry.BIOME_REGISTRY);')
+        src = src.replace('structures, FlatLevelGeneratorSettings.getDefault(access.registryOrThrow(Registry.BIOME_REGISTRY), structures)', 'FlatLevelGeneratorSettings.getDefault(biomes)')
+        src = src.replace('makeDefault(access)', 'makeDefault(access.registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY), biomes, access.registryOrThrow(Registry.NOISE_GENERATOR_SETTINGS_REGISTRY))')
+    if version == '1.19.4':
+        if name == 'MtrTestWorld':
+            src = src[:src.index('static void create')] + src[src.index('@SuppressWarnings'):]
+            src = re.sub(r'import .*\.(TranslatableComponent|WorldGenSettings);\n', '', src)
+            src = src.replace('new TranslatableComponent(', 'net.minecraft.network.chat.Component.translatable(')
+        if name == 'MtrDoorChecks':
+            src = src.replace('for (var tab : CreativeModeTab.TABS)', """var client = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(client.level.enabledFeatures(), true, client.level.registryAccess());
+        for (var tab : net.minecraft.world.item.CreativeModeTabs.allTabs())""")
+            src = src.replace('var items = NonNullList.<ItemStack>create();', 'var items = new java.util.ArrayList<>(tab.getDisplayItems());').replace('tab.fillItemList(items);', '')
+    return src
+
+
+def newer(name, src, loader):
+    if name.endswith('RuntimeChecks'):
+        src = runtime_checks(name, src, loader).replace('player().serverLevel()', 'player().getLevel()')
+        src = src.replace('railway.getRailsMap()', 'MtrTestWorld.rails(railway)')
+        src = src.replace('switch (stage) {', 'MtrTestWorld.confirm(client, world); switch (stage) {')
+    if name == 'PsdRenderBatch':
+        src = src.replace('layer.end(builder, RenderSystem.getVertexSorting())', 'layer.end(builder, 0, 0, 0)')
+    if name == 'SwingEmergencyDoorBlock':
+        src = src.replace('private static final int SYNC', '@Override\n\tpublic PushReaction getPistonPushReaction(BlockState state) { return PushReaction.BLOCK; }\n\n\tprivate static final int SYNC')
+    if name == 'ForgeCreativeTabs':
+        tabs = src[src.index('TABS.register("'):src.index('private ForgeCreativeTabs()')]
+        tabs = tabs.replace('TABS.register("', 'event.registerCreativeModeTab(new net.minecraft.resources.ResourceLocation("hibarirail", "')
+        tabs = tabs.replace('", () -> CreativeModeTab.builder()', '"), builder -> builder').replace('.build());', ');')
+        src = src[:src.index('private static final DeferredRegister')] + 'private static void tabs(net.minecraftforge.event.CreativeModeTabEvent.Register event) {\n\t\t' + tabs + src[src.index('private ForgeCreativeTabs()'):]
+        src = src.replace('TABS.register(bus);', 'bus.addListener(ForgeCreativeTabs::tabs);')
+    if name == 'HibariRailworksCreativeTabs':
+        src = src.replace('FabricItemGroup.builder()', 'FabricItemGroup.builder(new ResourceLocation(HibariRailworksMod.MOD_ID, id))')
+        src = src.replace('Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, new ResourceLocation(HibariRailworksMod.MOD_ID, id), builder', 'builder').replace('.build());', '.build();')
+    src = src.replace('player.serverLevel()', 'player.getLevel()').replace('user.serverLevel()', 'user.getLevel()')
+    src = src.replace('.level()', '.level').replace('Properties.of()', 'Properties.of(net.minecraft.world.level.material.Material.METAL)')
+    src = src.replace('.pushReaction(PushReaction.BLOCK)', '')
+    src = src.replace('net.minecraft.client.gui.GuiGraphics', 'com.mojang.blaze3d.vertex.PoseStack').replace('GuiGraphics', 'PoseStack')
+    if 'PoseStack' in src:
+        src = re.sub(r'graphics[.](drawString|drawCenteredString|fill)[(]', lambda match: 'net.minecraft.client.gui.GuiComponent.' + match[1] + '(graphics, ', src)
+    src = src.replace('graphics.renderTooltip(font, ', 'net.minecraft.client.Minecraft.getInstance().screen.renderTooltip(graphics, ')
+    if name in ('MtrDoorRenderer', 'LanzhouPsdTopRenderer'):
+        src = re.sub(r'(\w+)\.getOpenValue\(\)', r'((dev.hibari.mixin.mtr.DoorAccessor) (Object) \1).hibarirail$open()', src)
+    if name == 'ForgeDisplayNetwork':
+        src = route_edits(src)
+    return src.replace('bus.addListener(ForgeYmtrFontPack::addPack);', '')
+
+
+def older(name, src):
+    if name.endswith('RuntimeChecks'):
+        src = src.replace('client.options.simulationDistance = 6;', '')
+    src = src.replace('net.minecraftforge.network.', 'net.minecraftforge.fmllegacy.network.')
+    src = src.replace('net.minecraftforge.server.ServerLifecycleHooks', 'net.minecraftforge.fmllegacy.server.ServerLifecycleHooks')
+    src = src.replace('net.minecraftforge.event.server.', 'net.minecraftforge.fmlserverevents.')
+    for event in ('ServerAboutToStartEvent', 'ServerStoppedEvent'):
+        src = src.replace(event, 'FML' + event)
+    if name == 'ForgeDoorClient':
+        src = src.replace('ForgeModelBakery', 'ModelLoader').replace('import net.minecraftforge.client.event.RenderLevelStageEvent;', '')
+        src = src.replace('RenderLevelStageEvent stage', 'TickEvent.RenderTickEvent frame')
+        src = src.replace('stage.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS', 'frame.phase == TickEvent.Phase.START')
+        src = src.replace('PsdRenderBatch.begin(stage.getFrustum())', 'PsdRenderBatch.begin(null)')
+    if name == 'IndigoPlatformArrowMixin':
+        src = src.replace('tessellateBlock', 'tesselateBlock')
+    src = src.replace('import com.mojang.logging.LogUtils;', 'import org.slf4j.LoggerFactory;')
+    src = src.replace('LogUtils.getLogger()', 'LoggerFactory.getLogger(' + name + '.class)')
+    src = src.replace('.scheduleTick(pos, Fluids.WATER', '.getLiquidTicks().scheduleTick(pos, Fluids.WATER')
+    src = src.replace('level.scheduleTick(', 'level.getBlockTicks().scheduleTick(')
+    src = src.replace('getCurrentVersion().getDataVersion().getVersion()', 'getCurrentVersion().getWorldVersion()')
+    src = src.replace('getStorageFolder(level.dimension(), root)', 'getStorageFolder(level.dimension(), root.toFile()).toPath()')
+    for pos in ('pos', 'anchor'):
+        src = src.replace(pos + '.distToCenterSqr(', 'net.minecraft.world.phys.Vec3.atCenterOf(' + pos + ').distanceToSqr(')
+    if name == 'HibariRailworksBlocks':
+        src = re.sub(r'(return new StairBlock.*)[;]', r'\1 {};', src)
+    src = src.replace('JsonParser.parseString(', 'new JsonParser().parse(')
+    src = src.replace('JsonParser.parseReader(', 'new JsonParser().parse(')
+    if name.endswith('Regression'):
+        src = re.sub(r'(first[(]cube[)]|[a-zA-Z]+)[.]deepCopy[(][)]', lambda match: 'new JsonParser().parse(' + match[1] + '.toString()).getAsJsonObject()', src)
+    if name in ('DoorWaistGeometry', 'GlassWaistLayout') or name.endswith('Regression'):
+        src = src.replace('.keySet()', '.entrySet().stream().map(java.util.Map.Entry::getKey).collect(java.util.stream.Collectors.toSet())')
+    return src
+
+
+def generate(loader, target, version):
     generated = set()
     for source in ('main', 'client', 'test'):
         output = target / ('main' if loader == 'forge' and source == 'client' else source)
@@ -235,17 +329,36 @@ def generate(loader, target):
                 relative = path.relative_to(root)
                 if path.stem == 'ForgeYmtrFontPack' or 'sodium' in relative.parts or (path.stem.endswith('RuntimeChecks') and path.stem not in ('LinePowerSupplyRuntimeChecks', 'GuangzhouWaistPowerRuntimeChecks')):
                     continue  # integration fixtures target the 1.20.1 test client
-                if (base / '1.18.2' / 'java' / relative).exists() or (base / '1.18.2' / 'client' / relative).exists():
+                if version != '1.19.4' and ((base / '1.18.2' / 'java' / relative).exists() or (base / '1.18.2' / 'client' / relative).exists()):
                     continue
                 destination = output / relative
-                text = translate(path.stem, path.read_text('utf-8'), loader)
+                transform = newer if version == '1.19.4' else translate
+                text = transform(path.stem, path.read_text('utf-8'), loader)
+                if version == '1.17.1':
+                    text = older(path.stem, text)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_text(text, encoding='utf-8', newline='\n')
                 generated.add(destination)
+    if version != '1.18.2':
+        for project in ('common', loader):
+            for folder in ('java', 'client', 'test'):
+                root = Path(project) / 'src/1.18.2' / folder
+                for path in root.rglob('*.java'):
+                    if folder != 'test' and version == '1.19.4' and path.stem not in ('TrainApi', 'DoorAccessor', 'TrainAccessor', 'SidingAccessor', 'MtrRouteEdits'):
+                        continue
+                    destination = target / ('test' if folder == 'test' else 'client' if folder == 'client' and loader == 'fabric' else 'main') / path.relative_to(root)
+                    text = path.read_text('utf-8')
+                    if folder == 'test':
+                        text = fixture(path.stem, text, version)
+                    if version == '1.17.1':
+                        text = text.replace('MinecraftForgeClient.getRenderType()', 'MinecraftForgeClient.getRenderLayer()')
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_text(text, encoding='utf-8', newline='\n')
+                    generated.add(destination)
     for stale in target.rglob('*.java'):
         if stale not in generated:
             stale.unlink()
 
 
 if __name__ == '__main__':
-    generate(sys.argv[1], Path(sys.argv[2]))
+    generate(sys.argv[1], Path(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else '1.18.2')

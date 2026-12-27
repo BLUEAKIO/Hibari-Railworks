@@ -124,9 +124,9 @@ def check_door_number_rendering(name, info):
 
 
 def check(platform, legacy, mod_version):
-    baseline = '1.18.2-3.2.2-hotfix-1' if legacy else BASELINE
+    baseline = f'{legacy}-3.2.2-hotfix-1' if legacy else BASELINE
     versions = (baseline,) if legacy else VERSIONS
-    output = 'build/1.18.2/libs' if legacy else 'build/libs'
+    output = f'build/{legacy}/libs' if legacy else 'build/libs'
     game = baseline.split('-', 1)[0]
     branch = 'MTR3' if legacy else 'YMTR'
     apis = {}
@@ -167,7 +167,7 @@ def check(platform, legacy, mod_version):
                             (True, 'mtr/data/Train', 'distances', 'Ljava/util/List;'),
                             (True, 'mtr/block/BlockPSDAPGDoorBase$TileEntityPSDAPGDoorBase', 'open', 'I')})
             assert 'hibarirail.mtr.mixins.json' in jar.namelist()
-            assert 'DoorModelAccessor' in config['client']
+            assert ('DoorModelAccessor' in config['client']) == (game != '1.19.4')
         # Tokyu uses baked leaves. No native renderer calls or texture redirects are needed.
         assert 'RenderPSDAPGDoorMixin' not in config['client'], platform
         renderer = 'dev/hibari/client/render/HoshinoPsdDoorRenderer'
@@ -235,7 +235,7 @@ if __name__ == '__main__':
     assert defaults == [BASELINE], f'Expected default YMTR {BASELINE}, got {defaults}'
     parser = argparse.ArgumentParser()
     parser.add_argument('--mod-version', help='Check an explicit version instead of the current build')
-    parser.add_argument('--legacy', action='store_true', help='Verify against original MTR 3 on 1.18.2')
+    parser.add_argument('--legacy', nargs='?', const='1.18.2', choices=('1.17.1', '1.18.2', '1.19.4'), help='Check MTR 3 for this Minecraft version')
     args = parser.parse_args()
     mod_version = artifact_version(args.mod_version)
     for platform in ('fabric', 'forge'):

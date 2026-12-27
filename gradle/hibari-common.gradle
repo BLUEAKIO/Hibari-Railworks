@@ -41,7 +41,7 @@ tasks.withType(ProcessResources).configureEach { filteringCharset = 'UTF-8' }
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
-	options.release = 17
+	if (project.minecraft_version != '1.17.1' || name in ['compileJava', 'compileClientJava', 'compileTestJava']) options.release = 17
 }
 
 sourceSets.main.java.srcDir(rootProject.file('common/src/main/java'))
