@@ -21,6 +21,7 @@ TARGETS = {
     "ymtr": ("1.20.1", "YMTR", "YMTR"),
     "mtr3": ("1.18.2", "MTR3", "MTR 3"),
     "mtr4": ("1.20.1", "MTR4", "MTR 4.0.5"),
+    "mtr4_1204": ("1.20.4", "MTR4", "MTR 4.0.5"),
 }
 LOADERS = ("Fabric", "Forge")
 
@@ -64,6 +65,8 @@ def config(text):
         values[key] = value.strip()
     if not values:  # Initial migration from the last Minecraft-prefixed release.
         return {"ymtr": "1.1.1"}
+    values.setdefault("mod_version_mtr4", "")
+    values.setdefault("mod_version_mtr4_1204", "")
     expected = {"mod_version_" + key for key in TARGETS}
     require(values.keys() == expected, f"Missing or unknown targets: {sorted(expected ^ values.keys())}")
     versions = {key: values["mod_version_" + key] for key in TARGETS if values["mod_version_" + key]}

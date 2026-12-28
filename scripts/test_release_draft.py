@@ -45,6 +45,20 @@ class ReleaseDraftTest(unittest.TestCase):
         self.previous.return_value = settings(ymtr='1.1.1') + '\nforge_version=47.0.0'
         self.assertEqual(self.select(ymtr='1.1.1'), [])
 
+    def test_mtr4_1204_opt_in_and_downloads(self):
+        self.previous.return_value = 'mod_version_ymtr=1.3.1\nmod_version_mtr3=1.3.1\nmod_version_mtr4=1.3.1'
+        old = draft.config(self.previous.return_value)
+        self.assertNotIn('mtr4_1204', old)
+        self.assertEqual(self.select(**old), [])
+        spec, = self.select(**old, mtr4_1204='1.3.2')
+        self.assertEqual(spec['builds'], [{'target': 'mtr4_1204', 'version': '1.3.2', 'sha': SHA}])
+        spec, = self.select(mtr4='1.3.2', mtr4_1204='1.3.2-rc.1')
+        body = draft.notes([], spec['versions'], ['mtr4', 'mtr4_1204'], spec['tag'])
+        self.assertEqual(body.count('/download/v1.3.2/'), 4)
+        for loader in draft.LOADERS:
+            self.assertIn(f'HibariRail-MTRAddons-{loader}-1.20.1-1.3.2-MTR4.jar', body)
+            self.assertIn(f'HibariRail-MTRAddons-{loader}-1.20.4-1.3.2-rc.1-MTR4.jar', body)
+
     def test_single_target_or_shared_tag(self):
         for target in draft.TARGETS:
             values = {'ymtr': '1.1.1', target: '1.2.0'}
@@ -67,7 +81,7 @@ class ReleaseDraftTest(unittest.TestCase):
             {'target': 'mtr3', 'version': '1.3.0', 'sha': SHA},
             {'target': 'mtr4', 'version': '1.3.0-rc.1', 'sha': SHA},
         ])
-        self.assertEqual(spec['batch_tags'], dict.fromkeys(draft.TARGETS, 'v1.3.0'))
+        self.assertEqual(spec['batch_tags'], dict.fromkeys(('ymtr', 'mtr3', 'mtr4'), 'v1.3.0'))
         body = draft.notes([], spec['versions'], ['ymtr', 'mtr3', 'mtr4'], 'v1.3.0', spec['batch_tags'])
         self.assertEqual(body.count('/download/v1.3.0/'), 6)
         self.assertNotIn('v1.3.0-rc.1/', body)

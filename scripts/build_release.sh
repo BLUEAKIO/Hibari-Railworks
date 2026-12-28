@@ -30,18 +30,19 @@ for TARGET in "${targets[@]}"; do (
       gradle_args+=("-Pminecraft_version=$game")
       checks+=(--legacy)
       ;;
-    mtr4)
-      python3 scripts/fetch_mtr_405.py
-      output=build/1.20.1-mtr4/libs
+    mtr4|mtr4_1204)
       suffix=MTR4
       game=1.20.1
-      gradle_args+=("-Pmtr4=true")
+      if [[ "$TARGET" == mtr4_1204 ]]; then game=1.20.4; fi
+      python3 scripts/fetch_mtr_405.py "$game"
+      output="build/$game-mtr4/libs"
+      gradle_args+=("-Pminecraft_version=$game" "-Pmtr4=true")
       ;;
     *) exit 1 ;;
   esac
   # ForgeGradle retains project services in a reused daemon when changing Minecraft versions.
   ./gradlew --no-daemon --project-cache-dir "$PWD/.gradle/ci-$TARGET" build "${gradle_args[@]}"
-  if [[ "$TARGET" != mtr4 ]]; then
+  if [[ "$suffix" != MTR4 ]]; then
     if [[ "$REPAIR_TAG" != 1.20.1-* ]]; then
       checks+=(--mod-version "$MOD_VERSION")
     fi
@@ -59,8 +60,8 @@ for TARGET in "${targets[@]}"; do (
     if [[ "$REPAIR_TAG" == 1.20.1-* && ! -f "$jar" ]]; then
       jar="$dir/Hibari-Railworks-${loader}-1.20.1-$MOD_VERSION.jar"
     fi
-    if [[ "$TARGET" == mtr4 ]]; then
-      python3 scripts/check_mtr_405.py "${loader,,}" "$jar"
+    if [[ "$suffix" == MTR4 ]]; then
+      python3 scripts/check_mtr_405.py "${loader,,}" "$jar" "$game"
     fi
     cp "$jar" "$staging/$name"
   done
