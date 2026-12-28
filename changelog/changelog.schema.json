@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hibari Railworks 官网更新日志 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "releases"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "releases": {"type": "array", "items": {"$ref": "#/$defs/release"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "branch": {"enum": ["YMTR", "MTR3", "MTR4"]},
+    "loaders": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"enum": ["fabric", "forge"]}
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tag", "version", "type", "publishedAt", "targets", "changes"],
+      "properties": {
+        "tag": {"$ref": "#/$defs/text"},
+        "version": {"$ref": "#/$defs/text"},
+        "type": {"enum": ["release", "prerelease"]},
+        "publishedAt": {"type": "string", "format": "date-time"},
+        "targets": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/target"}},
+        "changes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/change"}}
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minecraft", "branch", "railway", "railwayVersion", "modVersion", "loaders"],
+      "properties": {
+        "minecraft": {"$ref": "#/$defs/text"},
+        "branch": {"anyOf": [{"$ref": "#/$defs/branch"}, {"type": "null"}]},
+        "railway": {"enum": ["MTR", "YMTR", null]},
+        "railwayVersion": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+        "railwayOptional": {"type": "boolean", "default": false},
+        "modVersion": {"$ref": "#/$defs/text"},
+        "loaders": {"$ref": "#/$defs/loaders"}
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text", "scope"],
+      "properties": {
+        "type": {"enum": ["added", "improved", "fixed", "note"]},
+        "text": {"$ref": "#/$defs/text"},
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minecraft": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+            "branches": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/branch"}},
+            "loaders": {"$ref": "#/$defs/loaders"}
+          }
+        }
+      }
+    }
+  }
+}

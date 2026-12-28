@@ -1,0 +1,403 @@
+{
+  "schemaVersion": 1,
+  "releases": [
+    {
+      "tag": "v1.3.1",
+      "version": "1.3.1",
+      "type": "release",
+      "publishedAt": "2026-12-26T12:16:03Z",
+      "targets": [
+        {
+          "railway": "MTR",
+          "minecraft": "1.18.2",
+          "branch": "MTR3",
+          "railwayVersion": "3.2.2-hotfix-1",
+          "modVersion": "1.3.1",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        },
+        {
+          "railway": "MTR",
+          "minecraft": "1.20.1",
+          "branch": "MTR4",
+          "railwayVersion": "4.0.5",
+          "modVersion": "1.3.1",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        },
+        {
+          "railway": "YMTR",
+          "minecraft": "1.20.1",
+          "branch": "YMTR",
+          "railwayVersion": "3.6.7.1+",
+          "modVersion": "1.3.1",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "type": "improved",
+          "text": "移除屏蔽门外侧编号的实体显示，保留编号编辑与存储。",
+          "scope": {}
+        },
+        {
+          "type": "fixed",
+          "text": "修复屏蔽门编号保存冲突及同步异常。",
+          "scope": {}
+        },
+        {
+          "type": "fixed",
+          "text": "修复屏蔽门组扫描范围异常。",
+          "scope": {}
+        },
+        {
+          "type": "fixed",
+          "text": "修复列车发车后门灯预警残留及跨区块同步异常。",
+          "scope": {}
+        },
+        {
+          "type": "fixed",
+          "text": "修复旧存档迁移时的配方备份问题。",
+          "scope": {
+            "loaders": [
+              "forge"
+            ]
+          }
+        },
+        {
+          "type": "fixed",
+          "text": "修复切换世界及断开连接时渲染资源未正确释放的问题。",
+          "scope": {
+            "minecraft": [
+              "1.20.1"
+            ],
+            "branches": [
+              "MTR4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "v1.3.0",
+      "version": "1.3.0",
+      "type": "release",
+      "publishedAt": "2026-12-25T02:56:17Z",
+      "targets": [
+        {
+          "railway": "MTR",
+          "minecraft": "1.18.2",
+          "branch": "MTR3",
+          "railwayVersion": "3.2.2-hotfix-1",
+          "modVersion": "1.3.0",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        },
+        {
+          "railway": "MTR",
+          "minecraft": "1.20.1",
+          "branch": "MTR4",
+          "railwayVersion": "4.0.5",
+          "modVersion": "1.3.0-rc.1",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        },
+        {
+          "railway": "YMTR",
+          "minecraft": "1.20.1",
+          "branch": "YMTR",
+          "railwayVersion": "3.6.7.1+",
+          "modVersion": "1.3.0",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "type": "added",
+          "text": "新增 Hoshino 屏蔽门，增加列车接近预警闪灯",
+          "scope": {
+            "minecraft": [
+              "1.20.1"
+            ],
+            "branches": [
+              "YMTR"
+            ]
+          }
+        },
+        {
+          "type": "added",
+          "text": "新增屏蔽门设置：使用多功能钥匙右键盖板，可统一调整整段相连门组的列车接近预警、闪灯频率和红石屏蔽。",
+          "scope": {
+            "branches": [
+              "YMTR",
+              "MTR3"
+            ]
+          }
+        },
+        {
+          "type": "added",
+          "text": "广州屏蔽门支持手动选择分叉主线，并新增列车种别设置及快车停靠标记。",
+          "scope": {
+            "branches": [
+              "YMTR",
+              "MTR3"
+            ]
+          }
+        },
+        {
+          "type": "added",
+          "text": "首次支持 Minecraft 1.20.1 +  MTR 4.0.5",
+          "scope": {
+            "minecraft": [
+              "1.20.1"
+            ],
+            "branches": [
+              "MTR4"
+            ]
+          }
+        },
+        {
+          "type": "improved",
+          "text": "线路代码与车站编号支持 `04|01`、`04｜01`、`04-01` 等合并写法，编辑时提供实时预览。",
+          "scope": {
+            "branches": [
+              "YMTR",
+              "MTR3"
+            ]
+          }
+        },
+        {
+          "type": "improved",
+          "text": "移除用剪刀切换屏蔽门盖板的功能。",
+          "scope": {
+            "minecraft": [
+              "1.20.1"
+            ],
+            "branches": [
+              "YMTR"
+            ]
+          }
+        },
+        {
+          "type": "improved",
+          "text": "同步上述屏蔽门设置、广州屏蔽门配置与线路车站编号编辑更新。",
+          "scope": {
+            "minecraft": [
+              "1.18.2"
+            ],
+            "branches": [
+              "MTR3"
+            ]
+          }
+        },
+        {
+          "type": "note",
+          "text": "**本为预览版，请勿在生产环境使用，如要使用，请记得备份**",
+          "scope": {
+            "minecraft": [
+              "1.20.1"
+            ],
+            "branches": [
+              "MTR4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "v1.2.0",
+      "version": "1.2.0",
+      "type": "release",
+      "publishedAt": "2026-12-22T10:37:22Z",
+      "targets": [
+        {
+          "railway": "MTR",
+          "minecraft": "1.18.2",
+          "branch": "MTR3",
+          "railwayVersion": "3.2.2-hotfix-1",
+          "modVersion": "1.2.0",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        },
+        {
+          "railway": "YMTR",
+          "minecraft": "1.20.1",
+          "branch": "YMTR",
+          "railwayVersion": "3.6.7.1+",
+          "modVersion": "1.2.0",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "type": "added",
+          "text": "新增 Hoshino 全高和双轨半高屏蔽门，半高门支持共用门箱和直角端部。列车接近或通过时，门灯会闪烁预警。",
+          "scope": {}
+        },
+        {
+          "type": "added",
+          "text": "新增转轴式应急门和多功能钥匙。从站台侧开门需要钥匙，轨道侧可直接打开。",
+          "scope": {}
+        },
+        {
+          "type": "added",
+          "text": "广州 2017 新增标准、加宽和端部应急门。腰线贴合玻璃，地面箭头指向相邻滑门。",
+          "scope": {}
+        },
+        {
+          "type": "added",
+          "text": "首次支持 Minecraft 1.18.2，提供 Fabric 和 Forge 版本，包含上述屏蔽门功能。",
+          "scope": {
+            "minecraft": [
+              "1.18.2"
+            ],
+            "branches": [
+              "MTR3"
+            ]
+          }
+        },
+        {
+          "type": "improved",
+          "text": "更新 Tokyu 门体，保留专属盖板。优化立体门灯和玻璃显示，统一屏蔽门物品图标。",
+          "scope": {}
+        },
+        {
+          "type": "improved",
+          "text": "创造模式标签页「铁道设施」更名为「屏蔽门」，新增云雀铁道制作所模组图标。",
+          "scope": {}
+        },
+        {
+          "type": "fixed",
+          "text": "修正半高门背面的门号位置，开关门时门号会随门扇移动。",
+          "scope": {}
+        },
+        {
+          "type": "fixed",
+          "text": "修复站名牌在视野边缘消失、双扇门红石联动和锁定异常的问题。",
+          "scope": {}
+        },
+        {
+          "type": "note",
+          "text": "从本版本开始到之后的一段时间，我们会尽力去扩展支持的版本",
+          "scope": {}
+        },
+        {
+          "type": "note",
+          "text": "本版本新支持了 1.18.2（前置为 MTR 3.2.2-hotfix-1），1.20.1 仍旧保持 YMTR 3.6.7.1+作为前置版本，需注意区分",
+          "scope": {}
+        }
+      ]
+    },
+    {
+      "tag": "1.20.1-v1.1.1",
+      "version": "1.1.1",
+      "type": "release",
+      "publishedAt": "2026-12-18T21:44:40Z",
+      "targets": [
+        {
+          "railway": "YMTR",
+          "minecraft": "1.20.1",
+          "branch": "YMTR",
+          "railwayVersion": "3.6.7.1+",
+          "modVersion": "1.1.1",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "type": "added",
+          "text": "Tokyu 屏蔽门线路图新增换乘线路标记，支持多条换乘线路自适应排列。未设置线路代码时，尝试从线路名称中读取数字作为换乘标记。",
+          "scope": {}
+        },
+        {
+          "type": "improved",
+          "text": "优化 Tokyu 屏蔽门未设置线路代码及车站编号时的显示效果，方向指引自动调整布局，门牌及线路图保留空白站点框。",
+          "scope": {}
+        },
+        {
+          "type": "improved",
+          "text": "调整模组文件命名规则，文件名前缀更改为 `HibariRail-MTRAddons`，增加 MTR 分支标识。",
+          "scope": {}
+        },
+        {
+          "type": "fixed",
+          "text": "优化 Tokyu 屏蔽门方向指引的自适应布局，修复两格宽玻璃段文字被压缩在第一格的问题。",
+          "scope": {}
+        }
+      ]
+    },
+    {
+      "tag": "1.20.1-v1.1.0",
+      "version": "1.1.0",
+      "type": "release",
+      "publishedAt": "2026-12-16T18:18:53Z",
+      "targets": [
+        {
+          "railway": "YMTR",
+          "minecraft": "1.20.1",
+          "branch": "YMTR",
+          "railwayVersion": "3.6.7.1+",
+          "modVersion": "1.1.0",
+          "loaders": [
+            "fabric",
+            "forge"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "type": "added",
+          "text": "新增经过小范围修改的 MTR 默认全高、半高屏蔽门，以及 Tokyu、广州地铁（2017 款）屏蔽门。",
+          "scope": {}
+        },
+        {
+          "type": "added",
+          "text": "新增屏蔽门批量编号工具，支持内外侧编号设置及自动填充。",
+          "scope": {}
+        },
+        {
+          "type": "added",
+          "text": "支持通过红石控制屏蔽门开关。",
+          "scope": {}
+        },
+        {
+          "type": "added",
+          "text": "扩展线路及车站编辑功能，支持线路代码、车站编号及供电方式设置。",
+          "scope": {}
+        },
+        {
+          "type": "added",
+          "text": "新增铁路混凝土系列建筑方块，包含竖直台阶、横条、纵条、竖直楼梯等多种形状。",
+          "scope": {}
+        },
+        {
+          "type": "note",
+          "text": "云雀铁道制作所 MTR 拓展首个正式版本",
+          "scope": {}
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+name: Export website changelog
+
+on:
+  release:
+    types: [published, edited, unpublished, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hibari-website-changelog
+  cancel-in-progress: true
+
+jobs:
+  export:
+    if: github.repository == 'BLUEAKIO/Hibari-Railworks' && github.event.release.draft != true
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            changelog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify release history and scope filters
+        run: python3 -m unittest discover -s scripts -p 'test_release_changelog.py'
+      - name: Export published releases
+        env:
+          GH_TOKEN: ${ github.token }}
+        run: python3 scripts/release_changelog.py --github
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hibari-website-changelog
+          path: build/changelog/changelog.json
+          if-no-files-found: error
