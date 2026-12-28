@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import tempfile
@@ -14,7 +15,7 @@ PIN = 'b' * 40
 
 
 def settings(**values):
-    return '\n'.join([f'mod_version_{k}={values.get(k, "")}' for k in draft.TARGETS])
+    return '\n'.join(f'mod_version_{k}={values.get(k, "")}' for k in draft.TARGETS)
 
 
 def asset(name, size=1):
@@ -45,6 +46,22 @@ class ReleaseDraftTest(unittest.TestCase):
         self.previous.return_value = settings(ymtr='1.1.1') + '\nforge_version=47.0.0'
         self.assertEqual(self.select(ymtr='1.1.1'), [])
 
+    def test_older_release_properties_without_mtr4_field(self):
+        old = 'mod_version_ymtr=1.2.0\nmod_version_mtr3=1.2.0'
+        self.assertEqual(draft.config(old), {'ymtr': '1.2.0', 'mtr3': '1.2.0'})
+        self.previous.return_value = old
+        self.assertEqual(self.select(ymtr='1.2.0', mtr3='1.2.0'), [])
+        specs = self.select(ymtr='1.2.0', mtr3='1.2.0', mtr4='1.2.1')
+        self.assertEqual(len(specs), 1)
+        spec = specs[0]
+        self.assertEqual(spec['builds'], [{'target': 'mtr4', 'version': '1.2.1', 'sha': SHA}])
+        self.assertEqual(spec['tag'], 'v1.2.1')
+
+    def test_mtr4_release_names(self):
+        self.assertEqual([draft.jar_name('mtr4', loader, '1.2.1') for loader in draft.LOADERS],
+                         ['HibariRail-MTRAddons-Fabric-1.20.1-1.2.1-MTR4.jar',
+                          'HibariRail-MTRAddons-Forge-1.20.1-1.2.1-MTR4.jar'])
+
     def test_mtr4_1204_opt_in_and_attachments(self):
         self.previous.return_value = 'mod_version_ymtr=1.3.1\nmod_version_mtr3=1.3.1\nmod_version_mtr4=1.3.1'
         old = draft.config(self.previous.return_value)
@@ -61,6 +78,110 @@ class ReleaseDraftTest(unittest.TestCase):
             self.assertIn(f'HibariRail-MTRAddons-{loader}-1.20.1-1.3.2-MTR4.jar', names)
             self.assertIn(f'HibariRail-MTRAddons-{loader}-1.20.4-1.3.2-rc.1-MTR4.jar', names)
 
+    def test_mtr3_targets_have_independent_versions_and_attachments(self):
+        self.previous.return_value = ('mod_version_ymtr=1.3.1\nmod_version_mtr3=1.3.1\n'
+                                      'mod_version_mtr4=1.3.1\nmod_version_mtr4_1204=')
+        previous = draft.config(self.previous.return_value)
+        self.assertEqual(self.select(**previous), [])
+        for key, game in (('mtr3_1171', '1.17.1'), ('mtr3_1194', '1.19.4')):
+            with self.subTest(game=game):
+                spec, = self.select(**previous, **{key: '1.4.0'})
+                self.assertEqual(spec['builds'], [{'target': key, 'version': '1.4.0', 'sha': SHA}])
+                self.assertEqual(spec['versions']['mtr3'], '1.3.1')
+                for loader in draft.LOADERS:
+                    self.assertEqual(draft.jar_name(key, loader, '1.4.0'),
+                                     f'HibariRail-MTRAddons-{loader}-{game}-1.4.0-MTR3.jar')
+        spec, = self.select(mtr3_1171='1.4.0-rc.1', mtr3='1.4.0', mtr3_1194='1.4.0')
+        names = [name for name, *_ in draft.expected_files(spec)]
+        self.assertEqual(len(names), 6)
+        self.assertIn(f'{draft.PREFIX}-Forge-1.17.1-1.4.0-rc.1-MTR3.jar', names)
+        self.assertIn(f'{draft.PREFIX}-Fabric-1.19.4-1.4.0-MTR3.jar', names)
+
+    def test_six_targets_share_one_draft_with_twelve_attachments(self):
+        versions = dict.fromkeys(('ymtr', 'mtr3_1171', 'mtr3', 'mtr3_1194', 'mtr4', 'mtr4_1204'), '1.4.0')
+        spec, = self.select(**versions)
+        self.assertEqual(spec['tag'], 'v1.4.0')
+        self.assertCountEqual([row['target'] for row in spec['builds']], versions)
+        names = [name for name, *_ in draft.expected_files(spec)]
+        self.assertEqual(len(names), 12)
+        for key in versions:
+            for loader in draft.LOADERS:
+                self.assertEqual(names.count(draft.jar_name(key, loader, '1.4.0')), 1)
+
+    def test_matrix_separates_builds_but_preserves_release_groups(self):
+        self.assertEqual(draft.build_matrix([]), [])
+        specs = self.select(ymtr='1.3.0', mtr3='1.2.0', mtr4='1.3.0-rc.1')
+        self.assertEqual(draft.build_matrix(specs), [
+            {'spec': specs[0], 'target': 'ymtr', 'version': '1.3.0', 'sha': SHA},
+            {'spec': specs[0], 'target': 'mtr4', 'version': '1.3.0-rc.1', 'sha': SHA},
+            {'spec': specs[1], 'target': 'mtr3', 'version': '1.2.0', 'sha': SHA},
+        ])
+
+    def test_six_independent_pairs_share_one_pinned_draft_and_require_all_assets(self):
+        spec, = self.select(**dict.fromkeys(draft.TARGETS, '1.3.2'))
+        rows = draft.build_matrix([spec])
+        self.assertEqual(len(rows), 6)
+        for row in rows:
+            for loader in draft.LOADERS:
+                path = self.assets / draft.jar_name(row['target'], loader, row['version'])
+                with ZipFile(path, 'w') as jar:
+                    if loader == 'Fabric':
+                        jar.writestr('fabric.mod.json', json.dumps({'id': draft.MOD_ID, 'version': '1.3.2'}))
+                    else:
+                        jar.writestr('META-INF/mods.toml', f'[[mods]]\nmodId="{draft.MOD_ID}"\nversion="1.3.2"')
+        missing = path.rename(self.root / path.name)
+        with self.assertRaisesRegex(ValueError, 'Missing jar'):
+            draft.attach(spec, self.assets)
+        missing.rename(path)
+        extra = self.assets / 'other.jar'
+        extra.touch()
+        with self.assertRaisesRegex(ValueError, 'Unexpected files'):
+            draft.attach(spec, self.assets)
+        extra.unlink()
+        self.api.assert_not_called()
+        release = {'id': 42, 'assets': [], 'html_url': 'mock'}
+
+        def github(endpoint, *, data=None, upload=None, pages=False):
+            if pages or endpoint.startswith('git/matching-refs/'):
+                return []
+            if data:
+                self.assertTrue(data['draft'])
+                self.assertNotIn('tag_name', release)
+                release.update(data)
+            if upload:
+                self.assertEqual(endpoint, 'releases/42/assets')
+                payload = upload.read_bytes()
+                result = asset(upload.name, len(payload))
+                result['digest'] = 'sha256:' + hashlib.sha256(payload).hexdigest()
+                release['assets'].append(result)
+                return result
+            return release
+
+        self.api.side_effect = github
+        pinned = draft.pin_release(spec, draft.destination(spec)['id'])
+        with self.assertRaises(ValueError):
+            draft.for_target(pinned, 'unknown')
+        with self.assertRaises(ValueError):
+            draft.pin_release(pinned, 43)
+        for row in draft.build_matrix([pinned]):
+            pair = draft.for_target(row['spec'], row['target'])
+            directory = self.root / row['target']
+            directory.mkdir()
+            for name, _, _, _ in draft.expected_files(pair):
+                (self.assets / name).rename(directory / name)
+            draft.attach(pair, directory)
+            draft.attach(pair, directory)
+        draft.verify_uploaded(pinned)
+        self.assertEqual(release['tag_name'], 'v1.3.2')
+        self.assertEqual(len(release['assets']), 12)
+        self.assertEqual(draft.available(release), {jar.name for jar in self.root.glob('*/*.jar')})
+        release['assets'].pop()
+        with self.assertRaisesRegex(ValueError, 'Missing release assets'):
+            draft.verify_uploaded(pinned)
+        release['draft'] = False
+        with self.assertRaisesRegex(ValueError, 'Release changed'):
+            draft.verify_uploaded(pinned)
+
     def test_single_target_or_shared_tag(self):
         for target in draft.TARGETS:
             values = {'ymtr': '1.1.1', target: '1.2.0'}
@@ -72,7 +193,8 @@ class ReleaseDraftTest(unittest.TestCase):
         specs = self.select(**dict.fromkeys(draft.TARGETS, '1.2.0'))
         self.assertEqual(len(specs), 1)
         spec = specs[0]
-        self.assertEqual(len(spec['builds']), len(draft.TARGETS))
+        self.assertEqual(spec['builds'],
+                         [{'target': key, 'version': '1.2.0', 'sha': SHA} for key in draft.TARGETS])
 
     def test_prerelease_target_joins_the_base_release_tag(self):
         specs = self.select(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
@@ -110,17 +232,9 @@ class ReleaseDraftTest(unittest.TestCase):
         self.assertEqual([row['target'] for row in specs[0]['builds']], ['ymtr', 'mtr3', 'mtr4'])
         self.api.assert_not_called()
 
-    def test_both_main_targets_follow_the_same_commit(self):
-        values = settings(ymtr='1.2.0', mtr3='1.2.0')
-        (self.root / 'gradle.properties').write_text(values, encoding='utf-8')
-        self.assertEqual(draft.plan()[0]['builds'],
-                         [{'target': name, 'version': '1.2.0', 'sha': SHA} for name in ('ymtr', 'mtr3')])
-        self.previous.return_value = values
-        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
-            self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': 'v1.2.0'}],
-                                    {'object': {'type': 'commit', 'sha': PIN}}]
-            self.assertEqual(draft.plan()[0]['builds'],
-                             [{'target': name, 'version': '1.2.0', 'sha': PIN} for name in ('ymtr', 'mtr3')])
+    def test_retiring_old_branch_does_not_trigger_release(self):
+        self.previous.return_value = settings(ymtr='1.1.1') + f'\nmtr_release_source={PIN}'
+        self.assertEqual(self.select(ymtr='1.1.1'), [])
 
     def test_clearing_target_does_not_trigger_release(self):
         self.previous.return_value = settings(ymtr='1.3.0', mtr3='1.3.0', mtr4='1.3.0-rc.1')
@@ -131,6 +245,28 @@ class ReleaseDraftTest(unittest.TestCase):
         specs = self.select(ymtr='1.4.0', mtr3='1.3.0')
         self.assertEqual([spec['tag'] for spec in specs], ['v1.4.0'])
         self.assertEqual(specs[0]['builds'], [{'target': 'ymtr', 'version': '1.4.0', 'sha': SHA}])
+
+    def test_repair_uses_tag_commit_for_original_targets(self):
+        tag = 'v1.2.0'
+        self.previous.return_value = 'mod_version_ymtr=1.2.0\nmod_version_mtr3=1.2.0'
+        self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': tag}],
+                                {'object': {'type': 'commit', 'sha': PIN}}]
+        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG=tag):
+            specs = draft.plan()
+            self.assertEqual([row['sha'] for row in draft.build_matrix(specs)], [PIN, PIN])
+            self.assertEqual(specs[0]['builds'],
+                             [{'target': key, 'version': '1.2.0', 'sha': PIN} for key in ('ymtr', 'mtr3')])
+
+    def test_repair_mtr3_targets_uses_versions_from_tag(self):
+        self.previous.return_value = settings(mtr3='1.3.1', mtr3_1171='1.4.0', mtr3_1194='1.4.0-rc.1')
+        self.api.side_effect = [[{'id': 1, 'draft': False, 'tag_name': 'v1.4.0'}],
+                                {'object': {'type': 'commit', 'sha': PIN}}]
+        with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.4.0'):
+            spec, = draft.plan()
+        self.assertEqual(spec['builds'], [
+            {'target': 'mtr3_1171', 'version': '1.4.0', 'sha': PIN},
+            {'target': 'mtr3_1194', 'version': '1.4.0-rc.1', 'sha': PIN},
+        ])
 
     def test_manual_draft_upload_keeps_id_notes_and_existing_files(self):
         self.previous.return_value = settings(ymtr='1.2.0', mtr3='1.2.0')
@@ -186,6 +322,8 @@ class ReleaseDraftTest(unittest.TestCase):
                 self.select(**values)
         with self.assertRaises(ValueError):
             draft.config(settings(ymtr='1.2.0') + '\nmod_version_ymtr=1.2.1')
+        with self.assertRaises(ValueError):
+            draft.config(settings(ymtr='1.2.0') + '\nmod_version_unknown=1.2.0')
 
     def test_mtr3_release_filenames_and_older_downloads(self):
         version = '1.2.0'
@@ -250,7 +388,7 @@ class ReleaseDraftTest(unittest.TestCase):
         self.assertTrue(body.startswith('## 更新内容\n\n'))
         self.assertEqual([line for line in body.splitlines() if line.startswith('### ')],
                          ['### 新增', '### 改进', '### 修复', '### 说明'])
-        self.assertIn('【1.20.1 / Forge】', body)
+        self.assertIn('【1.17.1 / Forge】', body)
         self.assertTrue(body.endswith(f'**Full Changelog**: https://github.com/{draft.REPO}/compare/v1.3.1...v1.3.2\n'))
         self.assertNotIn('## 下载', body)
         self.assertNotIn('/download/', body)

@@ -1,5 +1,6 @@
 """Plan a version bump and attach checked jars to a GitHub draft. Never publish it."""
 import base64
+import hashlib
 import json
 import os
 import re
@@ -18,7 +19,9 @@ LEGACY_PREFIX = "Hibari-Railworks"
 MOD_ID = "hibarirail"
 TARGETS = {
     "ymtr": ("1.20.1", "YMTR", "YMTR"),
+    "mtr3_1171": ("1.17.1", "MTR3", "MTR 3"),
     "mtr3": ("1.18.2", "MTR3", "MTR 3"),
+    "mtr3_1194": ("1.19.4", "MTR3", "MTR 3"),
     "mtr4": ("1.20.1", "MTR4", "MTR 4.0.5"),
     "mtr4_1204": ("1.20.4", "MTR4", "MTR 4.0.5"),
 }
@@ -64,8 +67,8 @@ def config(text):
         values[key] = value.strip()
     if not values:  # Initial migration from the last Minecraft-prefixed release.
         return {"ymtr": "1.1.1"}
-    values.setdefault("mod_version_mtr4", "")
-    values.setdefault("mod_version_mtr4_1204", "")
+    for key in ("mtr3_1171", "mtr3_1194", "mtr4", "mtr4_1204"):
+        values.setdefault("mod_version_" + key, "")
     expected = {"mod_version_" + key for key in TARGETS}
     require(values.keys() == expected, f"Missing or unknown targets: {sorted(expected ^ values.keys())}")
     versions = {key: values["mod_version_" + key] for key in TARGETS if values["mod_version_" + key]}
@@ -107,6 +110,10 @@ def make_spec(tag, version, sha, keys, versions, batch_tags, destination_info=No
     return {"tag": tag, "version": version, "sha": sha, "versions": versions,
             "builds": [{"target": key, "version": versions[key], "sha": sha} for key in keys],
             "batch_tags": batch_tags, **(destination_info or {})}
+
+
+def build_matrix(specs):
+    return [{"spec": spec, **row} for spec in specs for row in spec["builds"]]
 
 
 def jar_name(key, loader, version):
@@ -153,7 +160,7 @@ def notes(releases, tag, prerelease):
     previous = max(published, key=lambda release: release["published_at"], default=None)
     rows = ["## 更新内容", "",
             "<!-- 仅保留有内容的分类。每条以 - 开头；通用项不标范围，仅标注本次实际发布的组合。 -->"]
-    for title, example in (("新增", "【1.18.2、1.20.1】"), ("改进", ""), ("修复", "【1.20.1 / Forge】"), ("说明", "【MTR4】")):
+    for title, example in (("新增", "【1.17.1、1.19.4】"), ("改进", ""), ("修复", "【1.17.1 / Forge】"), ("说明", "【MTR4】")):
         rows.extend(["", f"### {title}", "", f"<!-- - {example}… -->"])
     if previous:
         base = quote(previous["tag_name"], safe="")
@@ -234,6 +241,9 @@ def verify_jar(path, loader, version):
             meta = tomllib.loads(jar.read("META-INF/mods.toml").decode("utf-8"))["mods"][0]
             identity = meta["modId"], meta["version"]
         require(identity == (MOD_ID, version), f"Wrong mod/version in {path}: {identity}")
+        corrupt = jar.testzip()
+        require(corrupt is None, f"Corrupt entry in {path}: {corrupt}")
+
 
 def destination(spec):
     tag = spec["tag"]
@@ -262,32 +272,61 @@ def destination(spec):
     })
 
 
-def attach(spec, directory):
-    version = spec["version"]
-    repair = not spec.get("draft", True)
-    files = {}
+def pin_release(spec, release_id):
+    require(isinstance(release_id, int) and release_id > 0, "Invalid release ID")
+    require(spec.get("release_id", release_id) == release_id, "Release ID changed after planning")
+    return {"draft": True, **spec, "release_id": release_id}
+
+
+def for_target(spec, target):
+    rows = [row for row in spec["builds"] if row["target"] == target]
+    require("release_id" in spec and len(rows) == 1, "Expected one target on a pinned release")
+    return {**spec, "builds": rows}
+
+
+def expected_files(spec):
     for row in spec["builds"]:
-        row_version = row.get("version", version)
+        key, version = row["target"], row["version"]
         for loader in LOADERS:
-            name = jar_name(row["target"], loader, row_version)
-            path = directory / name
-            verify_jar(path, loader, row_version)
-            files[name] = old_name(row["target"], loader, row_version)
-    require(set(files) == {p.name for p in directory.iterdir()}, "Unexpected files in release staging")
+            yield jar_name(key, loader, version), loader, version, old_name(key, loader, version)
+
+
+def uploaded_names(spec):
+    current = destination(spec)
+    if current["draft"]:
+        require(draft_source(current) == spec["sha"], "Draft target changed during upload")
+    return available(current)
+
+
+def verify_uploaded(spec):
+    present = uploaded_names(spec)
+    missing = [name for name, _, _, legacy in expected_files(spec)
+               if name not in present and not (not spec["draft"] and legacy in present)]
+    require(not missing, f"Missing release assets after upload: {missing}")
+    print(f'Verified {len(spec["builds"]) * len(LOADERS)} jars for {spec["tag"]}')
+
+
+def attach(spec, directory):
+    files = list(expected_files(spec))
+    for name, loader, version, _ in files:
+        verify_jar(directory / name, loader, version)
+    require({row[0] for row in files} == {p.name for p in directory.iterdir()}, "Unexpected files in release staging")
     release = destination(spec)
+    spec = pin_release(spec, release["id"])
     endpoint = f'releases/{release["id"]}'
-    for name, legacy in files.items():
-        current = api(endpoint)
-        require(current["tag_name"] == spec["tag"] and current["draft"] != repair,
-                "Release state changed during upload")
-        if current["draft"]:
-            require(draft_source(current) == spec["sha"], "Draft target changed during upload")
-        present = available(current)
-        if name in present or (repair and legacy in present):
+    for name, _, _, legacy in files:
+        present = uploaded_names(spec)
+        if name in present or (not spec["draft"] and legacy in present):
             continue
-        result = api(endpoint + "/assets", upload=directory / name)
+        path = directory / name
+        result = api(endpoint + "/assets", upload=path)
         require(result["name"] == name and result["state"] == "uploaded" and
-                result["size"] == (directory / name).stat().st_size, f"Incomplete upload: {name}")
+                result["size"] == path.stat().st_size, f"Incomplete upload: {name}")
+        if result.get("digest"):
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            require(result["digest"] == "sha256:" + digest, f"Upload checksum mismatch: {name}")
+    verify_uploaded(spec)
     print(f'Release: {release["html_url"]}')
 
 
@@ -295,19 +334,26 @@ def main():
     require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_REF"] == "refs/heads/main",
             "Run this workflow only on the official release branch")
     specs = plan()
-    if sys.argv[1:] == ["plan"]:
+    if sys.argv[1:] in (["plan"], ["prepare"]):
+        if sys.argv[1] == "prepare":
+            specs = [pin_release(spec, destination(spec)["id"]) for spec in specs]
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             print("specs=" + json.dumps(specs, separators=(",", ":")), file=out)
+            print("builds=" + json.dumps(build_matrix(specs), separators=(",", ":")), file=out)
         if not specs:
             print("No release version changed")
             return
         print(json.dumps(specs, ensure_ascii=False))
-    elif sys.argv[1:] == ["attach"]:
+    elif sys.argv[1:] in (["attach"], ["verify"]):
         expected = json.loads(os.environ["BUILD_SPEC"])
-        require(any(spec == expected for spec in specs), "Source changed after build")
-        attach(expected, Path(os.environ["RUNNER_TEMP"]) / "release-jars")
+        require(any(pin_release(spec, expected["release_id"]) == expected for spec in specs),
+                "Source changed after planning")
+        if sys.argv[1] == "attach":
+            attach(for_target(expected, os.environ["TARGET"]), Path(os.environ["RUNNER_TEMP"]) / "release-jars")
+        else:
+            verify_uploaded(expected)
     else:
-        raise SystemExit("usage: release_draft.py plan|attach")
+        raise SystemExit("usage: release_draft.py plan|prepare|attach|verify")
 
 
 if __name__ == "__main__":

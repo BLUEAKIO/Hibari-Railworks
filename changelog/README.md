@@ -1,6 +1,6 @@
 # Hibari Railworks 官网更新日志 · 格式 v1
 
-官网首次导入使用 [changelog.json](changelog.json)，字段见 [changelog.schema.json](changelog.schema.json)。数据以 Tag 为唯一键，按发布时间倒序。导入时整体替换上一份数据，不要追加重复版本。
+官网首次导入使用 [changelog.json](changelog.json)，字段见 [changelog.schema.json](changelog.schema.json)。此文件是截至 v1.3.1 的历史快照，发布 v1.3.2 后使用新的导出构件。数据以 Tag 为唯一键，按发布时间倒序。导入时整体替换上一份数据，不要追加重复版本。
 
 ## Release 写法
 
