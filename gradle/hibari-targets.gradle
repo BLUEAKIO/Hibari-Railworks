@@ -3,7 +3,10 @@
 def requestedTasks = gradle.startParameter.taskNames.collect { it.replaceFirst('^:', '') }
 def clients = [Fabric: ':fabric:runClient', Forge: ':forge:runClient']
 def ymtr = [mc: '1.20.1', branch: 'YMTR', jarVersion: ymtr_version]
-def mtr4 = [mc: '1.20.1', branch: 'MTR4', jarVersion: mtr4_version]
+def mtr4 = ['1.20.1', '1.20.4'].collectEntries { mc ->
+	[(mc): [mc: mc, branch: 'MTR4', jarVersion: mtr4_version]]
+}
+mtr4['1.20.4'] += [forge: '49.2.13', api: '0.97.3+1.20.4']
 def legacy = [
 	'1.17.1': [forge: '37.1.1', api: '0.46.1+1.17', architectury: '2.10.12', pack: 7],
 	'1.18.2': [forge: '40.2.21', api: '0.77.0+1.18.2', architectury: '4.12.94', pack: 8],
@@ -12,7 +15,7 @@ def legacy = [
 def mtr3 = legacy.keySet().collectEntries { mc ->
 	[(mc): [mc: mc, branch: 'MTR', jarVersion: "$mc-3.2.2-hotfix-1".toString()]]
 }
-def launchTargets = [ymtr, mtr4] + mtr3.values()
+def launchTargets = [ymtr] + mtr4.values() + mtr3.values()
 launchTargets.each { target ->
 	def mc = target.mc
 	target.railway = target.branch == 'MTR4' ? 'MTR' : target.branch
@@ -28,17 +31,16 @@ launchTargets.each { target ->
 }
 def launchTaskName = { loader, target -> "run$loader-$target.mc-$target.railway-$target.version".toString() }
 clients.keySet().each { loader ->
-	def alias = "run$loader-$mtr4.mc-$mtr4.branch-$mtr4.version".toString()
-	def launchName = launchTaskName(loader, mtr4)
-	tasks.register(alias) { dependsOn launchName }
-	if (alias in requestedTasks) requestedTasks.add(launchName)
+	mtr4.values().each { target ->
+		def alias = "run$loader-$target.mc-$target.branch-$target.version".toString()
+		def launchName = launchTaskName(loader, target)
+		tasks.register(alias) { dependsOn launchName }
+		if (alias in requestedTasks) requestedTasks.add(launchName)
+	}
 }
-def useMtr4 = clients.keySet().any { loader -> launchTaskName(loader, mtr4) in requestedTasks } ||
+def useMtr4 = mtr4.values().any { target -> clients.keySet().any { loader -> launchTaskName(loader, target) in requestedTasks } } ||
 		providers.gradleProperty('mtr4').map { it.toBoolean() }.getOrElse(false)
-if (useMtr4 && (requestedTasks.any { it.contains('-YMTR-') } || gradle.startParameter.projectProperties.containsKey('ymtr_version'))) {
-	throw new GradleException('Choose either MTR 4 or YMTR, not both.')
-}
-def targets = [(ymtr.mc): useMtr4 ? mtr4 : ymtr] + mtr3
+def targets = [(ymtr.mc): useMtr4 ? mtr4[ymtr.mc] : ymtr] + mtr3 + ['1.20.4': mtr4['1.20.4']]
 def clientLabel = { loader, target ->
 	def mc = target.mc
 	def dependencies = "$target.railway $target.version"
@@ -91,7 +93,10 @@ if (requestedVersions.size() > 1) {
 	throw new GradleException("Conflicting Minecraft versions: ${requestedVersions.join(', ')}. Select one version per invocation and check -Pminecraft_version.")
 }
 def targetVersion = requestedVersions ? requestedVersions.first() : minecraft_version
-if (useMtr4 && targetVersion != '1.20.1') throw new GradleException('MTR 4 requires Minecraft 1.20.1')
+if (useMtr4 && !mtr4.containsKey(targetVersion)) throw new GradleException('MTR 4 requires Minecraft 1.20.1 or 1.20.4')
+if (targets[targetVersion]?.branch == 'MTR4' && (requestedTasks.any { it.contains('-YMTR-') } || gradle.startParameter.projectProperties.containsKey('ymtr_version'))) {
+	throw new GradleException('Choose either MTR 4 or YMTR, not both.')
+}
 if (!targets.containsKey(targetVersion)) {
 	throw new GradleException("Unsupported Minecraft target: $targetVersion")
 }
@@ -103,8 +108,12 @@ if (!(mod_version ==~ /[A-Za-z0-9][A-Za-z0-9._+-]*/)) {
 allprojects {
 	ext.minecraft_version = targetVersion
 	ext.railBranch = targets[targetVersion].branch
-	ext.mtr4Target = useMtr4
-	if (useMtr4) layout.buildDirectory = file('build/1.20.1-mtr4')
+	ext.mtr4Target = railBranch == 'MTR4'
+	if (mtr4Target) layout.buildDirectory = file("build/$targetVersion-mtr4")
+	if (targetVersion == '1.20.4') {
+		ext.forge_version = mtr4[targetVersion].forge
+		ext.fabric_api_version = mtr4[targetVersion].api
+	}
 	ext.legacyMtr = legacy.containsKey(targetVersion)
 	if (legacyMtr) {
 		layout.buildDirectory = file("build/$targetVersion")

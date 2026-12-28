@@ -1,6 +1,6 @@
 # 开发与构建
 
-Minecraft 1.17.1、1.18.2、1.19.4、1.20.1，Java 17，Fabric 为主要开发端。根目录统一管理两端：
+Minecraft 1.17.1、1.18.2、1.19.4、1.20.1、1.20.4，Java 17，Fabric 为主要开发端。根目录统一管理两端：
 
 | 目录 | 内容 |
 | --- | --- |
@@ -15,7 +15,7 @@ Minecraft 1.17.1、1.18.2、1.19.4、1.20.1，Java 17，Fabric 为主要开发�
 
 ## 多版本构建
 
-默认目标为 1.20.1 + YMTR；1.17.1、1.18.2 和 1.19.4 使用原版 MTR 3.2.2-hotfix-1。每次构建选择一个游戏版本，生成 Fabric 和 Forge 两份包。首次构建 1.18.2 时执行以下命令，下载脚本会校验两份外部依赖的 SHA-512；依赖不随模组打包。
+默认目标为 1.20.1 + YMTR；1.20.1 和 1.20.4 可用原版 MTR 4.0.5；1.17.1、1.18.2 和 1.19.4 使用原版 MTR 3.2.2-hotfix-1。每次构建选择一个游戏版本，生成 Fabric 和 Forge 两份包。首次构建 1.18.2 时执行以下命令，下载脚本会校验两份外部依赖的 SHA-512；依赖不随模组打包。
 
 ~~~powershell
 python scripts/fetch_mtr_1182.py
@@ -30,8 +30,12 @@ python scripts/check_ymtr_compat.py --legacy
 
 | 目标 | Fabric | Forge |
 | --- | --- | --- |
+| 1.17.1 + MTR 3.2.2-hotfix-1 | `runFabric-1.17.1-MTR-3.2.2-hotfix-1` | `runForge-1.17.1-MTR-3.2.2-hotfix-1` |
 | 1.18.2 + MTR 3.2.2-hotfix-1 | `runFabric-1.18.2-MTR-3.2.2-hotfix-1` | `runForge-1.18.2-MTR-3.2.2-hotfix-1` |
+| 1.19.4 + MTR 3.2.2-hotfix-1 | `runFabric-1.19.4-MTR-3.2.2-hotfix-1` | `runForge-1.19.4-MTR-3.2.2-hotfix-1` |
 | 1.20.1 + YMTR 3.6.7.1 | `runFabric-1.20.1-YMTR-3.6.7.1` | `runForge-1.20.1-YMTR-3.6.7.1` |
+| 1.20.1 + MTR 4.0.5 | `runFabric-1.20.1-MTR-4.0.5` | `runForge-1.20.1-MTR-4.0.5` |
+| 1.20.4 + MTR 4.0.5 | `runFabric-1.20.4-MTR-4.0.5` | `runForge-1.20.4-MTR-4.0.5` |
 
 在 IDEA 的运行配置中选择游戏版本和加载器，例如 `Hibari 1.18.2 + MTR 3.2.2-hotfix-1 - Fabric`。也可以在根目录执行 `.\gradlew.bat <任务名>`。旧版命令如 `runFabricClient1_18_2` 仍可用。一次选择一个游戏版本，直接运行根目录的 `runClient` 会提示选择加载器。旧版不启用 1.20.1 专用的 Sodium 适配和 YMTR 字体包。
 
@@ -154,6 +158,8 @@ GitHub Actions、显式传入 `-Pmod_version=<版本>` 或无 `.git` 的源码�
 1.20.1 + YMTR 的正式包输出到 `fabric/build/libs` 和 `forge/build/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<模组版本>-YMTR.jar`。推送及 PR 工作流构建并检查两端；发布流程只上传验证通过的安装包。
 
 1.20.1 + 原版 MTR 4.0.5 先运行 `python scripts/fetch_mtr_405.py`，再运行 `gradlew.bat build -Pmtr4=true`；输出到 `fabric/build/1.20.1-mtr4/libs` 和 `forge/build/1.20.1-mtr4/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.20.1-<模组版本>-MTR4.jar`，可用 `python scripts/check_mtr_405.py <fabric|forge> <jar>` 检查。
+
+1.20.4 + 原版 MTR 4.0.5 使用 Java 17、Fabric API 0.97.3+1.20.4 或 Forge 49.2.13。先运行 `python scripts/fetch_mtr_405.py 1.20.4`，再运行 `gradlew.bat build "-Pminecraft_version=1.20.4"`。两端产物分别位于 `fabric/build/1.20.4-mtr4/libs` 和 `forge/build/1.20.4-mtr4/libs`，单独检查时运行 `python scripts/check_mtr_405.py <fabric|forge> <jar> 1.20.4`。Forge 开发启动目录由 `prepareMtr4RunMod` 单独合并，避免编译和资源输出互相覆盖。
 
 ### 发布草稿
 

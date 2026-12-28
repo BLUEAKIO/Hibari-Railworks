@@ -127,9 +127,9 @@ def check_station_codes(archive, loader):
     assert {'migrateColor', 'updateBatch', 'update', 'snapshot', 'flush'} <= methods, methods
 
 
-def check(loader, artifact):
-    dependency = ROOT / 'local-deps' / 'mtr' / f'MTR-{loader}-4.0.5+1.20.1.jar'
-    verify(dependency, FILES[loader][1])
+def check(loader, artifact, game='1.20.1'):
+    dependency = ROOT / 'local-deps' / 'mtr' / f'MTR-{loader}-4.0.5+{game}.jar'
+    verify(dependency, FILES[game][loader][1])
     with ZipFile(artifact) as archive, ZipFile(dependency) as upstream:
         names = set(archive.namelist())
         assert not any(name.startswith(('mtr/', 'org/mtr/')) or name.endswith('.jar') for name in names)
@@ -165,6 +165,7 @@ def check(loader, artifact):
                    for _, owner, name, descriptor in renderer.references)
         if loader == 'fabric':
             metadata = json.loads(archive.read('fabric.mod.json'))
+            assert metadata['depends']['minecraft'] == game
             assert metadata['depends']['mtr'] == '4.0.5'
             for group in ('main', 'client'):
                 for entry in metadata['entrypoints'][group]:
@@ -184,7 +185,10 @@ def check(loader, artifact):
             for mixin in fabric_mixins['client']:
                 assert fabric_mixins['package'].replace('.', '/') + '/' + mixin + '.class' in names
         else:
-            assert 'versionRange="[4.0.5]"' in archive.read('META-INF/mods.toml').decode()
+            mods_toml = archive.read('META-INF/mods.toml').decode()
+            assert 'versionRange="[4.0.5]"' in mods_toml
+            upper = '1.20.5' if game == '1.20.4' else '1.20.2'
+            assert f'versionRange="[{game},{upper})"' in mods_toml
             manifest = re.sub(r'\r*\n ', '', archive.read('META-INF/MANIFEST.MF').decode())
             assert 'MixinConfigs: ' + common_config + ',' + config in manifest.splitlines()
             assert 'dev/hibari/forge/HibariRailworksForge.class' in names
@@ -220,4 +224,4 @@ def check(loader, artifact):
 
 
 if __name__ == '__main__':
-    check(sys.argv[1], Path(sys.argv[2]))
+    check(sys.argv[1], Path(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else '1.20.1')

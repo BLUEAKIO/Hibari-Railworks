@@ -49,7 +49,20 @@ minecraft {
 	}
 }
 
-tasks.matching { it.name == 'runClient' }.configureEach {
+if (mtr4Target && minecraft_version == '1.20.4') {
+	def runModDir = layout.buildDirectory.dir('runMod')
+	def runMod = tasks.register('prepareMtr4RunMod', Sync) {
+		from sourceSets.main.output
+		into runModDir
+	}
+	sourceSets.main.runtimeClasspath = files(runMod) + configurations.runtimeClasspath
+	minecraft.runs.configureEach {
+		environment 'MOD_CLASSES', 'hibarirail%%' + runModDir.get().asFile.absolutePath
+	}
+	tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach { dependsOn runMod }
+}
+
+tasks.matching { it.name == 'runClient' || (mtr4Target && it.name == 'runServer') }.configureEach {
 	dependsOn 'createSrgToMcp'
 }
 
@@ -121,12 +134,12 @@ tasks.named('processResources', ProcessResources) {
 	if (legacyMtr) filesMatching(icon) { details -> details.path = logoFile }
 	filesMatching('META-INF/mods.toml') {
 		expand mod_version: project.mod_version, logo_file: logoFile, minecraft: project.minecraft_version, loader: project.forge_version.tokenize('.')[0],
-				mc_range: legacyMtr ? "[$minecraft_version]" : '[1.20.1,1.20.2)',
+				mc_range: legacyMtr ? "[$minecraft_version]" : "[$minecraft_version,${minecraft_version == '1.20.4' ? '1.20.5' : '1.20.2'})",
 				rail_range: legacyMtr || mtr4Target ? "[$railVersion]" : '[1.20.1-3.6.7.1,4.0.0)'
 	}
 	inputs.property 'minecraft', project.minecraft_version
 	filesMatching('pack.mcmeta') {
-		expand format: legacyMtr ? project.legacyPackFormat : 15
+		expand format: legacyMtr ? project.legacyPackFormat : minecraft_version == '1.20.4' ? 22 : 15
 	}
 }
 

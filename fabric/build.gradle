@@ -64,7 +64,7 @@ sourceSets.client.java.srcDir(rootProject.file('common/src/client/java'))
 
 // Use the same archive for Loom's compile classpath and Fabric's development loader.
 def railJar = hibariRailJar
-if (mtr4Target && !railJar.isFile()) throw new GradleException('Run python scripts/fetch_mtr_405.py')
+if (mtr4Target && !railJar.isFile()) throw new GradleException("Run python scripts/fetch_mtr_405.py $minecraft_version")
 if (!railJar.isFile()) {
 	throw new GradleException("Missing $railJar" + (legacyMtr ? "; run python scripts/fetch_mtr_1182.py $minecraft_version" : ''))
 }
@@ -248,3 +248,7 @@ if (project.hasProperty('hibariRuntimeChecks')) {
 
 if (legacyMtr) apply from: '../gradle/hibari-legacy.gradle'
 if (mtr4Target) apply from: '../gradle/hibari-mtr4.gradle'
+
+if (mtr4Target && project.hasProperty('hibariTestWorld')) tasks.named('runClient') {
+	args '--quickPlaySingleplayer', project.property('hibariTestWorld').toString()
+}

@@ -9,7 +9,7 @@
 
 ## 支持的游戏版本
 
-支持 Minecraft 1.17.1、1.18.2、1.19.4（原版 MTR 3.2.2-hotfix-1）和 1.20.1（YMTR）。各版本均可选择 Fabric 或 Forge。构建与启动步骤见 [开发说明](DEVELOPMENT.md)。
+支持 Minecraft 1.17.1、1.18.2、1.19.4（原版 MTR 3.2.2-hotfix-1）、1.20.1（YMTR 或原版 MTR 4.0.5）和 1.20.4（原版 MTR 4.0.5）。各版本均可选择 Fabric 或 Forge。构建与启动步骤见 [开发说明](DEVELOPMENT.md)。
 
 ## 前置需求（1.20.1）
 
