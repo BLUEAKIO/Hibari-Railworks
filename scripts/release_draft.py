@@ -13,7 +13,6 @@ from zipfile import ZipFile
 from release_version import ROOT, parse_version
 
 REPO = "BLUEAKIO/Hibari-Railworks"
-NAME = "Hibari Railworks"
 PREFIX = "HibariRail-MTRAddons"
 LEGACY_PREFIX = "Hibari-Railworks"
 MOD_ID = "hibarirail"
@@ -147,21 +146,19 @@ def published_files(releases, key, version):
     raise ValueError(f"Missing published Fabric/Forge pair: {key} {version}")
 
 
-def notes(releases, versions, targets, tag, batch_tags=None):
-    batch_tags = {key: tag for key in targets} if batch_tags is None else batch_tags
-    rows = ["## 下载", ""]
-    for key, version in versions.items():
-        mc, _, rail = TARGETS[key]
-        if key in batch_tags:
-            source, files = batch_tags[key], [jar_name(key, loader, version) for loader in LOADERS]
-            status = "本次更新"
-        else:
-            source, files = published_files(releases, key, version)
-            status = "本次未变"
-        base = f"https://github.com/{REPO}/releases/download/{quote(source)}/"
-        links = [f"[{loader}]({base}{quote(file)})" for loader, file in zip(LOADERS, files)]
-        rows.append(f"- **{mc} + {rail}** · v{version}（{status}） · " + " / ".join(links))
-    return "\n".join(rows) + "\n\n## 更新内容\n\n<!-- 在此填写更新日志 -->\n"
+def notes(releases, tag, prerelease):
+    published = (release for release in releases
+                 if not release["draft"] and release.get("published_at") and release["tag_name"] != tag
+                 and (prerelease or not release["prerelease"]))
+    previous = max(published, key=lambda release: release["published_at"], default=None)
+    rows = ["## 更新内容", "",
+            "<!-- 仅保留有内容的分类。每条以 - 开头；通用项不标范围，仅标注本次实际发布的组合。 -->"]
+    for title, example in (("新增", "【1.18.2、1.20.1】"), ("改进", ""), ("修复", "【1.20.1 / Forge】"), ("说明", "【MTR4】")):
+        rows.extend(["", f"### {title}", "", f"<!-- - {example}… -->"])
+    if previous:
+        base = quote(previous["tag_name"], safe="")
+        rows.extend(["", f"**Full Changelog**: https://github.com/{REPO}/compare/{base}...{quote(tag, safe='')}"])
+    return "\n".join(rows) + "\n"
 
 
 def matching_release(releases, tag):
@@ -255,11 +252,13 @@ def destination(spec):
         return draft  # Never replace edited release notes, title or existing assets on retry.
     refs = api("git/matching-refs/tags/" + quote(tag))
     require(not any(ref["ref"] == "refs/tags/" + tag for ref in refs), "Tag already exists")
-    targets = [row["target"] for row in spec["builds"]]
-    body = notes(releases, spec["versions"], targets, tag, spec.get("batch_tags"))
+    for key, package in spec["versions"].items():
+        if key not in spec["batch_tags"]:
+            published_files(releases, key, package)
+    prerelease = "-" in version.split("+")[0]
     return api("releases", data={
-        "draft": True, "prerelease": "-" in version.split("+")[0],
-        "name": f"{NAME} {tag}", "tag_name": tag, "target_commitish": spec["sha"], "body": body,
+        "draft": True, "prerelease": prerelease, "name": tag, "tag_name": tag,
+        "target_commitish": spec["sha"], "body": notes(releases, tag, prerelease),
     })
 
 

@@ -45,7 +45,7 @@ class ReleaseDraftTest(unittest.TestCase):
         self.previous.return_value = settings(ymtr='1.1.1') + '\nforge_version=47.0.0'
         self.assertEqual(self.select(ymtr='1.1.1'), [])
 
-    def test_mtr4_1204_opt_in_and_downloads(self):
+    def test_mtr4_1204_opt_in_and_attachments(self):
         self.previous.return_value = 'mod_version_ymtr=1.3.1\nmod_version_mtr3=1.3.1\nmod_version_mtr4=1.3.1'
         old = draft.config(self.previous.return_value)
         self.assertNotIn('mtr4_1204', old)
@@ -53,11 +53,13 @@ class ReleaseDraftTest(unittest.TestCase):
         spec, = self.select(**old, mtr4_1204='1.3.2')
         self.assertEqual(spec['builds'], [{'target': 'mtr4_1204', 'version': '1.3.2', 'sha': SHA}])
         spec, = self.select(mtr4='1.3.2', mtr4_1204='1.3.2-rc.1')
-        body = draft.notes([], spec['versions'], ['mtr4', 'mtr4_1204'], spec['tag'])
-        self.assertEqual(body.count('/download/v1.3.2/'), 4)
+        self.assertEqual(spec['tag'], 'v1.3.2')
+        names = [draft.jar_name(row['target'], loader, row['version'])
+                 for row in spec['builds'] for loader in draft.LOADERS]
+        self.assertEqual(len(names), 4)
         for loader in draft.LOADERS:
-            self.assertIn(f'HibariRail-MTRAddons-{loader}-1.20.1-1.3.2-MTR4.jar', body)
-            self.assertIn(f'HibariRail-MTRAddons-{loader}-1.20.4-1.3.2-rc.1-MTR4.jar', body)
+            self.assertIn(f'HibariRail-MTRAddons-{loader}-1.20.1-1.3.2-MTR4.jar', names)
+            self.assertIn(f'HibariRail-MTRAddons-{loader}-1.20.4-1.3.2-rc.1-MTR4.jar', names)
 
     def test_single_target_or_shared_tag(self):
         for target in draft.TARGETS:
@@ -82,9 +84,12 @@ class ReleaseDraftTest(unittest.TestCase):
             {'target': 'mtr4', 'version': '1.3.0-rc.1', 'sha': SHA},
         ])
         self.assertEqual(spec['batch_tags'], dict.fromkeys(('ymtr', 'mtr3', 'mtr4'), 'v1.3.0'))
-        body = draft.notes([], spec['versions'], ['ymtr', 'mtr3', 'mtr4'], 'v1.3.0', spec['batch_tags'])
-        self.assertEqual(body.count('/download/v1.3.0/'), 6)
-        self.assertNotIn('v1.3.0-rc.1/', body)
+        self.api.side_effect = [[], [], {'id': 1}]
+        draft.destination(spec)
+        data = self.api.call_args.kwargs['data']
+        self.assertEqual((data['name'], data['tag_name']), ('v1.3.0', 'v1.3.0'))
+        self.assertFalse(data['prerelease'])
+        self.assertNotIn('1.3.0-rc.1', data['body'])
 
     def test_one_push_can_create_multiple_version_groups(self):
         specs = self.select(ymtr='1.3.0', mtr3='1.2.0', mtr4='1.3.0-rc.1')
@@ -234,15 +239,36 @@ class ReleaseDraftTest(unittest.TestCase):
             draft.attach(spec, self.assets)
         self.assertCountEqual(uploaded, files)
 
-    def test_legacy_download_and_missing_asset(self):
-        old = {'tag_name': '1.20.1-v1.1.1', 'draft': False,
+    def test_draft_template_and_previous_published_tag(self):
+        releases = [
+            {'tag_name': 'v1.2.0', 'draft': False, 'prerelease': False, 'published_at': '2026-01-01T00:00:00Z'},
+            {'tag_name': 'v1.4.0', 'draft': True, 'published_at': None},
+            {'tag_name': 'v1.3.2-rc.1', 'draft': False, 'prerelease': True, 'published_at': '2026-01-03T00:00:00Z'},
+            {'tag_name': 'v1.3.1', 'draft': False, 'prerelease': False, 'published_at': '2026-01-02T00:00:00Z'},
+        ]
+        body = draft.notes(releases, 'v1.3.2', False)
+        self.assertTrue(body.startswith('## 更新内容\n\n'))
+        self.assertEqual([line for line in body.splitlines() if line.startswith('### ')],
+                         ['### 新增', '### 改进', '### 修复', '### 说明'])
+        self.assertIn('【1.20.1 / Forge】', body)
+        self.assertTrue(body.endswith(f'**Full Changelog**: https://github.com/{draft.REPO}/compare/v1.3.1...v1.3.2\n'))
+        self.assertNotIn('## 下载', body)
+        self.assertNotIn('/download/', body)
+        self.assertNotIn('.jar', body)
+        self.assertNotIn('Full Changelog', draft.notes([], 'v1.0.0', False))
+        self.assertNotIn('Full Changelog', draft.notes(releases[1:3], 'v1.3.2', False))
+        preview = draft.notes(releases, 'v1.3.2-rc.2+build', True)
+        self.assertIn('/compare/v1.3.2-rc.1...v1.3.2-rc.2%2Bbuild', preview)
+
+    def test_legacy_compare_link_and_missing_asset(self):
+        old = {'tag_name': '1.20.1-v1.1.1', 'draft': False, 'prerelease': False, 'published_at': '2026-01-01T00:00:00Z',
                'assets': [asset(draft.jar_name('ymtr', loader, '1.1.1')) for loader in draft.LOADERS]}
         spec = self.select(ymtr='1.1.1', mtr3='1.3.0')[0]
         self.api.side_effect = [[old], [], {'id': 1}]
         draft.destination(spec)
         body = self.api.call_args.kwargs['data']['body']
-        self.assertEqual(body.count('/download/1.20.1-v1.1.1/'), 2)
-        self.assertEqual(body.count('/download/v1.3.0/'), 2)
+        self.assertIn('/compare/1.20.1-v1.1.1...v1.3.0', body)
+        self.assertNotIn('/download/', body)
         old['assets'].pop()
         self.api.side_effect = [[old], []]
         with self.assertRaises(ValueError):
@@ -270,6 +296,7 @@ class ReleaseDraftTest(unittest.TestCase):
                 self.assertEqual(path, 'releases')
                 self.assertTrue(data['draft'] and data['prerelease'])
                 self.assertEqual(data['tag_name'], 'v' + version)
+                self.assertEqual(data['name'], data['tag_name'])
                 self.assertEqual(data['target_commitish'], SHA)
                 releases.append(dict(data, assets=[], id=15, html_url='mock'))
             if upload:
