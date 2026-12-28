@@ -204,7 +204,7 @@ with ZipFile(jars[0]) as fabric, ZipFile(forge_jars[0]) as forge:
             assert not any(n.startswith(prefix + key) for n in archive.namelist()
                            for key in ("line_",))
             assert not any(name.startswith(prefix) and name.endswith("_platform.json") for name in archive.namelist())
-            for door in ("hoshino_psd_door", "hoshino_apg_door"):
+            for door in ("hoshino_psd_door", "hoshino_apg_door", "hoshino_apg_glass_end"):
                 archive.getinfo(prefix + door + ".json")
         assert "dev/hibari/client/render/OutsideDoorNumberRenderer.class" not in archive.namelist()
         assert (path in archive.namelist()) == (not args.legacy), path

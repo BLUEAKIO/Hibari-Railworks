@@ -22,6 +22,7 @@ def check_doors(archive, loader):
              or p.stem in ('door_number_tool', 'utility_key')}
     items = items - {path for path in items if '_top' in path or '_swing' in path}
     assert len(blocks) == 43 and len(items) == 44, (blocks, items)
+    assert 'hoshino_apg_glass_end' in blocks & items
     for path in blocks:
         state = archive.read(f'assets/hibarirail/blockstates/{path}.json').decode()
         assert json.loads(state), path
