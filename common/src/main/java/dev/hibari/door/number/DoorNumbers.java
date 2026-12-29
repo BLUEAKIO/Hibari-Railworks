@@ -4,6 +4,9 @@ import dev.hibari.common.HibariSavedData;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -23,7 +26,78 @@ public final class DoorNumbers extends SavedData {
 	private final Map<Long, String> numbers = new HashMap<>();
 	private final Map<Long, String> outsideNumbers = new HashMap<>();
 
+	private static final Map<ServerLevel, Boolean> checked = new java.util.WeakHashMap<>();
+
+	private static synchronized void prepare(ServerLevel level) {
+		if (checked.containsKey(level)) return;
+		var root = level.getServer().getWorldPath(LevelResource.ROOT);
+		//? if <1.18 {
+		/*
+		var directory = DimensionType.getStorageFolder(level.dimension(), root.toFile()).toPath().resolve("data");
+		*/
+		//? } else {
+		var directory = DimensionType.getStorageFolder(level.dimension(), root).resolve("data");
+		//? }
+		try {
+			recover(directory);
+			checked.put(level, true);
+		} catch (IOException failure) {
+			throw new java.io.UncheckedIOException("Unable to load door numbers: " + directory, failure);
+		}
+	}
+
+	private static boolean validFile(Path file) throws IOException {
+		if (Files.notExists(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return false;
+		if (!Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid file: " + file);
+		try (var input = Files.newInputStream(file)) {
+			CompoundTag root;
+			//? if >=1.20.4 {
+			/*
+			root = NbtIo.readCompressed(input, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+			*/
+			//? } else {
+			root = NbtIo.readCompressed(input);
+			//? }
+			var data = root.getCompound("data");
+			if (!data.contains("numbers", Tag.TAG_COMPOUND)) return false;
+			for (String name : List.of("numbers", "outside_numbers")) {
+				if (!data.contains(name)) continue;
+				if (!data.contains(name, Tag.TAG_COMPOUND)) return false;
+				var entries = data.getCompound(name);
+				for (String key : entries.getAllKeys()) {
+					if (!Long.toString(Long.parseLong(key)).equals(key) || !entries.contains(key, Tag.TAG_STRING)) return false;
+				}
+			}
+			return true;
+		} catch (java.io.EOFException | java.util.zip.ZipException | java.io.UTFDataFormatException | NumberFormatException | net.minecraft.ReportedException malformed) {
+			return false;
+		}
+	}
+
+	static void recover(Path directory) throws IOException {
+		Path target = directory.resolve(DATA_NAME + ".dat");
+		Path backup = directory.resolve(DATA_NAME + ".dat.bak");
+		if (validFile(target)) return;
+		boolean missing = Files.notExists(target, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+		if (missing && Files.notExists(backup, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
+		if (!validFile(backup)) throw new IOException("No valid door number file: " + target);
+		Path temporary = Files.createTempFile(directory, DATA_NAME, ".restore");
+		try {
+			Files.copy(backup, temporary, StandardCopyOption.REPLACE_EXISTING);
+			if (!validFile(temporary)) throw new IOException("Invalid restored data: " + temporary);
+			if (!missing) Files.copy(target, Files.createTempFile(directory, DATA_NAME, ".corrupt"), StandardCopyOption.REPLACE_EXISTING);
+			try {
+				Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			} catch (AtomicMoveNotSupportedException unsupported) {
+				Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+		} finally {
+			Files.deleteIfExists(temporary);
+		}
+	}
+
 	public static DoorNumbers get(ServerLevel level) {
+		prepare(level);
 		return HibariSavedData.get(level, DoorNumbers::load, DoorNumbers::new, DATA_NAME);
 	}
 
@@ -97,6 +171,7 @@ public final class DoorNumbers extends SavedData {
 	}
 
 	static void replaceWithBackup(Path temporary, Path target) throws IOException {
+		if (!Files.isRegularFile(temporary, java.nio.file.LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing write: " + temporary);
 		if (Files.notExists(target)) {
 			Files.move(temporary, target);
 			return;

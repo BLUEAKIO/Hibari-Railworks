@@ -187,3 +187,10 @@ GitHub Actions、显式传入 `-Pmod_version=<版本>` 或无 `.git` 的源码�
 常规构建和发布构建均使用 Loom 默认下载源，本地仍可使用镜像。发布工作流按游戏版本和铁路分支在独立运行器构建 Fabric、Forge，逐组校验后直接添加到同一草稿，最后核对全部附件；无需 Actions 临时构件。
 
 给已有草稿或已发布版本补包时，进入 Actions → Build release jars → Run workflow，选择 `main`，填写完整标签（如 `v1.2.0`）。目标为 `main` 的草稿按触发时的提交构建，指定提交的草稿按该提交构建。若构建期间 `main` 已前移，请重新触发。已发布版本按原标签构建（也支持 `1.20.1-v1.1.1`）。只补缺少的 JAR，保留标题、正文和已有附件。Tag 留空时按当前 `gradle.properties` 的全部非空版本分组生成草稿。
+
+## 版本清单与回归检查
+
+- `scripts/targets.json` 定义六组游戏版本及前置分支，供 Stonecutter、Gradle、自动构建矩阵和发布脚本共用。发布版本仍取自 `gradle.properties` 的各个 `mod_version_<目标>`。用 `python scripts/build_targets.py` 查看矩阵。
+- 运行 `python -m unittest discover -s scripts` 和 `python -m unittest discover -s tools`。根构建按编译目录核对两端发行包的 Common 类（含内部类）；源码位置改变时重建对应平台的编译输出。
+- 首次读取当前维度门号时优先使用有效主文件。主文件缺失或损坏时从有效的 `.dat.bak` 恢复，保留损坏副本；存在异常文件且无有效备份时停止读取，不用空数据覆盖。
+- 发布重试先校验同名附件的大小和 SHA-256，缺少摘要时下载核对；汇总时下载检查安装包内容和模组版本。冲突时停止，人工核查，不自动替换。

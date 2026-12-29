@@ -7,24 +7,18 @@ import re
 import subprocess
 import sys
 import tomllib
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from urllib.parse import quote
 from zipfile import ZipFile
 
+from build_targets import TARGETS
 from release_version import ROOT, parse_version
 
 REPO = "BLUEAKIO/Hibari-Railworks"
 PREFIX = "HibariRail-MTRAddons"
 LEGACY_PREFIX = "Hibari-Railworks"
 MOD_ID = "hibarirail"
-TARGETS = {
-    "ymtr": ("1.20.1", "YMTR", "YMTR"),
-    "mtr3_1171": ("1.17.1", "MTR3", "MTR 3"),
-    "mtr3": ("1.18.2", "MTR3", "MTR 3"),
-    "mtr3_1194": ("1.19.4", "MTR3", "MTR 3"),
-    "mtr4": ("1.20.1", "MTR4", "MTR 4.0.5"),
-    "mtr4_1204": ("1.20.4", "MTR4", "MTR 4.0.5"),
-}
 LOADERS = ("Fabric", "Forge")
 
 
@@ -130,7 +124,45 @@ def old_name(key, loader, version):
 
 
 def available(release):
-    return {a["name"] for a in release["assets"] if a["state"] == "uploaded" and a["size"] > 0}
+    return {item["name"] for item in release["assets"] if item["state"] == "uploaded" and item["size"] > 22}
+
+
+def asset_index(release):
+    return {asset['name']: asset for asset in release['assets']}
+
+
+def checksum(path):
+    with path.open('rb') as stream:
+        return 'sha256:' + hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def download(asset, path):
+    asset_id = asset['id']
+    require(isinstance(asset_id, int) and asset_id > 0, 'Invalid asset ID')
+    with path.open('wb') as stream:
+        subprocess.run(['gh', 'api', '-H', 'Accept: application/octet-stream',
+                        f'repos/{REPO}/releases/assets/{asset_id}'], stdout=stream, check=True)
+
+
+def verify_asset(asset, loader, version, local=None):
+    name = asset['name']
+    size = asset['size']
+    digest = asset.get('digest')
+    require(asset['state'] == 'uploaded' and size > 22, f'Incomplete asset: {name}')
+    if local is not None:
+        require(size == local.stat().st_size, f'Asset size mismatch: {name}')
+        if digest:
+            require(digest == checksum(local), f'Asset checksum mismatch: {name}')
+            return
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / 'asset.jar'
+        download(asset, path)
+        require(path.stat().st_size == size, f'Incomplete download: {name}')
+        actual = checksum(path)
+        require(not digest or actual == digest, f'Asset checksum mismatch: {name}')
+        require(local is None or actual == checksum(local), f'Asset content mismatch: {name}')
+        verify_jar(path, loader, version)
+
 
 def published_files(releases, key, version):
     mc = TARGETS[key][0]
@@ -143,12 +175,14 @@ def published_files(releases, key, version):
         for release in releases:
             if release["draft"] or release["tag_name"] != tag:
                 continue
-            names = available(release)
+            names = asset_index(release)
             files = []
             for loader in LOADERS:
                 name = jar_name(key, loader, version)
                 files.append(name if name in names else old_name(key, loader, version))
-            if set(files) <= names:
+            if set(files) <= names.keys():
+                for loader, filename in zip(LOADERS, files):
+                    verify_asset(names[filename], loader, version)
                 return tag, files
     raise ValueError(f"Missing published Fabric/Forge pair: {key} {version}")
 
@@ -291,18 +325,21 @@ def expected_files(spec):
             yield jar_name(key, loader, version), loader, version, old_name(key, loader, version)
 
 
-def uploaded_names(spec):
+def uploaded_assets(spec):
     current = destination(spec)
     if current["draft"]:
         require(draft_source(current) == spec["sha"], "Draft target changed during upload")
-    return available(current)
+    return asset_index(current)
 
 
-def verify_uploaded(spec):
-    present = uploaded_names(spec)
+def verify_uploaded(spec, directory=None):
+    present = uploaded_assets(spec)
     missing = [name for name, _, _, legacy in expected_files(spec)
                if name not in present and not (not spec["draft"] and legacy in present)]
     require(not missing, f"Missing release assets after upload: {missing}")
+    for name, loader, version, legacy in expected_files(spec):
+        asset = present[name] if name in present else present[legacy]
+        verify_asset(asset, loader, version, directory / name if directory else None)
     print(f'Verified {len(spec["builds"]) * len(LOADERS)} jars for {spec["tag"]}')
 
 
@@ -314,19 +351,22 @@ def attach(spec, directory):
     release = destination(spec)
     spec = pin_release(spec, release["id"])
     endpoint = f'releases/{release["id"]}'
-    for name, _, _, legacy in files:
-        present = uploaded_names(spec)
-        if name in present or (not spec["draft"] and legacy in present):
-            continue
+    present = uploaded_assets(spec)
+    pending = []
+    for name, loader, version, legacy in files:
+        existing = present.get(name)
+        if not existing and not spec['draft']:
+            existing = present.get(legacy)
+        if existing:
+            verify_asset(existing, loader, version, directory / name)
+        else:
+            pending.append((name, loader, version))
+    for name, loader, version in pending:
         path = directory / name
-        result = api(endpoint + "/assets", upload=path)
-        require(result["name"] == name and result["state"] == "uploaded" and
-                result["size"] == path.stat().st_size, f"Incomplete upload: {name}")
-        if result.get("digest"):
-            with path.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            require(result["digest"] == "sha256:" + digest, f"Upload checksum mismatch: {name}")
-    verify_uploaded(spec)
+        result = api(endpoint + '/assets', upload=path)
+        require(result['name'] == name, f'Unexpected upload name: {name}')
+        verify_asset(result, loader, version, path)
+    verify_uploaded(spec, directory)
     print(f'Release: {release["html_url"]}')
 
 

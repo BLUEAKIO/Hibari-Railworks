@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 import tempfile
@@ -18,8 +19,18 @@ def settings(**values):
     return '\n'.join(f'mod_version_{k}={values.get(k, "")}' for k in draft.TARGETS)
 
 
-def asset(name, size=1):
-    return {'name': name, 'state': 'uploaded', 'size': size}
+def asset(name, payload=None):
+    if payload is None:
+        buffer = io.BytesIO()
+        version = name.split('1.18.2-' if '1.18.2-' in name else '1.20.1-')[1].split('-MTR')[0].split('-YMTR')[0]
+        with ZipFile(buffer, 'w') as jar:
+            if 'Fabric' in name:
+                jar.writestr('fabric.mod.json', json.dumps({'id': draft.MOD_ID, 'version': version}))
+            else:
+                jar.writestr('META-INF/mods.toml', f'[[mods]]\nmodId="{draft.MOD_ID}"\nversion="{version}"')
+        payload = buffer.getvalue()
+    return {'name': name, 'state': 'uploaded', 'size': len(payload), 'payload': payload,
+            'digest': 'sha256:' + hashlib.sha256(payload).hexdigest()}
 
 
 class ReleaseDraftTest(unittest.TestCase):
@@ -35,6 +46,23 @@ class ReleaseDraftTest(unittest.TestCase):
         self.api = self.enterContext(patch.object(draft, 'api'))
         self.assets = self.root / 'jars'
         self.assets.mkdir()
+        self.enterContext(patch.object(draft, 'download', side_effect=lambda item, path: path.write_bytes(item['payload'])))
+
+    def test_existing_asset_integrity(self):
+        item = asset(draft.jar_name('ymtr', 'Fabric', '1.2.0'))
+        self.assertEqual(draft.available({'assets': [dict(item, size=1)]}), set())
+        local = self.assets / item['name']
+        local.write_bytes(item['payload'])
+        for change in [dict(size=1), dict(size=item['size'] + 1), dict(state='starter'), dict(digest='sha256:bad')]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                draft.verify_asset({**item, **change}, 'Fabric', '1.2.0', local)
+        item.pop('digest')
+        draft.verify_asset(item, 'Fabric', '1.2.0', local)
+        with self.assertRaisesRegex(ValueError, 'Wrong mod/version'):
+            draft.verify_asset(item, 'Fabric', '1.2.1')
+        local.write_bytes(bytes(item['size']))
+        with self.assertRaisesRegex(ValueError, 'content mismatch'):
+            draft.verify_asset(item, 'Fabric', '1.2.0', local)
 
     def select(self, **versions):
         (self.root / 'gradle.properties').write_text(settings(**versions), encoding='utf-8')
@@ -151,7 +179,7 @@ class ReleaseDraftTest(unittest.TestCase):
             if upload:
                 self.assertEqual(endpoint, 'releases/42/assets')
                 payload = upload.read_bytes()
-                result = asset(upload.name, len(payload))
+                result = asset(upload.name, payload)
                 result['digest'] = 'sha256:' + hashlib.sha256(payload).hexdigest()
                 release['assets'].append(result)
                 return result
@@ -278,7 +306,7 @@ class ReleaseDraftTest(unittest.TestCase):
                 else:
                     jar.writestr('META-INF/mods.toml', f'[[mods]]\nmodId="{draft.MOD_ID}"\nversion="1.2.0"')
         release = {'id': 42, 'tag_name': 'v1.2.0', 'draft': True, 'target_commitish': 'main',
-                   'name': 'Custom', 'body': 'Notes', 'html_url': 'mock', 'assets': [asset(files[0])]}
+                   'name': 'Custom', 'body': 'Notes', 'html_url': 'mock', 'assets': [asset(files[0], (self.assets / files[0]).read_bytes())]}
         uploaded = []
 
         def github(path, *, pages=False, upload=None):
@@ -292,13 +320,16 @@ class ReleaseDraftTest(unittest.TestCase):
                 return release
             self.assertEqual(path, 'releases/42/assets')
             uploaded.append(upload.name)
-            release['assets'].append(asset(upload.name, upload.stat().st_size))
+            release['assets'].append(asset(upload.name, upload.read_bytes()))
             return release['assets'][-1]
 
         self.api.side_effect = github
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
             spec = draft.plan()[0]
             self.assertEqual(spec['release_id'], 42)
+            with patch.dict(release['assets'][0], size=1), self.assertRaises(ValueError):
+                draft.attach(spec, self.assets)
+            self.assertEqual(uploaded, [])
             draft.attach(spec, self.assets)
             draft.attach(spec, self.assets)
             self.assertCountEqual(uploaded, files[1:])
@@ -355,7 +386,7 @@ class ReleaseDraftTest(unittest.TestCase):
                 return release
             self.assertEqual(path, 'releases/42/assets')
             uploaded.append(upload.name)
-            release['assets'].append(asset(upload.name, upload.stat().st_size))
+            release['assets'].append(asset(upload.name, upload.read_bytes()))
             return release['assets'][-1]
 
         self.api.side_effect = github
@@ -439,7 +470,7 @@ class ReleaseDraftTest(unittest.TestCase):
                 releases.append(dict(data, assets=[], id=15, html_url='mock'))
             if upload:
                 self.assertEqual(path, 'releases/15/assets')
-                releases[0]['assets'].append(asset(upload.name, upload.stat().st_size))
+                releases[0]['assets'].append(asset(upload.name, upload.read_bytes()))
                 return releases[0]['assets'][-1]
             return releases[0]
 

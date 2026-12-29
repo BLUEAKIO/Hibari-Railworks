@@ -2,16 +2,12 @@
 // A single Gradle invocation can configure only one Minecraft version.
 def requestedTasks = gradle.startParameter.taskNames.collect { it.replaceFirst('^:', '') }
 def clients = [Fabric: ':fabric:runClient', Forge: ':forge:runClient']
-def ymtr = [mc: '1.20.1', branch: 'YMTR', jarVersion: ymtr_version]
-def mtr4 = ['1.20.1', '1.20.4'].collectEntries { mc ->
-	[(mc): [mc: mc, branch: 'MTR4', jarVersion: mtr4_version]]
+def catalog = new groovy.json.JsonSlurper().parse(rootProject.file('scripts/targets.json'))
+def ymtr = [mc: catalog.ymtr.game, branch: 'YMTR', jarVersion: ymtr_version]
+def mtr4 = catalog.values().findAll { it.branch == 'MTR4' }.collectEntries { target ->
+	[(target.game): target + [mc: target.game, jarVersion: mtr4_version]]
 }
-mtr4['1.20.4'] += [forge: '49.2.13', api: '0.97.3+1.20.4']
-def legacy = [
-	'1.17.1': [forge: '37.1.1', api: '0.46.1+1.17', architectury: '2.10.12', pack: 7],
-	'1.18.2': [forge: '40.2.21', api: '0.77.0+1.18.2', architectury: '4.12.94', pack: 8],
-	'1.19.4': [forge: '45.3.0', api: '0.87.2+1.19.4', architectury: '8.2.91', pack: 13]
-]
+def legacy = catalog.values().findAll { it.branch == 'MTR3' }.collectEntries { [(it.game): it] }
 def mtr3 = legacy.keySet().collectEntries { mc ->
 	[(mc): [mc: mc, branch: 'MTR', jarVersion: "$mc-3.2.2-hotfix-1".toString()]]
 }
@@ -40,7 +36,7 @@ clients.keySet().each { loader ->
 }
 def useMtr4 = mtr4.values().any { target -> clients.keySet().any { loader -> launchTaskName(loader, target) in requestedTasks } } ||
 		providers.gradleProperty('mtr4').map { it.toBoolean() }.getOrElse(false)
-def targets = [(ymtr.mc): useMtr4 ? mtr4[ymtr.mc] : ymtr] + mtr3 + ['1.20.4': mtr4['1.20.4']]
+def targets = [(ymtr.mc): useMtr4 ? mtr4[ymtr.mc] : ymtr] + mtr3 + mtr4.findAll { game, target -> game != ymtr.mc }
 def clientLabel = { loader, target ->
 	def mc = target.mc
 	def dependencies = "$target.railway $target.version"
@@ -111,7 +107,7 @@ allprojects {
 	ext.railBranch = targets[targetVersion].branch
 	ext.mtr4Target = railBranch == 'MTR4'
 	if (mtr4Target) layout.buildDirectory = file("build/$targetVersion-mtr4")
-	if (targetVersion == '1.20.4') {
+	if (mtr4Target && mtr4[targetVersion].forge) {
 		ext.forge_version = mtr4[targetVersion].forge
 		ext.fabric_api_version = mtr4[targetVersion].api
 	}

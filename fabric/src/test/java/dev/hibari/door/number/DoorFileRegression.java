@@ -55,6 +55,25 @@ final class DoorFileRegression {
 			} catch (IOException expected) {
 				if (!Files.readString(target).equals("replacement")) throw new AssertionError("original changed");
 			}
+			DoorNumbers.recover(directory);
+			if (!java.util.Arrays.equals(previous, Files.readAllBytes(target))) throw new AssertionError("restore");
+			try (var files = Files.newDirectoryStream(directory, "*.corrupt")) {
+				var damaged = files.iterator().next();
+				if (!Files.readString(damaged).equals("replacement")) throw new AssertionError("lost damaged file");
+				Files.delete(damaged);
+			}
+			Files.delete(target);
+			DoorNumbers.recover(directory);
+			if (!java.util.Arrays.equals(previous, Files.readAllBytes(target))) throw new AssertionError("missing primary");
+			Files.writeString(backup, "invalid");
+			DoorNumbers.recover(directory);
+			Files.writeString(target, "broken");
+			try {
+				DoorNumbers.recover(directory);
+				throw new AssertionError("invalid pair accepted");
+			} catch (IOException expected) {
+				if (!Files.readString(target).equals("broken")) throw new AssertionError("invalid pair changed");
+			}
 		} finally {
 			Files.deleteIfExists(pending);
 			Files.deleteIfExists(backup);

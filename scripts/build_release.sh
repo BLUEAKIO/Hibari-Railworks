@@ -2,6 +2,8 @@
 set -euo pipefail
 staging="$PWD/release-jars"
 echo "::group::Build $TARGET $MOD_VERSION"
+target_info=$(python3 "$(dirname "$0")/build_targets.py" "$TARGET")
+read -r game suffix <<< "$target_info"
 cd source
 sed -i -E '/^loom_(libraries_base|resources_base|version_manifests)[[:space:]]*=/d' gradle.properties
 python3 -m pip install --user -r scripts/requirements-modeling.txt
@@ -9,27 +11,17 @@ chmod +x ./gradlew
 gradle_args=("-Pmod_version=$MOD_VERSION")
 checks=()
 api_check=scripts/check_ymtr_compat.py
-case "$TARGET" in
-  ymtr)
+case "$suffix" in
+  YMTR)
     output=build/libs
-    suffix=YMTR
-    game=1.20.1
     if [[ "$REPAIR_TAG" == 1.20.1-* ]]; then
       export RELEASE_TAG="$REPAIR_TAG"
     fi
     ;;
-  mtr3|mtr3_1171|mtr3_1194)
-    suffix=MTR3
-    case "$TARGET" in
-      mtr3) game=1.18.2 ;;
-      mtr3_1171)
-        game=1.17.1
-        if ! grep -q 'gradle-9[.]' gradle/wrapper/gradle-wrapper.properties; then
-          gradle_args+=("-Porg.gradle.java.installations.paths=${JDK16_HOME:?Missing Forge 1.17.1 toolchain}")
-        fi
-        ;;
-      mtr3_1194) game=1.19.4 ;;
-    esac
+  MTR3)
+    if [[ "$game" == 1.17.1 ]] && ! grep -q 'gradle-9[.]' gradle/wrapper/gradle-wrapper.properties; then
+      gradle_args+=("-Porg.gradle.java.installations.paths=${JDK16_HOME:?Missing Forge 1.17.1 toolchain}")
+    fi
     legacy_args=()
     if [[ "$TARGET" != mtr3 ]]; then legacy_args+=("$game"); fi
     fetch=scripts/fetch_mtr_3.py
@@ -39,10 +31,7 @@ case "$TARGET" in
     gradle_args+=("-Pminecraft_version=$game")
     checks+=(--legacy "${legacy_args[@]}")
     ;;
-  mtr4|mtr4_1204)
-    suffix=MTR4
-    game=1.20.1
-    if [[ "$TARGET" == mtr4_1204 ]]; then game=1.20.4; fi
+  MTR4)
     python3 scripts/fetch_mtr_405.py "$game"
     output="build/$game-mtr4/libs"
     gradle_args+=("-Pminecraft_version=$game" "-Pmtr4=true")

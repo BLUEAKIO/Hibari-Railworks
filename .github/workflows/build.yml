@@ -6,30 +6,22 @@ permissions:
   contents: read
 
 jobs:
+  targets:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: targets
+        run: echo "matrix=$(python3 scripts/build_targets.py)" >> "$GITHUB_OUTPUT"
   build:
+    needs: targets
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - game: '1.20.1'
-            checks: ''
-            args: ''
-          - game: '1.19.4'
-            checks: '--legacy 1.19.4'
-            args: ''
-          - game: '1.17.1'
-            checks: '--legacy 1.17.1'
-            args: ''
-          - game: '1.18.2'
-            checks: '--legacy'
-            args: ''
-          - game: '1.20.1'
-            checks: '--mtr4'
-            args: '-Pmtr4=true'
-          - game: '1.20.4'
-            checks: '--mtr4'
-            args: ''
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -57,7 +49,9 @@ jobs:
       - name: install modeling dependencies
         run: python3 -m pip install -r scripts/requirements-modeling.txt
       - name: test release version validation
-        run: python3 -m unittest discover -s scripts -p 'test_release*.py'
+        run: |
+          python3 -m unittest discover -s scripts
+          python3 -m unittest discover -s tools
 
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew

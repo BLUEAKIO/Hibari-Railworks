@@ -1,0 +1,8 @@
+{
+  "ymtr": {"game":"1.20.1","branch":"YMTR"},
+  "mtr3_1171": {"game":"1.17.1","branch":"MTR3","forge":"37.1.1","api":"0.46.1+1.17","architectury":"2.10.12","pack":7},
+  "mtr3": {"game":"1.18.2","branch":"MTR3","forge":"40.2.21","api":"0.77.0+1.18.2","architectury":"4.12.94","pack":8},
+  "mtr3_1194": {"game":"1.19.4","branch":"MTR3","forge":"45.3.0","api":"0.87.2+1.19.4","architectury":"8.2.91","pack":13},
+  "mtr4": {"game":"1.20.1","branch":"MTR4"},
+  "mtr4_1204": {"game":"1.20.4","branch":"MTR4","forge":"49.2.13","api":"0.97.3+1.20.4"}
+}

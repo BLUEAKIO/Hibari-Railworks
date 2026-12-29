@@ -25,9 +25,11 @@ plugins {
 stonecutter {
 	centralScript = 'build.gradle'
 	create('sources') {
-		versions '1.20.1', '1.17.1', '1.18.2', '1.19.4'
-		version '1.20.1-mtr4', '1.20.1'
-		version '1.20.4-mtr4', '1.20.4'
+		def catalog = new groovy.json.JsonSlurper().parse(file('scripts/targets.json')).values()
+		catalog.each { target ->
+			def game = target.game
+			version(target.branch == 'MTR4' ? game + '-mtr4' : game, game)
+		}
 	}
 }
 

@@ -111,7 +111,7 @@ jobs:
           mkdir "$work/release-jars"
           sudo useradd --create-home jarbuilder
           sudo chown -R jarbuilder "$work"/*
-          cp control/scripts/build_release.sh "$work/"
+          cp control/scripts/{build_release.sh,build_targets.py,targets.json} "$work/"
           cd "$work"
           sudo -Hu jarbuilder env PATH="$PATH" JAVA_HOME="$JAVA_HOME" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" \
             GITHUB_ACTIONS=true CI=true JAVA17_HOME="$JAVA17_HOME" JDK16_HOME="$JDK16_HOME" \

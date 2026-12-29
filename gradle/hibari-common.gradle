@@ -73,20 +73,36 @@ tasks.named('sourcesJar', Jar) {
 def distribution = tasks.named('remapJar').flatMap { it.archiveFile }
 def verifyCore = tasks.register('checkBundledCore') {
 	group = 'verification'
-	dependsOn 'remapJar', hibariPrepare
+	dependsOn 'remapJar', ':common:classes'
 	doLast {
-		def core = fileTree(hibariSource('common/src/core/java')).matching { include '**/*.java' }
-		if (core.empty) throw new GradleException('No Common sources found')
+		def classes = project(':common').sourceSets.main.output.classesDirs.asFileTree.matching { include 'dev/hibari/**/*.class' }
+		if (classes.empty) throw new GradleException('No Common classes found')
 		new java.util.zip.ZipFile(distribution.get().asFile).withCloseable { archive ->
-			core.visit { entry ->
-				if (entry.directory) return
-				def expected = entry.path.replaceFirst('[.]java$', '.class')
-				if (!archive.getEntry(expected)) throw new GradleException("Missing Common class: $expected")
+			classes.visit { entry ->
+				if (!entry.directory && !archive.getEntry(entry.path)) throw new GradleException("Missing Common class: $entry.path")
 			}
 		}
 	}
 }
 tasks.named('check') { dependsOn verifyCore }
+tasks.named('compileJava', JavaCompile) {
+	def ownership = layout.buildDirectory.file('source-layout/main.txt')
+	def layoutKey = providers.provider {
+		(source.files.collect { rootProject.relativePath(it) } + rootProject.fileTree('common/src/core/java').files.collect { rootProject.relativePath(it) }).sort().join('\n')
+	}
+	inputs.property('sourceLayout', layoutKey)
+	doFirst {
+		def marker = ownership.get().asFile
+		if (!marker.exists() || marker.getText('UTF-8') != layoutKey.get()) {
+			project.delete(destinationDirectory.get().asFile)
+		}
+	}
+	doLast {
+		def marker = ownership.get().asFile
+		marker.parentFile.mkdirs()
+		marker.setText(layoutKey.get(), 'UTF-8')
+	}
+}
 tasks.withType(JavaCompile).configureEach { dependsOn hibariPrepare }
 tasks.withType(ProcessResources).configureEach { dependsOn hibariPrepare }
 tasks.withType(Jar).configureEach { dependsOn hibariPrepare }

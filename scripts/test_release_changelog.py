@@ -11,7 +11,7 @@ def published(record, tag):
     return {
         'tag_name': tag, 'draft': False, 'prerelease': record['prerelease'],
         'published_at': record['publishedAt'], 'body': record['body'],
-        'assets': [{'name': name, 'state': 'uploaded', 'size': 1} for name in record['files']],
+        'assets': [{'name': name, 'state': 'uploaded', 'size': 1024} for name in record['files']],
     }
 
 
@@ -46,7 +46,7 @@ class ReleaseChangelogTest(unittest.TestCase):
                  for loader in draft.LOADERS]
         release = {'tag_name': 'v1.4.0', 'draft': False, 'prerelease': False,
                    'published_at': '2027-01-01T00:00:00Z', 'body': body,
-                   'assets': [{'name': name, 'state': 'uploaded', 'size': 1} for name in files]}
+                   'assets': [{'name': name, 'state': 'uploaded', 'size': 1024} for name in files]}
         release['assets'].append({'name': 'source.jar', 'state': 'new', 'size': 1})
         props = b'ymtr_version=1.20.1-3.6.7.1' + bytes([10]) + b'mtr4_version=4.0.5'
         with patch.object(draft, 'api', return_value={'content': base64.b64encode(props)}) as api:
