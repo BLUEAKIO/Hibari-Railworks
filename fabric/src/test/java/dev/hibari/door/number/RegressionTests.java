@@ -88,6 +88,7 @@ public final class RegressionTests {
 					&& DoorNumbers.load(oldDoorData).getOutside(anchor).isEmpty(),
 				"old door-number worlds keep inside codes and have no outside code");
 		SharedConstants.tryDetectVersion();
+		DoorFileRegression.run();
 		final var dataDir = Files.createTempDirectory("hibari-door-numbers");
 		var snapshot = List.of(new DoorNumberService.Entry(anchor, doorNumbers.get(anchor), doorNumbers.getOutside(anchor)));
 		check(doorNumbers.matches(snapshot), "original preview accepted");

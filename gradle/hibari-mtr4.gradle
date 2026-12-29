@@ -10,7 +10,7 @@ shared.addAll(['door/EmergencyDoorAccess.java', 'door/EmergencyDoorBlock.java', 
 		'item/UtilityKeyItem.java', 'common/DoorNumberLabels.java', 'common/PacketRateLimiter.java',
 		'door/settings/DoorSettings.java', 'door/settings/DoorSettingsService.java',
 		'door/lamp/DoorLampRules.java', 'door/lamp/PlatformWarningTracker.java',
-		'door/number/DoorNumberToolItem.java',
+		'door/number/DoorNumberToolItem.java', 'door/number/DoorNumbers.java',
 		'client/screen/DoorNumberPreviewScreen.java', 'client/screen/DoorOutsideAutoScreen.java'])
 shared.addAll(['door/HoshinoApgTracks.java', 'door/waist/DoorWaistGeometry.java', 'door/waist/GlassEndWaistShape.java',
 		'door/waist/GlassWaistLayout.java', 'door/waist/GuangzhouDoorWaist.java', 'station/LinePowerSupply.java',
@@ -37,6 +37,7 @@ sourceSets.main.java {
 }
 sourceSets.test.java.setSrcDirs([hibariSource('common/src/mtr4/test')])
 sourceSets.test.java.srcDir(hibariSource('fabric/src/test/java'))
+sourceSets.test.java.include '**/DoorFileRegression.java'
 sourceSets.test.java.include '**/PlatformDesignRegression.java', '**/EmergencyDoorRegression.java', '**/DoorNumberRoundTrip.java',
 		'**/DoorSettingsRegression.java', '**/DoorAssemblyRegression.java', '**/TransitTrainRegression.java', '**/StationCodeRoundTrip.java'
 sourceSets.main.resources.srcDir rootProject.file('common/src/mtr4/resources')
@@ -63,6 +64,12 @@ if (fabric) {
 tasks.named('processResources') {
 	exclude 'hibarirail.legacy.mixins.json', 'hibarirail.forge.mixins.json', 'hibarirail.sodium.mixins.json'
 	if (fabric) doLast {
+		['hibarirail.mtr4.mixins.json', 'hibarirail.mtr4.fabric.mixins.json'].each { name ->
+			def config = new File(destinationDir, name)
+			def clientMixins = new groovy.json.JsonSlurper().parse(config)
+			clientMixins.refmap = 'hibarirail.client.refmap.json'
+			config.setText(groovy.json.JsonOutput.toJson(clientMixins), 'UTF-8')
+		}
 		def metadata = new File(destinationDir, 'fabric.mod.json')
 		def mod = new groovy.json.JsonSlurper().parse(metadata)
 		mod.description = mod.description.replace('1.20.1', project.minecraft_version)

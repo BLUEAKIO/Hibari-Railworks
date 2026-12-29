@@ -12,6 +12,7 @@ public final class DoorNumberRoundTrip {
 	private DoorNumberRoundTrip() { }
 
 	public static void run() {
+		DoorFileRegression.run();
 		var first = new BlockPos(-17, 63, 18);
 		var second = first.east(4);
 		var legacy = new CompoundTag();

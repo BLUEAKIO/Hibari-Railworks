@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -74,14 +75,49 @@ public final class DoorNumbers extends SavedData {
 		Files.createDirectories(directory);
 		Path temporary = Files.createTempFile(directory, DATA_NAME, ".tmp");
 		try {
+			//? if >=1.20.4 {
+			/*
+			NbtIo.writeCompressed(root, temporary);
+			*/
+			//? } else {
 			NbtIo.writeCompressed(root, temporary.toFile());
-			Files.move(temporary, directory.resolve(DATA_NAME + ".dat"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			//? }
+			Path target = directory.resolve(DATA_NAME + ".dat");
+			try {
+				Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			} catch (AtomicMoveNotSupportedException unsupported) {
+				replaceWithBackup(temporary, target);
+			}
 		} catch (IOException | RuntimeException exception) {
 			Files.deleteIfExists(temporary);
 			throw exception;
 		}
 		setBatchCodes(anchors, inside, outside);
 		setDirty(false);
+	}
+
+	static void replaceWithBackup(Path temporary, Path target) throws IOException {
+		if (Files.notExists(target)) {
+			Files.move(temporary, target);
+			return;
+		}
+		if (!Files.isRegularFile(target, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+			throw new IOException("Invalid door number file: " + target);
+		}
+		Path backup = target.resolveSibling(target.getFileName() + ".bak");
+		Files.copy(target, backup, StandardCopyOption.REPLACE_EXISTING);
+		try {
+			Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException failure) {
+			try {
+				if (Files.notExists(target) || Files.mismatch(backup, target) != -1) {
+					Files.copy(backup, target, StandardCopyOption.REPLACE_EXISTING);
+				}
+			} catch (IOException restoreFailure) {
+				failure.addSuppressed(restoreFailure);
+			}
+			throw failure;
+		}
 	}
 
 	@Override

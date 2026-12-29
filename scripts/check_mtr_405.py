@@ -4,6 +4,7 @@ import re
 import sys
 from zipfile import ZipFile
 
+from check_public_names import check_archive, check_sources
 from check_ymtr_compat import ClassInfo, check_door_number_rendering, resolve
 from fetch_mtr_405 import FILES, verify
 
@@ -131,6 +132,8 @@ def check(loader, artifact, game='1.20.1'):
     dependency = ROOT / 'local-deps' / 'mtr' / f'MTR-{loader}-4.0.5+{game}.jar'
     verify(dependency, FILES[game][loader][1])
     with ZipFile(artifact) as archive, ZipFile(dependency) as upstream:
+        check_sources()
+        check_archive(archive)
         names = set(archive.namelist())
         assert not any(name.startswith(('mtr/', 'org/mtr/')) or name.endswith('.jar') for name in names)
         config = 'hibarirail.mtr4.mixins.json'
@@ -179,6 +182,11 @@ def check(loader, artifact, game='1.20.1'):
             assert mixins['client'] == []
             assert mixins['refmap'] in names
             fabric_mixins = json.loads(archive.read('hibarirail.mtr4.fabric.mixins.json'))
+            client_map = 'hibarirail.client.refmap.json'
+            assert fabric_mixins.get('refmap') == client_map, fabric_mixins
+            assert json.loads(archive.read('hibarirail.mtr4.mixins.json')).get('refmap') == client_map
+            dispatcher = fabric_mixins['package'].replace('.', '/') + '/TransitBlockRenderDispatcherMixin'
+            assert 'renderBatched' in json.loads(archive.read(client_map))['mappings'][dispatcher]
             assert fabric_mixins['required'] and fabric_mixins['client'] == [
                 'TransitBlockRenderDispatcherMixin', 'TransitChunkRenderInfoAccessor',
                 'TransitIndigoPlatformArrowMixin']
