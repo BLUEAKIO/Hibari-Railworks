@@ -85,7 +85,7 @@ sourceSets.client.java.setSrcDirs([loaderSource('src/client/java'), hibariSource
 def railJar = hibariRailJar
 if (mtr4Target && !railJar.isFile()) throw new GradleException("Run python scripts/fetch_mtr_405.py $minecraft_version")
 if (!railJar.isFile()) {
-	throw new GradleException("Missing $railJar" + (legacyMtr ? "; run python scripts/fetch_mtr_1182.py $minecraft_version" : ''))
+	throw new GradleException("Missing $railJar" + (legacyMtr ? "; run python scripts/fetch_mtr_3.py $minecraft_version" : ''))
 }
 
 def fabricMetadata = { File jar ->

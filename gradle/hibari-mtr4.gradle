@@ -5,16 +5,11 @@ def fabric = project.name == 'fabric'
 def minecraft1204 = project.minecraft_version == '1.20.4'
 def shared = ['blocks/', 'HibariRailworksCreativeTabs.java', 'forge/blocks/', 'forge/ForgeCreativeTabs.java',
 		'common/HibariSavedData.java', 'common/LegacyIdentifiers.java']
-shared.addAll(['door/EmergencyDoorAccess.java', 'door/EmergencyDoorBlock.java', 'door/EmergencyDoorPart.java',
-		'door/EmergencyDoorShapes.java', 'door/ApgEmergencyDoorBlock.java',
-		'item/UtilityKeyItem.java', 'common/DoorNumberLabels.java', 'common/PacketRateLimiter.java',
-		'door/settings/DoorSettings.java', 'door/settings/DoorSettingsService.java',
-		'door/lamp/DoorLampRules.java', 'door/lamp/PlatformWarningTracker.java',
+shared.addAll(['door/EmergencyDoorBlock.java', 'door/ApgEmergencyDoorBlock.java',
+		'item/UtilityKeyItem.java', 'door/settings/DoorSettingsService.java',
 		'door/number/DoorNumberToolItem.java', 'door/number/DoorNumbers.java',
 		'client/screen/DoorNumberPreviewScreen.java', 'client/screen/DoorOutsideAutoScreen.java'])
-shared.addAll(['door/HoshinoApgTracks.java', 'door/waist/DoorWaistGeometry.java', 'door/waist/GlassEndWaistShape.java',
-		'door/waist/GlassWaistLayout.java', 'door/waist/GuangzhouDoorWaist.java', 'station/LinePowerSupply.java',
-		'station/StationCodes.java', 'station/StationCodeEdit.java', 'station/BranchEdit.java', 'station/ExpressEdit.java'])
+shared.addAll(['station/StationCodes.java', 'station/BranchEdit.java'])
 if (minecraft1204 && !fabric) shared.add('forge/network/compat/')
 def doors = ['PsdGlassRows', 'PsdLampRenderer', 'DoorLeafMesh', 'DoorLeafModel', 'SwingEmergencyRenderer',
 		'DoorSettingsScreen', 'AsyncPsdTextureCache', 'NativeImageTransfer', 'GuangzhouDoorBadge',

@@ -1,6 +1,8 @@
 # 开发与构建
 
-Minecraft 1.17.1、1.18.2、1.19.4、1.20.1、1.20.4，Java 17，Fabric 为主要开发端。根目录统一管理两端：
+独立核心位于 `common/src/core/java`，规则回归位于 `common/src/coreTest/java`。`:common:check` 运行核心回归，两端 `checkBundledCore` 核对发行包。`src/mtr3/` 用于三个旧版本，`src/pre119/` 只用于 1.17.1 和 1.18.2。
+
+Minecraft 1.17.1、1.18.2、1.19.4、1.20.1、1.20.4，Gradle 使用 JDK 21，编译与游戏使用 JDK 17，Fabric 为主要开发端。根目录统一管理两端：
 
 | 目录 | 内容 |
 | --- | --- |
@@ -18,13 +20,13 @@ Minecraft 1.17.1、1.18.2、1.19.4、1.20.1、1.20.4，Java 17，Fabric 为主�
 默认目标为 1.20.1 + YMTR；1.20.1 和 1.20.4 可用原版 MTR 4.0.5；1.17.1、1.18.2 和 1.19.4 使用原版 MTR 3.2.2-hotfix-1。每次构建选择一个游戏版本，生成 Fabric 和 Forge 两份包。首次构建 1.18.2 时执行以下命令，下载脚本会校验两份外部依赖的 SHA-512；依赖不随模组打包。
 
 ~~~powershell
-python scripts/fetch_mtr_1182.py
+python scripts/fetch_mtr_3.py
 .\gradlew.bat "-Pminecraft_version=1.18.2" build
 python scripts/check_extshape_compat.py --legacy
 python scripts/check_ymtr_compat.py --legacy
 ~~~
 
-使用 1.17.1 或 1.19.4 时，在 `fetch_mtr_1182.py`、两个检查脚本的 `--legacy` 后传入相应游戏版本，Gradle 的 `-Pminecraft_version` 也使用同一版本。启动任务示例：`runFabric-1.19.4-MTR-3.2.2-hotfix-1` 和 `runForge-1.17.1-MTR-3.2.2-hotfix-1`。Gradle 9.2 使用 JDK 21，编译与游戏运行使用 JDK 17。
+使用 1.17.1 或 1.19.4 时，在 `fetch_mtr_3.py`、两个检查脚本的 `--legacy` 后传入相应游戏版本，Gradle 的 `-Pminecraft_version` 也使用同一版本。启动任务示例：`runFabric-1.19.4-MTR-3.2.2-hotfix-1` 和 `runForge-1.17.1-MTR-3.2.2-hotfix-1`。Gradle 9.2 使用 JDK 21，编译与游戏运行使用 JDK 17。
 
 以 1.18.2 为例，旧版产物在各加载器的 `build/1.18.2/libs`，文件名为 `HibariRail-MTRAddons-<Fabric|Forge>-1.18.2-<yyyyMMdd-HHmmss>-MTR3.jar`。日常构建检查所有目标，发布时只打包版本号有变动的组合。由 Stonecutter 0.8.3 管理各版本源码。编辑 common、fabric、forge 的 src 目录，不直接修改 sources/versions 下的生成文件。共用核心由独立的 Architectury common 模块编译。
 

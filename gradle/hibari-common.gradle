@@ -63,20 +63,37 @@ dependencies {
 	add('shared', project(path: ':common', configuration: 'namedElements')) { transitive = false }
 	add('bundled', project(path: ':common', configuration: 'transformProduction' + loader.capitalize())) { transitive = false }
 }
-sourceSets.main.java.exclude(rootProject.coreSources)
 tasks.named('jar', Jar) {
 	dependsOn bundled
 	from({ zipTree(bundled.singleFile) }) { include 'dev/hibari/**/*.class' }
 }
 tasks.named('sourcesJar', Jar) {
-	from(hibariSource('common/src/main/java')) { include rootProject.coreSources }
+	from(hibariSource('common/src/core/java'))
 }
+def distribution = tasks.named('remapJar').flatMap { it.archiveFile }
+def verifyCore = tasks.register('checkBundledCore') {
+	group = 'verification'
+	dependsOn 'remapJar', hibariPrepare
+	doLast {
+		def core = fileTree(hibariSource('common/src/core/java')).matching { include '**/*.java' }
+		if (core.empty) throw new GradleException('No Common sources found')
+		new java.util.zip.ZipFile(distribution.get().asFile).withCloseable { archive ->
+			core.visit { entry ->
+				if (entry.directory) return
+				def expected = entry.path.replaceFirst('[.]java$', '.class')
+				if (!archive.getEntry(expected)) throw new GradleException("Missing Common class: $expected")
+			}
+		}
+	}
+}
+tasks.named('check') { dependsOn verifyCore }
 tasks.withType(JavaCompile).configureEach { dependsOn hibariPrepare }
+tasks.withType(ProcessResources).configureEach { dependsOn hibariPrepare }
 tasks.withType(Jar).configureEach { dependsOn hibariPrepare }
 sourceSets.main.java.setSrcDirs([loaderSource('src/main/java'), hibariSource('common/src/main/java'),
 		hibariSource("common/src/$minecraft_version/java"), loaderSource("src/$minecraft_version/java")])
 if (legacyMtr) {
-	sourceSets.main.resources.srcDir(rootProject.file('common/src/1.18.2/resources'))
+	sourceSets.main.resources.srcDir(rootProject.file('common/src/mtr3/resources'))
 	tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '1000'] }
 }
 sourceSets.main.resources.srcDir(rootProject.file('resources'))

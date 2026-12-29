@@ -4,7 +4,7 @@ import shutil
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
-from fetch_mtr_1182 import verify
+from fetch_mtr_3 import verify
 
 
 FILES = {

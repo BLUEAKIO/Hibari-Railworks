@@ -63,7 +63,7 @@ jobs:
         run: chmod +x ./gradlew
       - name: Fetch and verify MTR 3.2.2-hotfix-1
         if: startsWith(matrix.checks, '--legacy')
-        run: python3 scripts/fetch_mtr_1182.py ${{ matrix.game }}
+        run: python3 scripts/fetch_mtr_3.py ${{ matrix.game }}
       - name: Fetch and verify MTR 4.0.5
         if: matrix.checks == '--mtr4'
         run: python3 scripts/fetch_mtr_405.py ${{ matrix.game }}
@@ -74,10 +74,12 @@ jobs:
       - name: Verify distributable jars and railway API
         run: |
           if [ "${{ matrix.checks }}" = '--mtr4' ]; then
+            shopt -s nullglob
+            version=$(sed -n 's/^mod_version=//p' gradle.properties)
             for loader in fabric forge; do
               jars=( "$loader"/build/${{ matrix.game }}-mtr4/libs/*-MTR4.jar )
               test "${#jars[@]}" -eq 1
-              python3 scripts/check_mtr_405.py "$loader" "${jars[0]}" "${{ matrix.game }}"
+              test "$(basename "${jars[0]}")" = "HibariRail-MTRAddons-${loader^}-${{ matrix.game }}-$version-MTR4.jar"
             done
           else
             python3 scripts/check_extshape_compat.py ${{ matrix.checks }}

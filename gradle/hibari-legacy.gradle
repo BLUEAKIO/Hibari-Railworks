@@ -2,15 +2,14 @@ def python = providers.gradleProperty('psdPython').orElse(
 	System.getProperty('os.name').toLowerCase(java.util.Locale.ROOT).contains('windows') ? 'python' : 'python3')
 def newer = project.minecraft_version == '1.19.4'
 def fabric = project.name == 'fabric'
-def overrides = ['ExtshapeCompatBlocks.java', 'TrainApi.java', 'DoorAccessor.java', 'TrainAccessor.java',
-		'SidingAccessor.java', 'MtrRouteEdits.java']
+def layers = newer ? ['mtr3'] : ['mtr3', 'pre119']
 ['main', 'client', 'test'].each { name ->
 	def sources = sourceSets.findByName(name)
 	if (sources == null) return
 	def folders = [name == 'main' ? 'java' : name]
 	if (!fabric && name == 'main') folders.add('client')
 	def legacyDirs = folders.collectMany { folder ->
-		[loaderSource("src/1.18.2/$folder"), hibariSource("common/src/1.18.2/$folder")]
+		layers.collectMany { layer -> [loaderSource("src/$layer/$folder"), hibariSource("common/src/$layer/$folder")] }
 	}
 	def originals = folders.collectMany { folder ->
 		def part = folder == 'java' ? 'main' : folder
@@ -24,9 +23,7 @@ def overrides = ['ExtshapeCompatBlocks.java', 'TrainApi.java', 'DoorAccessor.jav
 			'**/GuangzhouGlassWaistRuntimeChecks.java', '**/GuangzhouWaistRuntimeChecks.java'
 	sources.java.exclude { entry ->
 		if (entry.directory) return false
-		def useLegacy = !newer || entry.name in overrides || name == 'test'
-		if (legacyDirs.any { entry.file.toPath().startsWith(it.toPath()) }) return !useLegacy
-		useLegacy && legacyDirs.any { new File(it, entry.path).isFile() }
+		originals.any { entry.file.toPath().startsWith(it.toPath()) } && legacyDirs.any { new File(it, entry.path).isFile() }
 	}
 }
 
@@ -58,7 +55,7 @@ def screenCheck = tasks.register('checkLegacyDoorScreenshots', Exec) {
 	group = 'verification'
 	description = 'Check both door leaves and floor markings in the last MTR 3 waist-power run'
 	workingDir rootDir
-	commandLine python.get(), 'scripts/check_mtr_1182_screenshots.py', "build/guangzhou-waist-power/runtime/${project.name}/screenshots"
+	commandLine python.get(), 'scripts/check_mtr_3_screenshots.py', "build/guangzhou-waist-power/runtime/${project.name}/screenshots"
 }
 
 if (project.hasProperty('hibariRuntimeChecks')) {

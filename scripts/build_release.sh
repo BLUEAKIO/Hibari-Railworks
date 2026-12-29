@@ -32,7 +32,9 @@ case "$TARGET" in
     esac
     legacy_args=()
     if [[ "$TARGET" != mtr3 ]]; then legacy_args+=("$game"); fi
-    python3 scripts/fetch_mtr_1182.py "${legacy_args[@]}"
+    fetch=scripts/fetch_mtr_3.py
+    if [[ ! -f "$fetch" ]]; then fetch=scripts/fetch_mtr_1182.py; fi
+    python3 "$fetch" "${legacy_args[@]}"
     output="build/$game/libs"
     gradle_args+=("-Pminecraft_version=$game")
     checks+=(--legacy "${legacy_args[@]}")

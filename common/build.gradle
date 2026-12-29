@@ -13,12 +13,20 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 def node = rootProject.sourceNode
-sourceSets.main.java {
-	setSrcDirs([node.layout.buildDirectory.dir('java/common/src/main/java')])
-	include rootProject.coreSources
+sourceSets.main.java.setSrcDirs([node.layout.buildDirectory.dir('java/common/src/core/java')])
+sourceSets.test.java.setSrcDirs([node.layout.buildDirectory.dir('java/common/src/coreTest/java')])
+tasks.withType(JavaCompile).configureEach { dependsOn node.path + ':prepareSources' }
+
+def regression = tasks.register('coreRegression', JavaExec) {
+	group = 'verification'
+	dependsOn testClasses
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.hibari.common.CoreRegression'
 }
-sourceSets.test.java.setSrcDirs([])
-tasks.named('compileJava') { dependsOn node.path + ':prepareSources' }
+tasks.named('test', Test) {
+	dependsOn regression
+	failOnNoDiscoveredTests = false
+}
 
 dependencies {
 	minecraft "com.mojang:minecraft:$minecraft_version"
