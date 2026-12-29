@@ -42,7 +42,13 @@ public final class DoorNumberNetworking {
 		public void sync(ServerPlayer player, List<DoorNumberService.Entry> entries) {
 			if (!ServerPlayNetworking.canSend(player, SYNC)) return;
 			final FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
+			//? if <1.20 {
+			/*
+			packet.writeResourceLocation(player.level.dimension().location());
+			*/
+			//? } else {
 			packet.writeResourceLocation(player.level().dimension().location());
+			//? }
 			packet.writeVarInt(entries.size());
 			for (var entry : entries) entry.write(packet);
 			ServerPlayNetworking.send(player, SYNC, packet);

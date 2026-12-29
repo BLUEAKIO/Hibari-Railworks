@@ -276,7 +276,13 @@ final class HoshinoPsdSignTextureCache {
 	private static BufferedImage icon(String path) {
 		if (path.equals(ARROW) && arrow != null) return arrow;
 		if (path.equals(UPPER_BADGE) && upperBadge != null) return upperBadge;
+		//? if <1.19 {
+		/*
+		try (InputStream input = TEXTURES.resources().getResource(resource(path)).getInputStream()) {
+		*/
+		//? } else {
 		try (InputStream input = TEXTURES.resources().getResource(resource(path)).orElseThrow().open()) {
+		//? }
 			final BufferedImage image = ImageIO.read(input);
 			if (image == null) throw new IllegalStateException("Not a PNG: " + path);
 			if (path.equals(ARROW)) arrow = image;
@@ -308,7 +314,13 @@ final class HoshinoPsdSignTextureCache {
 	}
 
 	private static Font loadFont(String path, boolean fallbackBold) {
+		//? if <1.19 {
+		/*
+		try (InputStream input = TEXTURES.resources().getResource(resource(path)).getInputStream()) {
+		*/
+		//? } else {
 		try (InputStream input = TEXTURES.resources().getResource(resource(path)).orElseThrow().open()) {
+		//? }
 			return Font.createFont(Font.TRUETYPE_FONT, input);
 		} catch (Exception exception) {
 			return new Font(Font.SANS_SERIF, fallbackBold ? Font.BOLD : Font.PLAIN, 40);

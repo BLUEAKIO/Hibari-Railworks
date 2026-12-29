@@ -43,7 +43,13 @@ public final class ExtendedShapeBlocks {
 	}
 
 	private static BlockState updateWater(BlockState state, LevelAccessor level, BlockPos pos) {
+		//? if <1.18 {
+		/*
+		if (state.getValue(WATERLOGGED)) level.getLiquidTicks().scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+		*/
+		//? } else {
 		if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+		//? }
 		return state;
 	}
 
@@ -87,6 +93,11 @@ public final class ExtendedShapeBlocks {
 	}
 
 	public static class VerticalSlab extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
+		//? if >=1.20.4 {
+		/*
+		@Override protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() { return com.mojang.serialization.MapCodec.unit(this); }
+		*/
+		//? }
 		public VerticalSlab(Properties properties) {
 			super(properties);
 			registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
@@ -126,6 +137,11 @@ public final class ExtendedShapeBlocks {
 	}
 
 	public static class QuarterPiece extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
+		//? if >=1.20.4 {
+		/*
+		@Override protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() { return com.mojang.serialization.MapCodec.unit(this); }
+		*/
+		//? }
 		public static final EnumProperty<Half> HALF = BlockStateProperties.HALF;
 
 		public QuarterPiece(Properties properties) {

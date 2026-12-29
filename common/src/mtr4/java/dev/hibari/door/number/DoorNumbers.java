@@ -68,7 +68,13 @@ public final class DoorNumbers extends SavedData {
 		Files.createDirectories(directory);
 		Path temporary = Files.createTempFile(directory, DATA_NAME, ".tmp");
 		try {
+			//? if >=1.20.4 {
+			/*
+			NbtIo.writeCompressed(root, temporary);
+			*/
+			//? } else {
 			NbtIo.writeCompressed(root, temporary.toFile());
+			//? }
 			Files.move(temporary, directory.resolve(DATA_NAME + ".dat"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException | RuntimeException exception) {
 			Files.deleteIfExists(temporary);

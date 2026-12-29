@@ -74,7 +74,13 @@ public final class GuangzhouGlassWaistRenderer {
 		if (!loaded) {
 			loaded = true;
 			ResourceLocation resource = new ResourceLocation("hibarirail", GlassWaistLayout.RESOURCE);
+			//? if <1.19 {
+			/*
+			try (var reader = new java.io.InputStreamReader(Minecraft.getInstance().getResourceManager().getResource(resource).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)) {
+			*/
+			//? } else {
 			try (var reader = Minecraft.getInstance().getResourceManager().getResourceOrThrow(resource).openAsReader()) {
+			//? }
 				layout = GlassWaistLayout.parse(reader);
 				texture = new ResourceLocation(layout.texture());
 			} catch (IOException | RuntimeException failure) {
@@ -146,7 +152,13 @@ public final class GuangzhouGlassWaistRenderer {
 	private static DoorWaistGeometry endGeometry(GlassEndWaistShape shape, GlassWaistLayout layout) {
 		return ENDS.computeIfAbsent(shape, key -> {
 			ResourceLocation resource = new ResourceLocation("hibarirail", key.resource());
+			//? if <1.19 {
+			/*
+			try (var reader = new java.io.InputStreamReader(Minecraft.getInstance().getResourceManager().getResource(resource).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)) {
+			*/
+			//? } else {
 			try (var reader = Minecraft.getInstance().getResourceManager().getResourceOrThrow(resource).openAsReader()) {
+			//? }
 				return layout.plainBand(DoorWaistGeometry.parse(reader));
 			} catch (IOException | RuntimeException failure) {
 				LOGGER.error("Could not load end glass waist {}; hiding this shape until resource reload", resource, failure);

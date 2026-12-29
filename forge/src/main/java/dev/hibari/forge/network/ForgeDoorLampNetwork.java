@@ -6,13 +6,28 @@ import dev.hibari.door.lamp.HoshinoLampGroupAdapter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+//? if <1.18 {
+/*
+import net.minecraftforge.fmlserverevents.FMLServerStoppedEvent;
+*/
+//? } else {
 import net.minecraftforge.event.server.ServerStoppedEvent;
+//? }
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+//? if <1.18 {
+/*
+import net.minecraftforge.fmllegacy.network.NetworkDirection;
+import net.minecraftforge.fmllegacy.network.NetworkRegistry;
+import net.minecraftforge.fmllegacy.network.PacketDistributor;
+import net.minecraftforge.fmllegacy.network.simple.SimpleChannel;
+*/
+//? } else {
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
+//? }
 
 import java.util.Optional;
 
@@ -39,10 +54,36 @@ public final class ForgeDoorLampNetwork {
 	}
 	public static void query(DoorLampPackets.Query query) { CHANNEL.sendToServer(query); }
 	@SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
+		//? if <1.18 {
+		/*
+		if (event.phase == TickEvent.Phase.END) SERVICE.tick(net.minecraftforge.fmllegacy.server.ServerLifecycleHooks.getCurrentServer());
+		*/
+		//? } else if 1.18.2 {
+		/*
+		if (event.phase == TickEvent.Phase.END) SERVICE.tick(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer());
+		*/
+		//? } else {
 		if (event.phase == TickEvent.Phase.END) SERVICE.tick(event.getServer());
+		//? }
 	}
+	//? if <1.18 {
+	/*
+	@SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { SERVICE.forget(event.getPlayer().getUUID()); }
+	@SubscribeEvent public static void changeWorld(PlayerEvent.PlayerChangedDimensionEvent event) { SERVICE.forget(event.getPlayer().getUUID()); }
+	@SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) { SERVICE.forget(event.getPlayer().getUUID()); }
+	@SubscribeEvent public static void stopped(FMLServerStoppedEvent event) { SERVICE.clear(); }
+	*/
+	//? } else if 1.18.2 {
+	/*
+	@SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { SERVICE.forget(event.getPlayer().getUUID()); }
+	@SubscribeEvent public static void changeWorld(PlayerEvent.PlayerChangedDimensionEvent event) { SERVICE.forget(event.getPlayer().getUUID()); }
+	@SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) { SERVICE.forget(event.getPlayer().getUUID()); }
+	@SubscribeEvent public static void stopped(ServerStoppedEvent event) { SERVICE.clear(); }
+	*/
+	//? } else {
 	@SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { SERVICE.forget(event.getEntity().getUUID()); }
 	@SubscribeEvent public static void changeWorld(PlayerEvent.PlayerChangedDimensionEvent event) { SERVICE.forget(event.getEntity().getUUID()); }
 	@SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) { SERVICE.forget(event.getEntity().getUUID()); }
 	@SubscribeEvent public static void stopped(ServerStoppedEvent event) { SERVICE.clear(); }
+	//? }
 }

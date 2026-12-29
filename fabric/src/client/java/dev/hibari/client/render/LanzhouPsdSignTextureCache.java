@@ -137,7 +137,13 @@ final class LanzhouPsdSignTextureCache {
 	}
 
 	private static BufferedImage loadImage(String path) {
+		//? if <1.19 {
+		/*
+		try (InputStream input = TEXTURES.resources().getResource(resource(path)).getInputStream()) {
+		*/
+		//? } else {
 		try (InputStream input = TEXTURES.resources().getResource(resource(path)).orElseThrow().open()) {
+		//? }
 			final BufferedImage image = ImageIO.read(input);
 			if (image == null) throw new IllegalStateException("Not a PNG: " + path);
 			return image;
@@ -157,7 +163,13 @@ final class LanzhouPsdSignTextureCache {
 	}
 
 	private static Font loadFont(String path) {
+		//? if <1.19 {
+		/*
+		try (InputStream input = TEXTURES.resources().getResource(resource(path)).getInputStream()) {
+		*/
+		//? } else {
 		try (InputStream input = TEXTURES.resources().getResource(resource(path)).orElseThrow().open()) {
+		//? }
 			return Font.createFont(Font.TRUETYPE_FONT, input);
 		} catch (Exception exception) {
 			return new Font(Font.SANS_SERIF, Font.PLAIN, 32);

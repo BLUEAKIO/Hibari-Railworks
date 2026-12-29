@@ -1,7 +1,14 @@
 package dev.hibari.door;
 
+//? if mtr4 {
+/*
+import org.mtr.mod.block.BlockPSDTop;
+import org.mtr.mod.block.IBlock.EnumSide;
+*/
+//? } else {
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock.EnumSide;
+//? }
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -46,14 +53,28 @@ public final class SwingEmergencyDoorItem extends Item {
 			int column = i / height, y = i % height;
 			BlockPos pos = start.relative(facing.getClockWise(), column).above(y);
 			if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !level.mayInteract(user, pos)
+					//? if <1.19 {
+					/*
+					|| !level.getWorldBorder().isWithinBounds(pos) || !level.getBlockState(pos).getMaterial().isReplaceable()
+					*/
+					//? } else {
 					|| !level.getWorldBorder().isWithinBounds(pos) || !level.getBlockState(pos).canBeReplaced()
+					//? }
 					|| !user.mayUseItemAt(pos, context.getClickedFace(), context.getItemInHand())) return InteractionResult.FAIL;
 			cells[i] = pos;
 			before[i] = level.getBlockState(pos);
 			after[i] = y == 2 ? doors.cover.defaultBlockState()
+					//? if mtr4 {
+					/*
+					.setValue(BlockPSDTop.FACING.data, facing).setValue(BlockPSDTop.SIDE_EXTENDED.data, EnumSide.SINGLE)
+					.setValue(BlockPSDTop.PERSISTENT.data, BlockPSDTop.EnumPersistent.NONE)
+					.setValue(BlockPSDTop.AIR_LEFT.data, false).setValue(BlockPSDTop.AIR_RIGHT.data, false)
+					*/
+					//? } else {
 					.setValue(BlockPSDTop.FACING, facing).setValue(BlockPSDTop.SIDE_EXTENDED, EnumSide.SINGLE)
 					.setValue(BlockPSDTop.PERSISTENT, BlockPSDTop.EnumPersistent.NONE)
 					.setValue(BlockPSDTop.AIR_LEFT, false).setValue(BlockPSDTop.AIR_RIGHT, false)
+					//? }
 					: doors.body.defaultBlockState()
 					.setValue(SwingEmergencyDoorBlock.FACING, facing).setValue(SwingEmergencyDoorBlock.PART, layout.at(column))
 					.setValue(DOUBLE_BLOCK_HALF, y == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER);

@@ -3,147 +3,6 @@ if (!hibariRailJar.isFile()) throw new GradleException("Run python scripts/fetch
 
 def fabric = project.name == 'fabric'
 def minecraft1204 = project.minecraft_version == '1.20.4'
-def mappedMinecraft = minecraft1204 ? tasks.register('mapMtr4Minecraft', Sync) {
-	inputs.file(rootProject.file('gradle/hibari-mtr4.gradle'))
-	into layout.buildDirectory.dir('generated/mtr4Minecraft')
-	filteringCharset = 'UTF-8'
-	from('src/main/java') {
-		if (fabric) include '**/HibariRailworksBlocks.java'
-		else include '**/ForgeBuildingBlocks.java'
-		filter { String line ->
-			line.replace('PressurePlateBlock.Sensitivity.MOBS, ', '')
-					.replace('Sensitivity sensitivity, Properties properties, BlockSetType type', 'Properties properties, BlockSetType type')
-					.replace('super(sensitivity, properties, type)', 'super(type, properties)')
-					.replace('BlockBehaviour.Properties.copy(', 'BlockBehaviour.Properties.ofFullCopy(')
-					.replace('super(properties, woodType)', 'super(woodType, properties)')
-					.replace('super(properties, type, ticksToStayPressed, arrowsCanPress)', 'super(type, ticksToStayPressed, properties)')
-		}
-	}
-	if (!fabric) from('src/mtr4/java') {
-		include '**/HibariRailworksForge.java', '**/ForgeStationCodeNetwork.java', '**/ForgeDoorNumberNetwork.java'
-		filter { String line ->
-			line.replace('import net.minecraftforge.network.NetworkRegistry;', 'import dev.hibari.forge.network.compat.SimpleChannel;')
-					.replace('NetworkRegistry.newSimpleChannel(', 'SimpleChannel.create(')
-					.replace('() -> version, version::equals, version::equals', 'version')
-					.replace('() -> stationVersion, stationVersion::equals, stationVersion::equals', 'stationVersion')
-					.replace('import net.minecraftforge.network.NetworkEvent;', 'import dev.hibari.forge.network.compat.NetworkEvent;')
-					.replace('import net.minecraftforge.network.simple.SimpleChannel;', 'import dev.hibari.forge.network.compat.SimpleChannel;')
-					.replace('PacketDistributor.PLAYER.with(() -> player)', 'PacketDistributor.PLAYER.with(player)')
-		}
-	}
-	from(rootProject.file('common/src/main/java')) {
-		include '**/ExtendedShapeBlocks.java'
-		filter { String line ->
-			line.replace('public static class VerticalSlab extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {',
-					'public static class VerticalSlab extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {\n\t\t@Override protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() { return com.mojang.serialization.MapCodec.unit(this); }')
-					.replace('public static class QuarterPiece extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {',
-							'public static class QuarterPiece extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {\n\t\t@Override protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() { return com.mojang.serialization.MapCodec.unit(this); }')
-		}
-	}
-	from(rootProject.file('common/src/main/java')) {
-		include '**/HibariSavedData.java'
-		filter { String line ->
-			line.replace('storage.computeIfAbsent(load, () -> {', 'storage.computeIfAbsent(new SavedData.Factory<T>(() -> {')
-					.replace('}, name);', '}, load, net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE), name);')
-					.replace('storage.readTagFromDisk(filename.substring(0, filename.length() - 4),',
-							'storage.readTagFromDisk(filename.substring(0, filename.length() - 4), net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE,')
-		}
-	}
-	from(rootProject.file('common/src/mtr4/java')) {
-		include '**/DoorNumbers.java', '**/GuangzhouWaistLayouts.java', '**/PlatformCover.java'
-		filter { String line ->
-			line.replace('NbtIo.writeCompressed(root, temporary.toFile())', 'NbtIo.writeCompressed(root, temporary)')
-					.replace('computeIfAbsent(GuangzhouWaistLayouts::load, GuangzhouWaistLayouts::new, DATA_NAME)',
-							'computeIfAbsent(new SavedData.Factory<>(GuangzhouWaistLayouts::new, GuangzhouWaistLayouts::load, net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE), DATA_NAME)')
-					.replace('below.data.getBlock().getCloneItemStack(level.data, pos.down().data, below.data)',
-							'new net.minecraft.world.item.ItemStack(((SwingEmergencyDoorBlock) below.data.getBlock()).doors.item(below.data.getValue(SwingEmergencyDoorBlock.PART)))')
-		}
-	}
-} : null
-def mappedFacilities = tasks.register('mapMtr4Facilities', Sync) {
-	inputs.file(rootProject.file('gradle/hibari-mtr4.gradle'))
-	into layout.buildDirectory.dir('generated/mtr4Facilities')
-	filteringCharset = 'UTF-8'
-	from(rootProject.file('common/src/main/java')) {
-		include '**/EmergencyDoorSet.java', '**/SwingEmergencyDoor*.java', '**/PsdDisplayBlockEntity.java', '**/EmergencyDoorTopBlockEntity.java'
-		filter { String line ->
-			line = line.replace('import mtr.block.', 'import org.mtr.mod.block.')
-					.replaceAll(/BlockPSDTop[.](FACING|SIDE_EXTENDED|PERSISTENT|AIR_LEFT|AIR_RIGHT)\b/, 'BlockPSDTop.$1.data')
-					.replace('BlockEntityType<?> type', 'BlockEntityType<? extends org.mtr.mapping.mapper.BlockEntityExtension> type')
-					.replace('BlockPSDTop.TileEntityRouteBase', 'BlockPSDTop.BlockEntityBase')
-					.replace('super(type, pos, state);', 'super(new org.mtr.mapping.holder.BlockEntityType<>(type), new org.mtr.mapping.holder.BlockPos(pos), new org.mtr.mapping.holder.BlockState(state));')
-			if (minecraft1204) line = line.replace('public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {',
-					'public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {\n\t@Override protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.HorizontalDirectionalBlock> codec() { return com.mojang.serialization.MapCodec.unit(this); }')
-					.replace('import net.minecraft.world.level.Level;', 'import net.minecraft.world.level.Level;\nimport net.minecraft.world.level.LevelReader;')
-					.replace('getCloneItemStack(BlockGetter level,', 'getCloneItemStack(LevelReader level,')
-					.replace('public void playerWillDestroy(', 'public BlockState playerWillDestroy(')
-					.replace('super.playerWillDestroy(level, pos, state, player);', 'return super.playerWillDestroy(level, pos, state, player);')
-			line
-		}
-	}
-	from(rootProject.file('common/src/main/java')) {
-		include '**/DoorPair.java', '**/DoorAssembly.java'
-		filter { String line ->
-			line.replace('import mtr.block.', 'import org.mtr.mod.block.')
-					.replace('import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;', 'import org.mtr.mod.block.IBlock.DoubleBlockHalf;')
-					.replaceAll(/BlockPSDAPGDoorBase[.](HALF|SIDE|FACING)\b/, 'BlockPSDAPGDoorBase.$1.data')
-					.replace('BlockPSDTop.FACING', 'BlockPSDTop.FACING.data')
-		}
-	}
-}
-def mappedClient = minecraft1204 ? tasks.register('mapMtr4Client', Sync) {
-	inputs.file(rootProject.file('gradle/hibari-mtr4.gradle'))
-	into layout.buildDirectory.dir('generated/mtr4Client')
-	from(rootProject.file('common/src/mtr4/client')) {
-		include '**/RouteSettingsScreen.java', '**/RouteStationNumberScreen.java', '**/StationNumberScreen.java'
-	}
-	from(fabric ? 'src/client/java' : 'src/main/java') {
-		include '**/DoorNumberPreviewScreen.java', '**/DoorOutsideAutoScreen.java'
-	}
-	filteringCharset = 'UTF-8'
-	filter { String line ->
-		line.replace('renderBackground(graphics);', 'renderBackground(graphics, mouseX, mouseY, delta);')
-				.replace('mouseScrolled(double mouseX, double mouseY, double amount)',
-						'mouseScrolled(double mouseX, double mouseY, double horizontal, double amount)')
-				.replace('super.mouseScrolled(mouseX, mouseY, amount)',
-						'super.mouseScrolled(mouseX, mouseY, horizontal, amount)')
-	}
-} : null
-def mappedDoors = tasks.register('mapMtr4Doors', Sync) {
-	inputs.file(rootProject.file('gradle/hibari-mtr4.gradle'))
-	into layout.buildDirectory.dir('generated/mtr4Doors')
-	from(rootProject.file('common/src/main/java')) { include '**/GlassWaistRun.java' }
-	from(rootProject.file('common/src/client/java')) {
-		include '**/PsdGlassRows.java', '**/PsdLampRenderer.java', '**/DoorLeafMesh.java', '**/DoorLeafModel.java'
-		include '**/SwingEmergencyRenderer.java', '**/DoorSettingsScreen.java'
-		include '**/AsyncPsdTextureCache.java', '**/NativeImageTransfer.java'
-		include '**/GroundGuideQuad.java', '**/GroundGuideRows.java', '**/PsdRenderBounds.java', '**/StationCodeSnapshot.java', '**/StationCodeDisplay.java', '**/StationCodePreview.java'
-	}
-	if (fabric) from('src/client/java') {
-		include '**/DoorGlassModels.java', '**/HoshinoPsdLayeredModel.java', '**/LanzhouPsdLayeredModel.java'
-	}
-	filteringCharset = 'UTF-8'
-	filter { String line ->
-		line.replace('renderBackground(graphics);', minecraft1204 ? 'renderBackground(graphics, mouseX, mouseY, delta);' : 'renderBackground(graphics);')
-				.replace('import mtr.block.IBlock.EnumSide;', 'import org.mtr.mod.block.IBlock.EnumSide;')
-				.replace('import mtr.block.BlockPSDAPGBase;', 'import org.mtr.mod.block.BlockPSDAPGBase;')
-				.replace('import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;', 'import org.mtr.mod.block.IBlock.DoubleBlockHalf;')
-				.replace('state.getValue(BlockPSDAPGBase.HALF)', 'state.getValue(BlockPSDAPGBase.HALF.data)')
-				.replace('import mtr.block.BlockPSDAPGDoorBase;', 'import org.mtr.mod.block.BlockPSDAPGDoorBase;')
-				.replace('import mtr.data.IGui;', 'import net.minecraft.client.renderer.LightTexture;')
-				.replace('import mtr.mappings.UtilitiesClient;', 'import com.mojang.math.Axis;')
-				.replace('IGui.MAX_LIGHT_GLOWING', 'LightTexture.FULL_BRIGHT')
-				.replace('lit(int open)', 'lit(double open)')
-				.replace('BlockPSDAPGDoorBase.MAX_OPEN_VALUE', '1.0')
-				.replace('PsdRenderBatch.buffer(buffers, ', 'buffers.getBuffer(')
-				.replace(' || !PsdRenderBatch.visible(buffers, top.getRenderBoundingBox())', '')
-				.replace('GuangzhouGlassWaistRenderer.emergency', 'GuangzhouDoorWaistRenderer.emergency')
-				.replace('PsdRenderBatch.TRANSPARENT', 'null')
-				.replace('PsdClientResources.frame()', 'net.minecraft.Util.getMillis()')
-				.replace('PsdClientResources.expired(upload.lastSeen)', '(net.minecraft.Util.getMillis() - upload.lastSeen > 2000)')
-				.replace('UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());', 'matrices.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));')
-	}
-}
 def shared = ['blocks/', 'HibariRailworksCreativeTabs.java', 'forge/blocks/', 'forge/ForgeCreativeTabs.java',
 		'common/HibariSavedData.java', 'common/LegacyIdentifiers.java']
 shared.addAll(['door/EmergencyDoorAccess.java', 'door/EmergencyDoorBlock.java', 'door/EmergencyDoorPart.java',
@@ -157,35 +16,39 @@ shared.addAll(['door/HoshinoApgTracks.java', 'door/waist/DoorWaistGeometry.java'
 		'door/waist/GlassWaistLayout.java', 'door/waist/GuangzhouDoorWaist.java', 'station/LinePowerSupply.java',
 		'station/StationCodes.java', 'station/StationCodeEdit.java', 'station/BranchEdit.java', 'station/ExpressEdit.java'])
 if (minecraft1204 && !fabric) shared.add('forge/network/compat/')
+def doors = ['PsdGlassRows', 'PsdLampRenderer', 'DoorLeafMesh', 'DoorLeafModel', 'SwingEmergencyRenderer',
+		'DoorSettingsScreen', 'AsyncPsdTextureCache', 'NativeImageTransfer', 'GuangzhouDoorBadge',
+		'GroundGuideQuad', 'GroundGuideRows', 'PsdRenderBounds', 'StationCodeSnapshot', 'StationCodeDisplay',
+		'StationCodePreview', 'DoorNumberPreviewScreen', 'DoorOutsideAutoScreen']
+def facilities = ['EmergencyDoorSet', 'SwingEmergencyDoorBlock', 'SwingEmergencyDoorItem', 'PsdDisplayBlockEntity',
+		'EmergencyDoorTopBlockEntity', 'DoorPair', 'DoorAssembly']
+doors.add('GlassWaistRun')
+if (!fabric) facilities.addAll(doors)
 def oldRoots = sourceSets.main.java.srcDirs*.toPath()
-def mappedOriginals = minecraft1204 ? mappedMinecraft.get().source.files + mappedClient.get().source.files : []
 sourceSets.main.java {
-	srcDir mappedFacilities
-	if (minecraft1204) srcDir mappedMinecraft
-	srcDir rootProject.file('common/src/mtr4/java')
-	srcDir 'src/mtr4/java'
-	if (!fabric) srcDir rootProject.file('common/src/mtr4/client')
-	if (!fabric) srcDir mappedDoors
-	if (!fabric && minecraft1204) srcDir mappedClient
+	srcDir hibariSource('common/src/mtr4/java')
+	srcDir loaderSource('src/mtr4/java')
+	if (!fabric) srcDir hibariSource('common/src/mtr4/client')
 	exclude { entry ->
-		if (entry.file in mappedOriginals) return true
 		!entry.directory && oldRoots.any { entry.file.toPath().startsWith(it) } &&
-				!shared.any { entry.path.startsWith('dev/hibari/' + it) }
+				!shared.any { entry.path.startsWith('dev/hibari/' + it) } &&
+				!facilities.any { entry.name == it + '.java' }
 	}
 }
-sourceSets.test.java.setSrcDirs([rootProject.file('common/src/mtr4/test')])
-sourceSets.test.java.srcDir(rootProject.file('fabric/src/test/java'))
+sourceSets.test.java.setSrcDirs([hibariSource('common/src/mtr4/test')])
+sourceSets.test.java.srcDir(hibariSource('fabric/src/test/java'))
 sourceSets.test.java.include '**/PlatformDesignRegression.java', '**/EmergencyDoorRegression.java', '**/DoorNumberRoundTrip.java',
 		'**/DoorSettingsRegression.java', '**/DoorAssemblyRegression.java', '**/TransitTrainRegression.java', '**/StationCodeRoundTrip.java'
 sourceSets.main.resources.srcDir rootProject.file('common/src/mtr4/resources')
 if (fabric) {
 	sourceSets.main.resources.srcDir 'src/mtr4/resources'
 	dependencies { compileOnly 'com.google.code.findbugs:jsr305:3.0.2' }
-	sourceSets.client.java.setSrcDirs(['src/mtr4/client', 'src/client/java', rootProject.file('common/src/mtr4/client'), mappedDoors] + (minecraft1204 ? [mappedClient] : []))
+	def clientRoots = [loaderSource('src/client/java'), hibariSource('common/src/client/java'), hibariSource('common/src/main/java')]
+	doors.addAll(['CreativeModeInventoryScreenMixin', 'DoorGlassModels', 'HoshinoPsdLayeredModel', 'LanzhouPsdLayeredModel'])
+	sourceSets.client.java.setSrcDirs(clientRoots + [loaderSource('src/mtr4/client'), hibariSource('common/src/mtr4/client')])
 	sourceSets.client.java.exclude { entry ->
-		if (entry.file in mappedOriginals) return true
-		!entry.directory && entry.file.toPath().startsWith(file('src/client/java').toPath()) &&
-				!(entry.name in ['DoorNumberPreviewScreen.java', 'DoorOutsideAutoScreen.java'])
+		!entry.directory && clientRoots.any { entry.file.toPath().startsWith(it.toPath()) } &&
+				!doors.any { entry.name == it + '.java' }
 	}
 	tasks.named('processClientResources') {
 		exclude 'hibarirail.sodium.mixins.json'
@@ -215,10 +78,10 @@ tasks.named('processResources') {
 	}
 }
 
-def archive = tasks.named(fabric ? 'remapJar' : 'jar').flatMap { it.archiveFile }
+def archive = tasks.named('remapJar').flatMap { it.archiveFile }
 def checkMtr4 = tasks.register('checkMtr4Archive', Exec) {
 	group = 'verification'
-	dependsOn(fabric ? 'remapJar' : 'reobfJar')
+	dependsOn 'remapJar'
 	workingDir rootProject.projectDir
 	def python = providers.gradleProperty('psdPython').getOrElse(
 			System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ? 'python' : 'python3')
@@ -233,6 +96,6 @@ def checkDoors = tasks.register('checkMtr4Doors', JavaExec) {
 	mainClass = 'dev.hibari.door.PlatformDesignRegression'
 	args rootProject.file('resources/assets/hibarirail/blockstates').absolutePath
 	args rootProject.file('resources/assets/hibarirail/models/item').absolutePath
-	args file('src/main/java/dev/hibari/door/HibariRailworksFacilities.java').absolutePath
+	args loaderSource('src/main/java/dev/hibari/door/HibariRailworksFacilities.java').absolutePath
 }
 tasks.named('check') { dependsOn checkMtr4, checkDoors }

@@ -24,7 +24,9 @@ case "$TARGET" in
       mtr3) game=1.18.2 ;;
       mtr3_1171)
         game=1.17.1
-        gradle_args+=("-Porg.gradle.java.installations.paths=${JDK16_HOME:?Missing Forge 1.17.1 toolchain}")
+        if ! grep -q 'gradle-9[.]' gradle/wrapper/gradle-wrapper.properties; then
+          gradle_args+=("-Porg.gradle.java.installations.paths=${JDK16_HOME:?Missing Forge 1.17.1 toolchain}")
+        fi
         ;;
       mtr3_1194) game=1.19.4 ;;
     esac
@@ -45,7 +47,6 @@ case "$TARGET" in
     ;;
   *) exit 1 ;;
 esac
-# ForgeGradle retains project services in a reused daemon when changing Minecraft versions.
 ./gradlew --no-daemon --project-cache-dir "$PWD/.gradle/ci-$TARGET" build "${gradle_args[@]}"
 if [[ "$suffix" != MTR4 ]]; then
   if [[ "$REPAIR_TAG" != 1.20.1-* ]]; then

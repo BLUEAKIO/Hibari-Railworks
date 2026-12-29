@@ -28,15 +28,33 @@ public final class HibariRailworksCreativeTabs {
 	}
 
 	private static CreativeModeTab register(String id, String translationKey, Item icon, java.util.function.Consumer<CreativeModeTab.Output> items, boolean searchable) {
+		//? if 1.19.4 {
+		/*
+		CreativeModeTab.Builder builder = FabricItemGroup.builder(new ResourceLocation(HibariRailworksMod.MOD_ID, id));
+		*/
+		//? } else {
 		CreativeModeTab.Builder builder = FabricItemGroup.builder();
+		//? }
 		if (searchable) {
 			// Keep the tab a CATEGORY so its items remain in Minecraft's global search index.
 			builder.backgroundSuffix("item_search.png");
 		}
+		//? if 1.19.4 {
+		/*
+		return builder
+		*/
+		//? } else {
 		return Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, new ResourceLocation(HibariRailworksMod.MOD_ID, id), builder
+		//? }
 				.icon(() -> new ItemStack(icon))
 				.title(Component.translatable(translationKey))
 				.displayItems((parameters, output) -> items.accept(output))
+				//? if 1.19.4 {
+				/*
+				.build();
+				*/
+				//? } else {
 				.build());
+				//? }
 	}
 }

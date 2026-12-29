@@ -2,7 +2,13 @@ package dev.hibari.client.render;
 
 import dev.hibari.door.LanzhouPsdDoorBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+//? if <1.19 {
+/*
+import com.mojang.math.Vector3f;
+*/
+//? } else {
 import com.mojang.math.Axis;
+//? }
 import mtr.MTRClient;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock.EnumSide;
@@ -52,7 +58,13 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 		final ResourceLocation id = side == EnumSide.LEFT ? upper ? LEFT_UPPER : LEFT_LOWER
 				: upper ? RIGHT_UPPER : RIGHT_LOWER;
 		final Minecraft minecraft = Minecraft.getInstance();
+		//? if <1.19 {
+		/*
+		final BakedModel model = ((dev.hibari.client.mixin.DoorModelAccessor) minecraft.getModelManager()).hibarirail$models().getOrDefault(id, minecraft.getModelManager().getMissingModel());
+		*/
+		//? } else {
 		final BakedModel model = minecraft.getModelManager().getModel(id);
+		//? }
 		if (model == null) {
 			return;
 		}
@@ -65,7 +77,13 @@ public final class LanzhouPsdDoorRenderer implements BlockEntityRenderer<Lanzhou
 		final float slide = open * (side == EnumSide.RIGHT ? -1 : 1);
 		poseStack.pushPose();
 		poseStack.translate(0.5, 0, 0.5);
+		//? if <1.19 {
+		/*
+		poseStack.mulPose(Vector3f.YP.rotationDegrees(-facing.toYRot()));
+		*/
+		//? } else {
 		poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+		//? }
 		poseStack.translate(-0.5, 0, -0.5);
 		poseStack.translate(slide, 0, 0);
 

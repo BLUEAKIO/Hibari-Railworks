@@ -11,7 +11,13 @@ import mtr.client.ClientData;
 import mtr.data.Route;
 import mtr.data.Station;
 import mtr.screen.EditRouteScreen;
+//? if <1.20 {
+/*
+import com.mojang.blaze3d.vertex.PoseStack;
+*/
+//? } else {
 import net.minecraft.client.gui.GuiGraphics;
+//? }
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -40,7 +46,13 @@ public abstract class EditRouteScreenMixin extends Screen {
 	@Unique private int hibarirail$stationScroll;
 	@Unique private int hibarirail$stationRevision;
 	@Unique private static final int STATION_ROW_HEIGHT = 24;
+	//? if <1.19 {
+	/*
+	@Unique private static final int STATION_ROW_START = 192;
+	*/
+	//? } else {
 	@Unique private static final int STATION_ROW_START = 180;
+	//? }
 
 	protected EditRouteScreenMixin(Component title) {
 		super(title);
@@ -59,13 +71,25 @@ public abstract class EditRouteScreenMixin extends Screen {
 		}
 		final int supplyX = Math.max(190, width / 2);
 		hibarirail$lineCode = new EditBox(font, supplyX, 76, Math.max(80, width - supplyX - 20), 18,
+				//? if <1.19 {
+				/*
+				new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.line_code"));
+				*/
+				//? } else {
 				Component.translatable("gui.hibarirail.line_code"));
+				//? }
 		StationCodePreview.configure(hibarirail$lineCode, "gui.hibarirail.line_code_example");
 		hibarirail$lineCode.setValue(currentValue);
 		hibarirail$lineCode.setEditable(StationCodeClient.isReady() && ClientData.hasPermission());
 		hibarirail$revision = StationCodeClient.revision();
 		addRenderableWidget(hibarirail$lineCode);
+		//? if <1.19 {
+		/*
+		hibarirail$powerSupply = new LinePowerSupplyControl(route.id, supplyX, 116,
+		*/
+		//? } else {
 		hibarirail$powerSupply = new LinePowerSupplyControl(route.id, supplyX, 104,
+		//? }
 				Math.max(80, width - supplyX - 20));
 		addRenderableWidget(hibarirail$powerSupply.button());
 		hibarirail$service = new ExpressControl(route.id, supplyX, STATION_ROW_START - 52,
@@ -87,7 +111,13 @@ public abstract class EditRouteScreenMixin extends Screen {
 			final String value = row.field == null ? StationCodeClient.stationNumber(row.stationId, route.color) : row.field.getValue();
 			if (row.field == null) row.initialValue = value;
 			row.field = new EditBox(font, width - 16 - fieldWidth, 0, fieldWidth, 18,
+					//? if <1.19 {
+					/*
+					new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.station_number"));
+					*/
+					//? } else {
 					Component.translatable("gui.hibarirail.station_number"));
+					//? }
 			StationCodePreview.configure(row.field, "gui.hibarirail.station_number_example");
 			row.field.setValue(value);
 			row.field.setEditable(StationCodeClient.isReady() && ClientData.hasPermission());
@@ -111,7 +141,13 @@ public abstract class EditRouteScreenMixin extends Screen {
 	}
 
 	@Inject(method = "render", at = @At("HEAD"))
+	//? if <1.20 {
+	/*
+	private void hibarirail$syncCode(PoseStack graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+	*/
+	//? } else {
 	private void hibarirail$syncCode(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+	//? }
 		if (hibarirail$powerSupply != null) hibarirail$powerSupply.refresh();
 		if (hibarirail$service != null) hibarirail$service.refresh();
 		if (hibarirail$expressRevision != StationCodeClient.codes().expressRevision()) {
@@ -145,15 +181,50 @@ public abstract class EditRouteScreenMixin extends Screen {
 	}
 
 	@Inject(method = "render", at = @At("TAIL"))
+	//? if <1.19 {
+	/*
+	private void hibarirail$renderCode(PoseStack graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+		drawString(graphics, font, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.line_code"), hibarirail$lineCode.x, 60, 0xFFFFFFFF);
+	*/
+	//? } else if 1.19.4 {
+	/*
+	private void hibarirail$renderCode(PoseStack graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+		net.minecraft.client.gui.GuiComponent.drawString(graphics, font, Component.translatable("gui.hibarirail.line_code"), hibarirail$lineCode.getX(), 60, 0xFFFFFFFF);
+	*/
+	//? } else {
 	private void hibarirail$renderCode(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 		graphics.drawString(font, Component.translatable("gui.hibarirail.line_code"), hibarirail$lineCode.getX(), 60, 0xFFFFFFFF);
+	//? }
 		if (hibarirail$stationRows == null) return;
 		final int left = hibarirail$stationPanelLeft();
+		//? if <1.19 {
+		/*
+		final String header = new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.route_station_numbers").getString();
+		font.drawWordWrap(new net.minecraft.network.chat.TextComponent(header), left, hibarirail$stationStart() - 24, width - left - 16, 0xFFFFFFFF);
+		*/
+		//? } else if 1.19.4 {
+		/*
+		final String header = Component.translatable("gui.hibarirail.route_station_numbers").getString();
+		net.minecraft.client.gui.GuiComponent.drawString(graphics, font, font.plainSubstrByWidth(header, width - left - 16),
+				left, hibarirail$stationStart() - 18, 0xFFFFFFFF);
+		*/
+		//? } else {
 		final String header = Component.translatable("gui.hibarirail.route_station_numbers").getString();
 		graphics.drawString(font, font.plainSubstrByWidth(header, width - left - 16),
 				left, hibarirail$stationStart() - 18, 0xFFFFFFFF);
+		//? }
 		if (hibarirail$stationRows.isEmpty()) {
+			//? if <1.19 {
+			/*
+			drawString(graphics, font, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.no_route_stations"),
+			*/
+			//? } else if 1.19.4 {
+			/*
+			net.minecraft.client.gui.GuiComponent.drawString(graphics, font, Component.translatable("gui.hibarirail.no_route_stations"),
+			*/
+			//? } else {
 			graphics.drawString(font, Component.translatable("gui.hibarirail.no_route_stations"),
+			//? }
 					left, hibarirail$stationStart(), 0xFFAAAAAA);
 		}
 		for (int i = 0; i < hibarirail$stationRows.size(); i++) {
@@ -165,7 +236,17 @@ public abstract class EditRouteScreenMixin extends Screen {
 		}
 		final int visible = hibarirail$visibleStationRows();
 		if (hibarirail$stationRows.size() > visible && height - hibarirail$stationStart() >= 38) {
+			//? if <1.19 {
+			/*
+			drawString(graphics, font, (hibarirail$stationScroll + 1) + "-"
+			*/
+			//? } else if 1.19.4 {
+			/*
+			net.minecraft.client.gui.GuiComponent.drawString(graphics, font, (hibarirail$stationScroll + 1) + "-"
+			*/
+			//? } else {
 			graphics.drawString(font, (hibarirail$stationScroll + 1) + "-"
+			//? }
 					+ Math.min(hibarirail$stationScroll + visible, hibarirail$stationRows.size())
 					+ " / " + hibarirail$stationRows.size(), left, height - 17, 0xFFAAAAAA);
 		}
@@ -194,9 +275,21 @@ public abstract class EditRouteScreenMixin extends Screen {
 				Math.min(hibarirail$stationScroll, Math.max(0, hibarirail$stationRows.size() - visible)));
 		for (int i = 0; i < hibarirail$stationRows.size(); i++) {
 			final EditBox field = hibarirail$stationRows.get(i).field;
+			//? if <1.19 {
+			/*
+			field.y = hibarirail$stationStart() + (i - hibarirail$stationScroll) * STATION_ROW_HEIGHT;
+			*/
+			//? } else {
 			field.setY(hibarirail$stationStart() + (i - hibarirail$stationScroll) * STATION_ROW_HEIGHT);
+			//? }
 			field.visible = i >= hibarirail$stationScroll && i < hibarirail$stationScroll + visible;
+			//? if <1.19 {
+			/*
+			if (!field.visible) field.setFocus(false);
+			*/
+			//? } else {
 			if (!field.visible) field.setFocused(false);
+			//? }
 		}
 	}
 

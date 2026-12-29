@@ -1,5 +1,7 @@
 package dev.hibari.testing;
 
+//? if 1.19.4 {
+//? } else {
 import com.google.gson.GsonBuilder;
 import dev.hibari.client.screen.DoorNumberPreviewScreen;
 import dev.hibari.door.HibariRailworksFacilities;
@@ -40,10 +42,18 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+//? }
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+//? if 1.19.4 {
+/*
+import net.minecraftforge.fml.ModList;
+*/
+//? }
 import net.minecraftforge.fml.common.Mod;
 
+//? if 1.19.4 {
+//? } else {
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,8 +63,11 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /** Optional development-only client checks. This test mod is never included in a distributable jar. */
+//? }
 @Mod("hibari_runtime_checks")
 public final class ForgeRuntimeChecks {
+	//? if 1.19.4 {
+	//? } else {
 	private static final String OLD_ITEM = "hibarirail:legacy_main_apg_door";
 	private static final String PUBLIC_ITEM = "hibarirail:mtr_apg_door";
 	private static final String OLD_DOOR = "hibarirail:legacy_main_apg_door";
@@ -69,7 +82,16 @@ public final class ForgeRuntimeChecks {
 	private int totalTicks;
 	private boolean finished;
 
+	//? }
 	public ForgeRuntimeChecks() {
+		//? if 1.19.4 {
+		/*
+		var tick = MtrTestWorld.checks(ModList.get().getModContainerById("mtr").orElseThrow().getModInfo().getVersion().toString(), MtrRecolorChecks::run);
+		MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+			if (event.phase == TickEvent.Phase.END) tick.run();
+		});
+		*/
+		//? } else {
 		if (Boolean.getBoolean("hibari.waistPowerChecks")) {
 			var waist = new GuangzhouWaistPowerRuntimeChecks(output);
 			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> { if (event.phase == TickEvent.Phase.END) waist.tick(); });
@@ -92,7 +114,10 @@ public final class ForgeRuntimeChecks {
 			return;
 		}
 		if (Boolean.getBoolean("hibari.runtimeChecks")) MinecraftForge.EVENT_BUS.addListener(this::clientTick);
+		//? }
 	}
+	//? if 1.19.4 {
+	//? } else {
 
 	private void clientTick(TickEvent.ClientTickEvent event) {
 		if (event.phase != TickEvent.Phase.END || finished) return;
@@ -339,4 +364,5 @@ public final class ForgeRuntimeChecks {
 		Minecraft.getInstance().stop();
 	}
 	@FunctionalInterface private interface Checked { void run() throws Exception; }
+	//? }
 }

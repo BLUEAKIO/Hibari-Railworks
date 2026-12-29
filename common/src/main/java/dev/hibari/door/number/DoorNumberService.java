@@ -57,7 +57,13 @@ public final class DoorNumberService {
 
 	public void query(ServerPlayer player, List<BlockPos> anchors) {
 		if (player.isRemoved()) return;
+		//? if <1.20 {
+		/*
+		ServerLevel level = player.getLevel();
+		*/
+		//? } else {
 		ServerLevel level = player.serverLevel();
+		//? }
 		DoorNumbers numbers = DoorNumbers.get(level);
 		var entries = anchors.stream().filter(pos -> level.hasChunkAt(pos)
 				&& pos.distSqr(player.blockPosition()) <= 192 * 192
@@ -77,7 +83,13 @@ public final class DoorNumberService {
 			message(player, "door_number_reset");
 			return;
 		}
+		//? if <1.20 {
+		/*
+		final ServerLevel level = player.getLevel();
+		*/
+		//? } else {
 		final ServerLevel level = player.serverLevel();
+		//? }
 		final BlockPos anchor = DoorNumbering.anchor(level, clicked);
 		if (anchor == null) {
 			message(player, "door_number_not_door");
@@ -103,14 +115,26 @@ public final class DoorNumberService {
 
 	public void apply(ServerPlayer player, String start, List<String> inside, List<String> outside) {
 		final Selection selection = SELECTIONS.get(player.getUUID());
+		//? if <1.20 {
+		/*
+		if (selection == null || selection.preview == null || !selection.dimension.equals(player.level.dimension())
+		*/
+		//? } else {
 		if (selection == null || selection.preview == null || !selection.dimension.equals(player.level().dimension())
+		//? }
 				|| player.isRemoved() || RailwayData.hasNoPermission(player)
 				|| !(player.getMainHandItem().getItem() instanceof DoorNumberToolItem
 						|| player.getOffhandItem().getItem() instanceof DoorNumberToolItem)) {
 			result(player, false, 0);
 			return;
 		}
+		//? if <1.20 {
+		/*
+		final ServerLevel level = player.getLevel();
+		*/
+		//? } else {
 		final ServerLevel level = player.serverLevel();
+		//? }
 		final List<BlockPos> current = DoorNumbering.groups(level, selection.first,
 				selection.preview.get(selection.preview.size() - 1));
 		if (!current.equals(selection.preview) || DoorNumbering.labels(start, current.size()).isEmpty()
@@ -133,7 +157,13 @@ public final class DoorNumberService {
 		}
 		try {
 			var root = level.getServer().getWorldPath(LevelResource.ROOT);
+			//? if <1.18 {
+			/*
+			var directory = DimensionType.getStorageFolder(level.dimension(), root.toFile()).toPath().resolve("data");
+			*/
+			//? } else {
 			var directory = DimensionType.getStorageFolder(level.dimension(), root).resolve("data");
+			//? }
 			numbers.commit(directory, current, inside, outside);
 		} catch (IOException | RuntimeException exception) {
 			org.slf4j.LoggerFactory.getLogger(DoorNumberService.class).error("Could not confirm door-number save", exception);
@@ -153,7 +183,13 @@ public final class DoorNumberService {
 	private void result(ServerPlayer player, boolean success, int count) { transport.result(player, success, count); }
 
 	private void message(ServerPlayer player, String key) {
+		//? if <1.19 {
+		/*
+		player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message." + namespace + "." + key), true);
+		*/
+		//? } else {
 		player.displayClientMessage(Component.translatable("message." + namespace + "." + key), true);
+		//? }
 	}
 
 	public record Entry(BlockPos anchor, String inside, String outside) {

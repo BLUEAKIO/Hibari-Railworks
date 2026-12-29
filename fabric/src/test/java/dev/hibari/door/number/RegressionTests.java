@@ -105,7 +105,13 @@ public final class RegressionTests {
 		storage.set(DoorNumbers.DATA_NAME, doorNumbers);
 		storage.save();
 		final CompoundTag onDisk = storage.readTagFromDisk(DoorNumbers.DATA_NAME,
+				//? if <1.18 {
+				/*
+				SharedConstants.getCurrentVersion().getWorldVersion());
+				*/
+				//? } else {
 				SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+				//? }
 		check(onDisk != null && "A01".equals(onDisk.getCompound("data").getCompound("numbers")
 				.getString(Long.toString(anchor.asLong()))), "door group label is readable from the saved file");
 		check("1车4门".equals(onDisk.getCompound("data").getCompound("outside_numbers")

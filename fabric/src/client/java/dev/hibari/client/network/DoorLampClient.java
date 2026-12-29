@@ -50,7 +50,13 @@ public final class DoorLampClient {
 	private static void subscribe(Level level, BlockPos anchor) {
 		world();
 		var player = Minecraft.getInstance().player;
+		//? if <1.18 {
+		/*
+		if (player != null && net.minecraft.world.phys.Vec3.atCenterOf(anchor).distanceToSqr(player.position()) <= (double) DoorLampPackets.RANGE * DoorLampPackets.RANGE)
+		*/
+		//? } else {
 		if (player != null && anchor.distToCenterSqr(player.position()) <= (double) DoorLampPackets.RANGE * DoorLampPackets.RANGE)
+		//? }
 			HoshinoLampVisual.subscribe(level, anchor, CACHE);
 	}
 	public static DoorLampRules.Meaning meaning(Level level, BlockPos anchor) {

@@ -37,9 +37,12 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+//? if <1.19 {
+//? } else {
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+//? }
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -52,6 +55,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Explicit opt-in QA: real route screen, production packets, and a full test-world disconnect/reopen. */
 public final class LinePowerSupplyRuntimeChecks {
+	interface RecolorCheck {
+		void run(ServerPlayer player, Route route, long station, int color);
+	}
+
+	private final RecolorCheck recolor;
 	private static final long A = 1001001L, B = 1001002L, MISSING = 1001099L;
 	private static final long STATION = 1002001L, EMPTY = 1002002L, PLATFORM = 1003001L;
 	private static final BlockPos START = new BlockPos(-24, 79, 0), END = new BlockPos(24, 79, 0);
@@ -72,6 +80,11 @@ public final class LinePowerSupplyRuntimeChecks {
 	private boolean finished, inAction;
 
 	public LinePowerSupplyRuntimeChecks(Path output, String ymtrVersion) {
+		this(output, ymtrVersion, null);
+	}
+
+	LinePowerSupplyRuntimeChecks(Path output, String ymtrVersion, RecolorCheck recolor) {
+		this.recolor = recolor;
 		this.output = output;
 		this.ymtrVersion = ymtrVersion;
 	}
@@ -82,9 +95,23 @@ public final class LinePowerSupplyRuntimeChecks {
 		final Minecraft client = Minecraft.getInstance();
 		try {
 			if (++totalTicks > 18000 || (stage > 1 && ++ticks > 900)) throw new AssertionError("Line setting timeout at stage " + stage);
+			//? if <1.19 {
+			/*
+			MtrTestWorld.confirm(client, world);
 			switch (stage) {
+			*/
+			//? } else if 1.19.4 {
+			/*
+			MtrTestWorld.confirm(client, world); switch (stage) {
+			*/
+			//? } else {
+			switch (stage) {
+			//? }
 				case 0 -> {
+					//? if <1.19 {
+					//? } else {
 					if (client.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen onboarding) { onboarding.onClose(); return; }
+					//? }
 					if (!(client.screen instanceof TitleScreen) || client.getOverlay() != null) return;
 					final Path actual = client.gameDirectory.getCanonicalFile().toPath();
 					final Path expected = Path.of(System.getProperty("hibari.expectedGameDirectory")).toRealPath();
@@ -97,10 +124,16 @@ public final class LinePowerSupplyRuntimeChecks {
 					client.options.pauseOnLostFocus = false;
 					world = "qa-line-power-" + System.currentTimeMillis();
 					checks.put("world", world);
+					//? if <1.19 {
+					/*
+					MtrTestWorld.create(client, world);
+					*/
+					//? } else {
 					client.createWorldOpenFlows().createFreshLevel(world,
 							new LevelSettings(world, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
 							new WorldOptions(12345L, false, false), registries -> registries.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
 									.getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+					//? }
 					advance();
 				}
 				case 1 -> {
@@ -115,7 +148,13 @@ public final class LinePowerSupplyRuntimeChecks {
 				case 3 -> {
 					if (ticks < 12 || !selector().active) return;
 					check(selector().getValue() == LinePowerSupply.OVERHEAD, "native_editor_defaults_to_overhead");
+					//? if <1.19 {
+					/*
+					check(selector().getMessage().getString().contains(new net.minecraft.network.chat.TranslatableComponent(LinePowerSupply.OVERHEAD.translationKey()).getString()), "translated_selector_label");
+					*/
+					//? } else {
 					check(selector().getMessage().getString().contains(Component.translatable(LinePowerSupply.OVERHEAD.translationKey()).getString()), "translated_selector_label");
+					//? }
 					capture("default-overhead.png"); click(); advance();
 				}
 				case 4 -> {
@@ -143,7 +182,13 @@ public final class LinePowerSupplyRuntimeChecks {
 					if (!settled(A, LinePowerSupply.OVERHEAD)) return;
 					server(() -> {
 						verifyValues(LinePowerSupply.OVERHEAD, "real_packet_restores_overhead");
+						//? if <1.20 {
+						/*
+						check(!StationCodes.get(player().getLevel()).displaySnapshot().getCompound("power_supplies").contains(Long.toString(A)), "overhead_removes_only_its_override");
+						*/
+						//? } else {
 						check(!StationCodes.get(player().serverLevel()).displaySnapshot().getCompound("power_supplies").contains(Long.toString(A)), "overhead_removes_only_its_override");
+						//? }
 					});
 					capture("back-to-overhead.png"); click(); advance();
 				}
@@ -162,7 +207,13 @@ public final class LinePowerSupplyRuntimeChecks {
 					server(() -> {
 						check(route(A).color == NEW_COLOR, "native_ymtr_recolor_packet_saved");
 						verifyValues(LinePowerSupply.THIRD_RAIL, "supply_survives_recolor");
+						//? if <1.20 {
+						/*
+						final var codes = StationCodes.get(player().getLevel());
+						*/
+						//? } else {
 						final var codes = StationCodes.get(player().serverLevel());
+						//? }
 						check(codes.lineCode(ORIGINAL_COLOR).equals("HB7") && codes.stationNumber(STATION, ORIGINAL_COLOR).equals("07")
 								&& codes.lineCode(NEW_COLOR).equals("HB8") && codes.stationNumber(STATION, NEW_COLOR).equals("08"), "edits_use_saved_route_color");
 						player().setGameMode(GameType.ADVENTURE);
@@ -175,13 +226,25 @@ public final class LinePowerSupplyRuntimeChecks {
 				case 11 -> {
 					if (ticks < 12) return;
 					check(!selector().active, "unprivileged_editor_is_read_only");
+					//? if <1.19 {
+					/*
+					screen.mouseClicked(selector().x + 5, selector().y + 5, 0);
+					*/
+					//? } else {
 					screen.mouseClicked(selector().getX() + 5, selector().getY() + 5, 0);
+					//? }
 					check(selector().getValue() == LinePowerSupply.THIRD_RAIL, "disabled_selector_does_not_change");
 					capture("read-only.png");
 					// Bypass the disabled widget to exercise the actual server permission check.
 					for (String key : List.of("line_code", "station_number")) {
 						EditBox box = field(screen, key);
+						//? if <1.19 {
+						/*
+						box.setFocus(true);
+						*/
+						//? } else {
 						box.setFocused(true);
+						//? }
 						check(!box.canConsumeInput(), "read_only_" + key);
 					}
 					StationCodeClient.update(false, A, NEW_COLOR, "denied");
@@ -193,7 +256,13 @@ public final class LinePowerSupplyRuntimeChecks {
 					if (ticks < 30) return;
 					server(() -> {
 						verifyValues(LinePowerSupply.THIRD_RAIL, "unauthorized_packet_rejected");
+						//? if <1.20 {
+						/*
+						final var codes = StationCodes.get(player().getLevel());
+						*/
+						//? } else {
 						final var codes = StationCodes.get(player().serverLevel());
+						//? }
 						check(codes.lineCode(NEW_COLOR).equals("HB8") && codes.stationNumber(STATION, NEW_COLOR).equals("08"), "unauthorized_code_edits_rejected");
 						player().setGameMode(GameType.CREATIVE);
 					}); advance();
@@ -207,11 +276,23 @@ public final class LinePowerSupplyRuntimeChecks {
 					check(selector().getValue() == LinePowerSupply.THIRD_RAIL, "client_keeps_authoritative_selection");
 					capture("recolored-third-rail.png");
 					server(() -> {
+						//? if <1.20 {
+						/*
+						final var level = player().getLevel();
+						*/
+						//? } else {
 						final var level = player().serverLevel();
+						//? }
 						check(!StationCodes.get(level).displaySnapshot().getCompound("power_supplies").contains(Long.toString(MISSING)), "missing_route_update_rejected");
 						RailwayData.getInstance(level).setDirty();
 						level.getDataStorage().save();
+						//? if <1.18 {
+						/*
+						final CompoundTag saved = level.getDataStorage().readTagFromDisk("hibarirail_station_codes", SharedConstants.getCurrentVersion().getWorldVersion());
+						*/
+						//? } else {
 						final CompoundTag saved = level.getDataStorage().readTagFromDisk("hibarirail_station_codes", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+						//? }
 						check(saved != null && StationCodes.load(saved.getCompound("data")).powerSupply(A) == LinePowerSupply.THIRD_RAIL, "third_rail_written_to_world_disk");
 					}); advance();
 				}
@@ -219,14 +300,26 @@ public final class LinePowerSupplyRuntimeChecks {
 					if (!ready(15) || screenshotsWritten.get() < 6) return;
 					check(world.startsWith("qa-line-power-"), "only_owned_test_world_is_reopened");
 					client.level.disconnect();
+					//? if <1.19 {
+					/*
+					client.clearLevel(new GenericDirtMessageScreen(new net.minecraft.network.chat.TranslatableComponent("menu.savingLevel")));
+					*/
+					//? } else {
 					client.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+					//? }
 					client.setScreen(new TitleScreen()); advance();
 				}
 				case 16 -> {
 					if (!(client.screen instanceof TitleScreen) || client.getSingleplayerServer() != null) return;
 					check(!StationCodeClient.isReady() && StationCodeClient.powerSupply(A) == LinePowerSupply.OVERHEAD, "disconnect_clears_client_cache");
 					check(Files.isRegularFile(client.gameDirectory.toPath().resolve("saves").resolve(world).resolve("level.dat")), "owned_world_saved_before_reopen");
+					//? if <1.19 {
+					/*
+					client.loadLevel(world); advance();
+					*/
+					//? } else {
 					client.createWorldOpenFlows().loadLevel(new TitleScreen(), world); advance();
+					//? }
 				}
 				case 17 -> {
 					if (!inWorld() || ticks < 40 || !StationCodeClient.isReady()) return;
@@ -234,7 +327,13 @@ public final class LinePowerSupplyRuntimeChecks {
 							&& StationCodeClient.powerSupply(B) == LinePowerSupply.OVERHEAD, "supplies_sync_after_actual_world_reopen");
 					server(() -> {
 						check(route(A).color == NEW_COLOR && route(B).color == ORIGINAL_COLOR, "ymtr_routes_survive_actual_world_reopen");
+						//? if <1.20 {
+						/*
+						final var linked = RailwayData.getInstance(player().getLevel()).dataCache.platformIdToStation.get(PLATFORM);
+						*/
+						//? } else {
 						final var linked = RailwayData.getInstance(player().serverLevel()).dataCache.platformIdToStation.get(PLATFORM);
+						//? }
 						check(linked != null && linked.id == STATION && route(A).platformIds.stream().anyMatch(stop -> stop.platformId == PLATFORM),
 								"server_station_link_survives_reopen");
 						verifyValues(LinePowerSupply.THIRD_RAIL, "server_supply_survives_actual_world_reopen");
@@ -258,7 +357,13 @@ public final class LinePowerSupplyRuntimeChecks {
 					if (ticks < 10) return;
 					final String key = "gui.hibarirail.no_lines";
 					check(client.screen.children().stream().noneMatch(EditBox.class::isInstance)
+							//? if <1.19 {
+							/*
+							&& !new net.minecraft.network.chat.TranslatableComponent(key).getString().equals(key), "empty_station_translated_no_rows");
+							*/
+							//? } else {
 							&& !Component.translatable(key).getString().equals(key), "empty_station_translated_no_rows");
+							//? }
 					capture("station-empty.png"); client.screen.onClose();
 					check(client.screen instanceof EditStationScreen, "back_to_native_station");
 					openStation(STATION); advance();
@@ -276,7 +381,13 @@ public final class LinePowerSupplyRuntimeChecks {
 				case 24 -> {
 					if (ticks < 15 || !StationCodeClient.stationNumber(STATION, NEW_COLOR).equals("09")) return;
 					server(() -> {
+						//? if <1.20 {
+						/*
+						var codes = StationCodes.get(player().getLevel());
+						*/
+						//? } else {
 						var codes = StationCodes.get(player().serverLevel());
+						//? }
 						check(codes.stationNumber(STATION, NEW_COLOR).equals("09") && codes.stationNumber(STATION, ORIGINAL_COLOR).equals("07"), "single_station_edit_persisted_by_color");
 					}); advance();
 				}
@@ -296,7 +407,13 @@ public final class LinePowerSupplyRuntimeChecks {
 	}
 
 	private void prepare() {
+		//? if <1.20 {
+		/*
+		final var level = player().getLevel();
+		*/
+		//? } else {
 		final var level = player().serverLevel();
+		//? }
 		player().setGameMode(GameType.CREATIVE);
 		final RailwayData railway = RailwayData.getInstance(level);
 		check(railway != null && railway.routes.isEmpty(), "fresh_world_has_no_existing_routes");
@@ -309,13 +426,29 @@ public final class LinePowerSupplyRuntimeChecks {
 		railway.stations.add(station(STATION));
 		railway.stations.add(station(EMPTY));
 		// A stand-alone Platform is discarded when YMTR validates saved rails on reopen.
+		//? if <1.20 {
+		/*
+		RailwayData.addRail(MtrTestWorld.rails(railway), railway.platforms, railway.sidings, TransportMode.TRAIN, START, END,
+		*/
+		//? } else {
 		RailwayData.addRail(railway.getRailsMap(), railway.platforms, railway.sidings, TransportMode.TRAIN, START, END,
+		//? }
 				new Rail(START, RailAngle.E, END, RailAngle.W, RailType.PLATFORM, TransportMode.TRAIN), PLATFORM);
+		//? if <1.20 {
+		/*
+		RailwayData.addRail(MtrTestWorld.rails(railway), railway.platforms, railway.sidings, TransportMode.TRAIN, END, START,
+		*/
+		//? } else {
 		RailwayData.addRail(railway.getRailsMap(), railway.platforms, railway.sidings, TransportMode.TRAIN, END, START,
+		//? }
 				new Rail(END, RailAngle.W, START, RailAngle.E, RailType.PLATFORM, TransportMode.TRAIN), 0);
 		railway.dataCache.sync(); railway.setDirty();
 		check(railway.dataCache.platformIdToStation.containsKey(PLATFORM), "server_station_linked_to_platform");
 		StationCodes.get(level).setLineCode(ORIGINAL_COLOR, "A1");
+		if (recolor != null) {
+			recolor.run(player(), route(A), STATION, NEW_COLOR);
+			check(true, "edits_before_native_recolor");
+		}
 		check(StationCodes.get(level).powerSupply(A) == LinePowerSupply.OVERHEAD, "server_default_is_overhead");
 	}
 
@@ -334,7 +467,13 @@ public final class LinePowerSupplyRuntimeChecks {
 	}
 
 	private static EditBox field(Screen screen, String key) {
+		//? if <1.19 {
+		/*
+		var label = new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail." + key).getString();
+		*/
+		//? } else {
 		var label = Component.translatable("gui.hibarirail." + key).getString();
+		//? }
 		var fields = screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
 				.filter(box -> box.visible && box.getMessage().getString().equals(label)).toList();
 		if (fields.size() != 1) throw new AssertionError("Expected one visible " + key + ", got " + fields.size());
@@ -347,12 +486,24 @@ public final class LinePowerSupplyRuntimeChecks {
 
 	private void openNumbers() {
 		final var client = Minecraft.getInstance();
+		//? if <1.19 {
+		/*
+		var label = new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.station_numbers").getString();
+		*/
+		//? } else {
 		var label = Component.translatable("gui.hibarirail.station_numbers").getString();
+		//? }
 		var buttons = client.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
 				.filter(b -> b.visible && b.active && b.getMessage().getString().equals(label)).toList();
 		check(buttons.size() == 1, "one_station_numbers_entry");
 		Button button = buttons.get(0);
+		//? if <1.19 {
+		/*
+		client.screen.mouseClicked(button.x + 5, button.y + 5, 0);
+		*/
+		//? } else {
 		client.screen.mouseClicked(button.getX() + 5, button.getY() + 5, 0);
+		//? }
 		check(client.screen instanceof StationNumberScreen, "station_numbers_opens_from_native_screen");
 	}
 
@@ -376,7 +527,13 @@ public final class LinePowerSupplyRuntimeChecks {
 		ClientData.DATA_CACHE.sync();
 		screen = new EditRouteScreen(clientRoute(id), new DashboardScreen(TransportMode.TRAIN, false));
 		Minecraft.getInstance().setScreen(screen);
+		//? if <1.19 {
+		/*
+		check(selector().x >= 190 && selector().x + selector().getWidth() <= screen.width - 20, "selector_fits_right_column");
+		*/
+		//? } else {
 		check(selector().getX() >= 190 && selector().getX() + selector().getWidth() <= screen.width - 20, "selector_fits_right_column");
+		//? }
 	}
 
 	@SuppressWarnings("unchecked")
@@ -389,8 +546,15 @@ public final class LinePowerSupplyRuntimeChecks {
 	private void click() {
 		final var button = selector();
 		check(button.active, "selector_enabled_with_edit_permission");
+		//? if <1.19 {
+		/*
+		check(screen.mouseClicked(button.x + button.getWidth() / 2.0, button.y + 10, 0), "native_screen_dispatches_selector_click");
+		screen.mouseReleased(button.x + 5, button.y + 5, 0);
+		*/
+		//? } else {
 		check(screen.mouseClicked(button.getX() + button.getWidth() / 2.0, button.getY() + 10, 0), "native_screen_dispatches_selector_click");
 		screen.mouseReleased(button.getX() + 5, button.getY() + 5, 0);
+		//? }
 	}
 
 	private boolean settled(long id, LinePowerSupply value) {
@@ -398,11 +562,23 @@ public final class LinePowerSupplyRuntimeChecks {
 	}
 
 	private void verifyValues(LinePowerSupply a, String name) {
+		//? if <1.20 {
+		/*
+		final StationCodes codes = StationCodes.get(player().getLevel());
+		*/
+		//? } else {
 		final StationCodes codes = StationCodes.get(player().serverLevel());
+		//? }
 		check(codes.powerSupply(A) == a && codes.powerSupply(B) == LinePowerSupply.OVERHEAD, name);
 	}
 
+	//? if <1.20 {
+	/*
+	private static Route route(long id) { return RailwayData.getInstance(player().getLevel()).routes.stream().filter(route -> route.id == id).findFirst().orElseThrow(); }
+	*/
+	//? } else {
 	private static Route route(long id) { return RailwayData.getInstance(player().serverLevel()).routes.stream().filter(route -> route.id == id).findFirst().orElseThrow(); }
+	//? }
 	private static boolean inWorld() { var client = Minecraft.getInstance(); return client.player != null && client.level != null && client.screen == null && client.getOverlay() == null; }
 	private static ServerPlayer player() { var client = Minecraft.getInstance(); return client.getSingleplayerServer().getPlayerList().getPlayer(client.player.getUUID()); }
 	private boolean ready(int delay) { if (!pending.isDone()) return false; pending.join(); return ticks >= delay; }

@@ -7,7 +7,13 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.Direction;
+//? if <1.19 {
+/*
+import java.util.Random;
+*/
+//? } else {
 import net.minecraft.util.RandomSource;
+//? }
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -41,7 +47,13 @@ final class DoorLeafModel implements BakedModel {
 	}
 
 	@Override
+	//? if <1.19 {
+	/*
+	public List<BakedQuad> getQuads(BlockState state, Direction side, Random random) {
+	*/
+	//? } else {
 	public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random) {
+	//? }
 		int index = side == null ? 6 : side.ordinal();
 		Split split = faces == null ? null : faces[index];
 		if (split == null) {

@@ -39,17 +39,17 @@ jobs:
         run: sed -i -E '/^loom_(libraries_base|resources_base|version_manifests)[[:space:]]*=/d' gradle.properties
       - name: validate gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
-      - name: Install Forge 1.17.1 toolchain
-        if: matrix.game == '1.17.1'
+      - name: Install Java 17 for Minecraft
         uses: actions/setup-java@v5
-        with:
-          distribution: zulu
-          java-version: '16'
-      - name: setup jdk
-        uses: actions/setup-java@v5
+        id: jdk17
         with:
           java-version: '17'
-          distribution: 'microsoft'
+          distribution: microsoft
+      - name: Install Java 21 for Gradle
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: microsoft
       - name: setup python
         uses: actions/setup-python@v6
         with:
@@ -68,6 +68,8 @@ jobs:
         if: matrix.checks == '--mtr4'
         run: python3 scripts/fetch_mtr_405.py ${{ matrix.game }}
       - name: Build both loaders
+        env:
+          JAVA17_HOME: ${{ steps.jdk17.outputs.path }}
         run: ./gradlew build -Pminecraft_version=${{ matrix.game }} ${{ matrix.args }}
       - name: Verify distributable jars and railway API
         run: |

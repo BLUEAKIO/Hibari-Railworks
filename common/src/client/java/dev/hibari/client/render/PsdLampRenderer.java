@@ -2,9 +2,17 @@ package dev.hibari.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if mtr4 {
+/*
+import org.mtr.mod.block.BlockPSDAPGDoorBase;
+import net.minecraft.client.renderer.LightTexture;
+import com.mojang.math.Axis;
+*/
+//? } else {
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.data.IGui;
 import mtr.mappings.UtilitiesClient;
+//? }
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -37,18 +45,43 @@ enum PsdLampRenderer {
 		for (var lamp : values()) if (lamp.model != null) register.accept(lamp.model);
 	}
 
+	//? if mtr4 {
+	/*
+	static boolean lit(double open) {
+		return open >= 1.0 || open > 0 && (System.currentTimeMillis() / 500) % 2 == 0;
+	*/
+	//? } else {
 	static boolean lit(int open) {
 		return open >= BlockPSDAPGDoorBase.MAX_OPEN_VALUE || open > 0 && (System.currentTimeMillis() / 500) % 2 == 0;
+	//? }
 	}
 
 	void render(Direction facing, boolean lit, PoseStack matrices, MultiBufferSource buffers, int light, int overlay) {
 		int rgb = lit ? litRgb : unlitRgb;
+		//? if mtr4 {
+		/*
+		int packed = lit ? LightTexture.FULL_BRIGHT : light;
+		*/
+		//? } else {
 		int packed = lit ? IGui.MAX_LIGHT_GLOWING : light;
+		//? }
 		Minecraft minecraft = Minecraft.getInstance();
+		//? if mtr4 {
+		/*
+		VertexConsumer out = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+		*/
+		//? } else {
 		VertexConsumer out = PsdRenderBatch.buffer(buffers, RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+		//? }
 		matrices.pushPose();
 		matrices.translate(0.5, 0, 0.5);
+		//? if mtr4 {
+		/*
+		matrices.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+		*/
+		//? } else {
 		UtilitiesClient.rotateYDegrees(matrices, -facing.toYRot());
+		//? }
 		// Model x=8 is the seam, z=10 the cover surface. The lens extends towards -Z.
 		matrices.translate(-1, 0, -0.5);
 		if (this == GUANGZHOU) {
@@ -62,7 +95,13 @@ enum PsdLampRenderer {
 			}
 		} else {
 			minecraft.getBlockRenderer().getModelRenderer().renderModel(matrices.last(), out, null,
+					//? if <1.19 {
+					/*
+					((dev.hibari.client.mixin.DoorModelAccessor) minecraft.getModelManager()).hibarirail$models().getOrDefault(model, minecraft.getModelManager().getMissingModel()),
+					*/
+					//? } else {
 					minecraft.getModelManager().getModel(model),
+					//? }
 					(rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, packed, overlay);
 		}
 		matrices.popPose();

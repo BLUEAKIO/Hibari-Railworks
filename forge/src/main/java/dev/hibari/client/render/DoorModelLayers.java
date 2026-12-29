@@ -9,7 +9,13 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
+//? if <1.19 {
+/*
+import net.minecraft.core.Registry;
+*/
+//? } else {
 import net.minecraft.core.registries.BuiltInRegistries;
+//? }
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,7 +53,13 @@ final class DoorModelLayers {
 						(id, model) -> new ForgeDoorModels.Glass(model));
 			}
 		});
+		//? if <1.19 {
+		/*
+		for (Block block : Registry.BLOCK) {
+		*/
+		//? } else {
 		for (Block block : BuiltInRegistries.BLOCK) {
+		//? }
 			if (!(block instanceof BlockPlatform)) continue;
 			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
 				if (!state.hasProperty(BlockPlatform.SIDE) || state.getValue(BlockPlatform.SIDE) == 0) continue;

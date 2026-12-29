@@ -3,7 +3,13 @@ package dev.hibari.client.screen;
 import dev.hibari.client.network.DoorNumberClient;
 
 import dev.hibari.door.number.DoorNumbering;
+//? if <1.20 {
+/*
+import com.mojang.blaze3d.vertex.PoseStack;
+*/
+//? } else {
 import net.minecraft.client.gui.GuiGraphics;
+//? }
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -35,10 +41,22 @@ public final class DoorNumberPreviewScreen extends Screen {
 	private boolean saving;
 	private int saveTicks;
 	private boolean saved;
+	//? if <1.19 {
+	/*
+	private Component status = net.minecraft.network.chat.TextComponent.EMPTY;
+	*/
+	//? } else {
 	private Component status = Component.empty();
+	//? }
 
 	public DoorNumberPreviewScreen(List<Entry> entries, boolean guangzhou) {
+		//? if <1.19 {
+		/*
+		super(new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_preview"));
+		*/
+		//? } else {
 		super(Component.translatable("gui.hibarirail.door_number_preview"));
+		//? }
 		this.entries = entries;
 		this.guangzhou = guangzhou;
 	}
@@ -50,7 +68,13 @@ public final class DoorNumberPreviewScreen extends Screen {
 				? DoorNumbering.labels(existing, entries.size()).isEmpty() ? "01" : existing
 				: firstNumber.getValue();
 		firstNumber = new EditBox(font, width / 2 - 70, 43, 140, 20,
+				//? if <1.19 {
+				/*
+				new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_start"));
+				*/
+				//? } else {
 				Component.translatable("gui.hibarirail.door_number_start"));
+				//? }
 		firstNumber.setMaxLength(24);
 		firstNumber.setValue(start);
 		firstNumber.setResponder(ignored -> {
@@ -58,22 +82,46 @@ public final class DoorNumberPreviewScreen extends Screen {
 		});
 		addRenderableWidget(firstNumber);
 		setInitialFocus(firstNumber);
+		//? if <1.19 {
+		/*
+		directionButton = addRenderableWidget(new Button(8, 67, Math.min(168, width - 100), 20, directionLabel(), button -> {
+		*/
+		//? } else {
 		directionButton = addRenderableWidget(Button.builder(directionLabel(), button -> {
+		//? }
 			reverse = !reverse;
 			button.setMessage(directionLabel());
 			refreshSelectedFields();
+		//? if <1.19 {
+		/*
+		}));
+		*/
+		//? } else {
 		}).bounds(8, 67, Math.min(168, width - 100), 20).build());
+		//? }
 
 		final int fieldWidth = Math.min(140, (width - 24) / 2);
 		insideField = new EditBox(font, width / 2 - fieldWidth - 4, 120, fieldWidth, 20,
+				//? if <1.19 {
+				/*
+				new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_inside"));
+				*/
+				//? } else {
 				Component.translatable("gui.hibarirail.door_number_inside"));
+				//? }
 		insideField.setMaxLength(24);
 		insideField.setResponder(value -> {
 			if (!updatingFields) insideEdits.put(selected, value);
 		});
 		addRenderableWidget(insideField);
 		outsideField = new EditBox(font, width / 2 + 4, 120, fieldWidth, 20,
+				//? if <1.19 {
+				/*
+				new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_outside"));
+				*/
+				//? } else {
 				Component.translatable("gui.hibarirail.door_number_outside"));
+				//? }
 		outsideField.setMaxLength(24);
 		outsideField.setResponder(value -> {
 			if (!updatingFields) outsideEdits.put(selected, value);
@@ -81,10 +129,26 @@ public final class DoorNumberPreviewScreen extends Screen {
 		addRenderableWidget(outsideField);
 		refreshSelectedFields();
 
+		//? if <1.19 {
+		/*
+		addRenderableWidget(new Button(width - 82, 67, 74, 20, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_auto"),
+		*/
+		//? } else {
 		addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.door_number_auto"),
+		//? }
 				button -> {
 					insideEdits.remove(selected);
 					refreshSelectedFields();
+		//? if <1.19 {
+		/*
+		}));
+		outsideAutoButton = addRenderableWidget(new Button(width - 116, 88, 108, 20, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_outside_auto"),
+				button -> minecraft.setScreen(new DoorOutsideAutoScreen(this, entries.size()))));
+		saveButton = addRenderableWidget(new Button(width / 2 - 75, height - 53, 150, 20, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_save"),
+				button -> save()));
+		addRenderableWidget(new Button(width / 2 - 75, height - 29, 150, 20, new net.minecraft.network.chat.TranslatableComponent("gui.done"), button -> onClose()));
+		*/
+		//? } else {
 		}).bounds(width - 82, 67, 74, 20).build());
 		outsideAutoButton = addRenderableWidget(Button.builder(Component.translatable("gui.hibarirail.door_number_outside_auto"),
 				button -> minecraft.setScreen(new DoorOutsideAutoScreen(this, entries.size())))
@@ -93,10 +157,17 @@ public final class DoorNumberPreviewScreen extends Screen {
 				button -> save()).bounds(width / 2 - 75, height - 53, 150, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
 				.bounds(width / 2 - 75, height - 29, 150, 20).build());
+		//? }
 	}
 
 	private Component directionLabel() {
+		//? if <1.19 {
+		/*
+		return new net.minecraft.network.chat.TranslatableComponent(reverse
+		*/
+		//? } else {
 		return Component.translatable(reverse
+		//? }
 				? "gui.hibarirail.door_number_reverse"
 				: "gui.hibarirail.door_number_forward");
 	}
@@ -140,8 +211,15 @@ public final class DoorNumberPreviewScreen extends Screen {
 		if (DoorNumberClient.apply(firstNumber.getValue(), inside, outside)) {
 			saving = true;
 			saveTicks = 200;
+		//? if <1.19 {
+		/*
+			status = new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_saving");
+		} else status = new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_failed");
+		*/
+		//? } else {
 			status = Component.translatable("gui.hibarirail.door_number_saving");
 		} else status = Component.translatable("gui.hibarirail.door_number_failed");
+		//? }
 	}
 
 	@Override
@@ -159,7 +237,13 @@ public final class DoorNumberPreviewScreen extends Screen {
 	}
 
 	@Override
+	//? if >=1.20.4 {
+	/*
+	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double amount) {
+	*/
+	//? } else {
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+	//? }
 		scroll = Math.max(0, Math.min(Math.max(0, entries.size() - visibleRows()),
 				scroll - (int) Math.signum(amount)));
 		return true;
@@ -170,7 +254,13 @@ public final class DoorNumberPreviewScreen extends Screen {
 	}
 
 	@Override
+	//? if <1.20 {
+	/*
+	public void render(PoseStack graphics, int mouseX, int mouseY, float delta) {
+	*/
+	//? } else {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	//? }
 		final List<String> generated = generatedLabels();
 		boolean valid = !generated.isEmpty();
 		for (int i = 0; i < entries.size(); i++) {
@@ -183,30 +273,104 @@ public final class DoorNumberPreviewScreen extends Screen {
 		firstNumber.setEditable(!saving && !saved);
 		insideField.setEditable(!saving && !saved);
 		outsideField.setEditable(!saving && !saved);
+		//? if <1.19 {
+		/*
+		renderBackground(graphics);
+		drawCenteredString(graphics, font, title, width / 2, 12, 0xFFFFFF);
+		drawCenteredString(graphics, font, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_start"),
+		*/
+		//? } else if 1.19.4 {
+		/*
+		renderBackground(graphics);
+		net.minecraft.client.gui.GuiComponent.drawCenteredString(graphics, font, title, width / 2, 12, 0xFFFFFF);
+		net.minecraft.client.gui.GuiComponent.drawCenteredString(graphics, font, Component.translatable("gui.hibarirail.door_number_start"),
+		*/
+		//? } else if >=1.20.4 {
+		/*
+		renderBackground(graphics, mouseX, mouseY, delta);
+		graphics.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF);
+		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_start"),
+		*/
+		//? } else {
 		renderBackground(graphics);
 		graphics.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF);
 		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_start"),
+		//? }
 				width / 2, 29, 0xAAAAAA);
 		final BlockPos pos = entries.get(selected).anchor();
+		//? if <1.19 {
+		/*
+		drawString(graphics, font, font.plainSubstrByWidth((selected + 1) + ". " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), width - 126),
+		*/
+		//? } else if 1.19.4 {
+		/*
+		net.minecraft.client.gui.GuiComponent.drawString(graphics, font, font.plainSubstrByWidth((selected + 1) + ". " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), width - 126),
+		*/
+		//? } else {
 		graphics.drawString(font, font.plainSubstrByWidth((selected + 1) + ". " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), width - 126),
+		//? }
 				8, 91, 0xFFFFFF);
+		//? if <1.19 {
+		/*
+		drawCenteredString(graphics, font, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_inside"),
+				insideField.x + insideField.getWidth() / 2, 106, 0xAAAAAA);
+		drawCenteredString(graphics, font, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_outside"),
+				outsideField.x + outsideField.getWidth() / 2, 106, 0xAAAAAA);
+		*/
+		//? } else if 1.19.4 {
+		/*
+		net.minecraft.client.gui.GuiComponent.drawCenteredString(graphics, font, Component.translatable("gui.hibarirail.door_number_inside"),
+				insideField.getX() + insideField.getWidth() / 2, 106, 0xAAAAAA);
+		net.minecraft.client.gui.GuiComponent.drawCenteredString(graphics, font, Component.translatable("gui.hibarirail.door_number_outside"),
+				outsideField.getX() + outsideField.getWidth() / 2, 106, 0xAAAAAA);
+		*/
+		//? } else {
 		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_inside"),
 				insideField.getX() + insideField.getWidth() / 2, 106, 0xAAAAAA);
 		graphics.drawCenteredString(font, Component.translatable("gui.hibarirail.door_number_outside"),
 				outsideField.getX() + outsideField.getWidth() / 2, 106, 0xAAAAAA);
+		//? }
 		final int available = width - 16;
 		for (int i = scroll; i < Math.min(entries.size(), scroll + visibleRows()); i++) {
 			final String raw = insideAt(i, generated);
 			final String display = guangzhou ? DoorNumbering.guangzhouDisplayNumber(raw) : raw;
 			final String outside = outsideAt(i);
+			//? if <1.19 {
+			/*
+			final String row = new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_row", i + 1,
+			*/
+			//? } else {
 			final String row = Component.translatable("gui.hibarirail.door_number_row", i + 1,
+			//? }
 					raw.isEmpty() ? "?" : raw, display.isEmpty() ? "?" : display,
 					outside.isEmpty() ? "—" : outside).getString();
+			//? if <1.19 {
+			/*
+			drawString(graphics, font, font.plainSubstrByWidth(row, available), 8,
+			*/
+			//? } else if 1.19.4 {
+			/*
+			net.minecraft.client.gui.GuiComponent.drawString(graphics, font, font.plainSubstrByWidth(row, available), 8,
+			*/
+			//? } else {
 			graphics.drawString(font, font.plainSubstrByWidth(row, available), 8,
+			//? }
 					LIST_TOP + (i - scroll) * 18, selected == i ? 0xFFFF55 : 0xFFFFFF);
 		}
+		//? if <1.19 {
+		/*
+		final Component hint = valid ? status : new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.door_number_invalid");
+		drawCenteredString(graphics, font, hint, width / 2, height - 68, valid ? 0xAAAAAA : 0xFFAA55);
+		*/
+		//? } else if 1.19.4 {
+		/*
+		final Component hint = valid ? status : Component.translatable("gui.hibarirail.door_number_invalid");
+		net.minecraft.client.gui.GuiComponent.drawCenteredString(graphics, font, hint, width / 2, height - 68, valid ? 0xAAAAAA : 0xFFAA55);
+		*/
+		//? } else {
 		final Component hint = valid ? status : Component.translatable("gui.hibarirail.door_number_invalid");
 		graphics.drawCenteredString(font, hint, width / 2, height - 68, valid ? 0xAAAAAA : 0xFFAA55);
+		//? }
 		super.render(graphics, mouseX, mouseY, delta);
 	}
 
@@ -219,7 +383,13 @@ public final class DoorNumberPreviewScreen extends Screen {
 	public void onResult(boolean success, int count) {
 		saving = false;
 		saved = success;
+		//? if <1.19 {
+		/*
+		status = new net.minecraft.network.chat.TranslatableComponent(success ? "gui.hibarirail.door_number_saved"
+		*/
+		//? } else {
 		status = Component.translatable(success ? "gui.hibarirail.door_number_saved"
+		//? }
 				: "gui.hibarirail.door_number_failed", count);
 	}
 

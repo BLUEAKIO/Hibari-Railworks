@@ -40,7 +40,13 @@ public final class ForgeDoorModels {
 
 		@Override
 		public List<BakedQuad> getQuads(BlockState state, Direction side, Random random, IModelData data) {
+			//? if <1.18 {
+			/*
+			return DoorModelLayers.select(originalModel.getQuads(state, side, random, data), state, MinecraftForgeClient.getRenderLayer());
+			*/
+			//? } else {
 			return DoorModelLayers.select(originalModel.getQuads(state, side, random, data), state, MinecraftForgeClient.getRenderType());
+			//? }
 		}
 	}
 

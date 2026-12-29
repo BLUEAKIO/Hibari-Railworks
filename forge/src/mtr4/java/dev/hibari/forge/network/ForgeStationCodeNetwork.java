@@ -16,9 +16,21 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.NetworkDirection;
+//? if >=1.20.4 {
+/*
+import dev.hibari.forge.network.compat.NetworkEvent;
+*/
+//? } else {
 import net.minecraftforge.network.NetworkEvent;
+//? }
 import net.minecraftforge.network.PacketDistributor;
+//? if >=1.20.4 {
+/*
+import dev.hibari.forge.network.compat.SimpleChannel;
+*/
+//? } else {
 import net.minecraftforge.network.simple.SimpleChannel;
+//? }
 
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -155,7 +167,13 @@ public final class ForgeStationCodeNetwork {
 	}
 
 	private static void send(ServerPlayer player, Object packet) {
+		//? if >=1.20.4 {
+		/*
+		CHANNEL.send(PacketDistributor.PLAYER.with(player), packet);
+		*/
+		//? } else {
 		CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+		//? }
 	}
 
 	public static void requestStationCodes() { CHANNEL.sendToServer(new StationRequest()); }

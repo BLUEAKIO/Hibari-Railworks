@@ -24,10 +24,25 @@ final class MtrDoorChecks {
 	private static BlockPos position(int i) { return new BlockPos(i * 4, 80, 35); }
 
 	static void creative() {
+		//? if 1.19.4 {
+		/*
+		var client = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(client.level.enabledFeatures(), true, client.level.registryAccess());
+        for (var tab : net.minecraft.world.item.CreativeModeTabs.allTabs()) {
+		*/
+		//? } else {
 		for (var tab : CreativeModeTab.TABS) {
+		//? }
 			if (tab == null || tab.getIconItem().getItem() != MAIN_PSD_DOOR) continue;
+			//? if 1.19.4 {
+			/*
+			var items = new java.util.ArrayList<>(tab.getDisplayItems());
+
+			*/
+			//? } else {
 			var items = NonNullList.<ItemStack>create();
 			tab.fillItemList(items);
+			//? }
 			if (items.isEmpty() || !items.get(0).is(DOOR_NUMBER_TOOL) || items.stream().anyMatch(s -> s.is(LANZHOU_PSD_DOOR)))
 				throw new AssertionError("Unexpected public facilities");
 			for (var item : List.of(DOOR_NUMBER_TOOL, MAIN_PSD_DOOR, HOSHINO_PSD_DOOR, TOKYU_PSD_DOOR, GUANGZHOU_PSD_DOOR, MAIN_APG_DOOR)) {

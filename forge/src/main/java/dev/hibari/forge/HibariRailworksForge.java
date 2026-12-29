@@ -26,7 +26,13 @@ public final class HibariRailworksForge {
 		ForgeCreativeTabs.register(bus);
 		ForgeDisplayNetwork.register();
 		ForgeDoorLampNetwork.register();
+		//? if <1.20 {
+		/*
+
+		*/
+		//? } else {
 		bus.addListener(ForgeYmtrFontPack::addPack);
+		//? }
 		MinecraftForge.EVENT_BUS.addListener(LegacyExtshapeRecipeMigration::onServerAboutToStart);
 	}
 }

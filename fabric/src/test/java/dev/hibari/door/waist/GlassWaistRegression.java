@@ -24,7 +24,13 @@ public final class GlassWaistRegression {
 		try (var stream = GlassWaistRegression.class.getResourceAsStream("/assets/hibarirail/" + GlassWaistLayout.RESOURCE)) {
 			check(stream != null, "Exported layout is available on the runtime classpath");
 			try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+				//? if <1.18 {
+				/*
+				source = new JsonParser().parse(reader).getAsJsonObject();
+				*/
+				//? } else {
 				source = JsonParser.parseReader(reader).getAsJsonObject();
+				//? }
 			}
 		}
 		GlassWaistLayout layout = read(source);
@@ -56,7 +62,13 @@ public final class GlassWaistRegression {
 				JsonObject glass = null;
 				for (var element : body.getAsJsonArray("elements")) {
 					var cube = element.getAsJsonObject();
+					//? if <1.18 {
+					/*
+					if (cube.getAsJsonObject("faces").entrySet().stream().map(java.util.Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()).equals(java.util.Set.of("north", "south"))) glass = cube;
+					*/
+					//? } else {
 					if (cube.getAsJsonObject("faces").keySet().equals(java.util.Set.of("north", "south"))) glass = cube;
+					//? }
 				}
 				check(glass != null, "Missing pane: " + model);
 				double min = glass.getAsJsonArray("from").get(0).getAsDouble() / 16;
@@ -154,7 +166,13 @@ public final class GlassWaistRegression {
 		for (int faceMask = 1; faceMask <= 3; faceMask++) {
 			for (boolean flat : new boolean[]{true, false}) {
 				for (int flips = 0; flips < 16; flips++) {
+					//? if <1.18 {
+					/*
+					JsonObject reference = new JsonParser().parse(source.toString()).getAsJsonObject();
+					*/
+					//? } else {
 					JsonObject reference = source.deepCopy();
+					//? }
 					var cube = reference.getAsJsonObject("geometry").getAsJsonArray("elements").get(0).getAsJsonObject();
 					cube.getAsJsonArray("from").set(2, new com.google.gson.JsonPrimitive(10.98));
 					cube.getAsJsonArray("to").set(2, new com.google.gson.JsonPrimitive(flat ? 10.98 : 13.02));
@@ -164,7 +182,13 @@ public final class GlassWaistRegression {
 						if ((faceMask & 1 << direction) == 0) { faces.remove(name); continue; }
 						JsonObject face = new JsonObject(); face.addProperty("texture", "#waist");
 						boolean u = (flips & 1 << (direction * 2)) != 0, v = (flips & 2 << (direction * 2)) != 0;
+						//? if <1.18 {
+						/*
+						face.add("uv", new JsonParser().parse("[" + (u ? 16 : 0) + "," + (v ? 16 : 0) + "," + (u ? 0 : 16) + "," + (v ? 0 : 16) + "]"));
+						*/
+						//? } else {
 						face.add("uv", JsonParser.parseString("[" + (u ? 16 : 0) + "," + (v ? 16 : 0) + "," + (u ? 0 : 16) + "," + (v ? 0 : 16) + "]"));
+						//? }
 						faces.add(name, face);
 					}
 					GlassWaistLayout layout = read(reference);
@@ -174,7 +198,13 @@ public final class GlassWaistRegression {
 				}
 			}
 		}
+		//? if <1.18 {
+		/*
+		JsonObject rotated = new JsonParser().parse(source.toString()).getAsJsonObject();
+		*/
+		//? } else {
 		JsonObject rotated = source.deepCopy();
+		//? }
 		rotated.getAsJsonObject("geometry").getAsJsonArray("elements").get(0).getAsJsonObject()
 				.getAsJsonObject("faces").getAsJsonObject("north").addProperty("rotation", 180);
 		checkLayout(read(rotated), 7, rotated);
@@ -252,31 +282,81 @@ public final class GlassWaistRegression {
 	}
 
 	private static void checkEdits() throws Exception {
+		//? if <1.18 {
+		/*
+		JsonObject edited = new JsonParser().parse(source.toString()).getAsJsonObject();
+		*/
+		//? } else {
 		JsonObject edited = source.deepCopy();
+		//? }
 		var cube = edited.getAsJsonObject("geometry").getAsJsonArray("elements").get(0).getAsJsonObject();
+		//? if <1.18 {
+		/*
+		cube.add("from", new JsonParser().parse("[3," + (16.04 - 42.0 * 104 / 1840) + ",10.97]"));
+		cube.add("to", new JsonParser().parse("[45,16.04,13.03]"));
+		*/
+		//? } else {
 		cube.add("from", JsonParser.parseString("[3," + (16.04 - 42.0 * 104 / 1840) + ",10.97]"));
 		cube.add("to", JsonParser.parseString("[45,16.04,13.03]"));
+		//? }
 		var geometry = read(edited).panel(4, 1);
 		check(geometry.quads().stream().flatMap(q -> q.vertices().stream()).anyMatch(v -> Math.abs(v.z() - 10.97 / 16) < 1E-6), "Authored surface position reaches renderer");
 		for (String key : new String[]{"format_version", "reference_panels", "background_u"}) {
+			//? if <1.18 {
+			/*
+			JsonObject invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.addProperty(key, -1); reject(invalid);
+			*/
+			//? } else {
 			JsonObject invalid = source.deepCopy(); invalid.addProperty(key, -1); reject(invalid);
+			//? }
 		}
 		for (String texture : new String[]{"hibarirail:block/foo", "hibarirail:textures/../foo.png", "bad texture"}) {
+			//? if <1.18 {
+			/*
+			JsonObject invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.addProperty("texture", texture); reject(invalid);
+			*/
+			//? } else {
 			JsonObject invalid = source.deepCopy(); invalid.addProperty("texture", texture); reject(invalid);
+			//? }
 		}
+		//? if <1.18 {
+		/*
+		JsonObject invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.addProperty("unknown", 1); reject(invalid);
+		invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.add("end_insets", new JsonParser().parse("[-1,2]")); reject(invalid);
+		invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.add("texture_size", new JsonParser().parse("[0,104]")); reject(invalid);
+		invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.addProperty("background_u", 2); reject(invalid);
+		invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.addProperty("background_u", "NaN"); reject(invalid);
+		*/
+		//? } else {
 		JsonObject invalid = source.deepCopy(); invalid.addProperty("unknown", 1); reject(invalid);
 		invalid = source.deepCopy(); invalid.add("end_insets", JsonParser.parseString("[-1,2]")); reject(invalid);
 		invalid = source.deepCopy(); invalid.add("texture_size", JsonParser.parseString("[0,104]")); reject(invalid);
 		invalid = source.deepCopy(); invalid.addProperty("background_u", 2); reject(invalid);
 		invalid = source.deepCopy(); invalid.addProperty("background_u", "NaN"); reject(invalid);
+		//? }
 		for (String edit : new String[]{"\"uv\":[1,0,16,16]", "\"rotation\":90,\"uv\":[0,0,16,16]"}) {
 			String text = source.toString().replace("\"uv\":[0,0,16,16]", edit);
+			//? if <1.18 {
+			/*
+			reject(new JsonParser().parse(text).getAsJsonObject());
+			*/
+			//? } else {
 			reject(JsonParser.parseString(text).getAsJsonObject());
+			//? }
 		}
+		//? if <1.18 {
+		/*
+		invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.add("texture_size", new JsonParser().parse("[184,104]")); reject(invalid);
+		invalid = new JsonParser().parse(source.toString()).getAsJsonObject(); invalid.getAsJsonObject("geometry").getAsJsonArray("elements").add(cube); reject(invalid);
+		invalid = new JsonParser().parse(source.toString()).getAsJsonObject();
+		invalid.getAsJsonObject("geometry").add("textures", new JsonParser().parse(
+		*/
+		//? } else {
 		invalid = source.deepCopy(); invalid.add("texture_size", JsonParser.parseString("[184,104]")); reject(invalid);
 		invalid = source.deepCopy(); invalid.getAsJsonObject("geometry").getAsJsonArray("elements").add(cube); reject(invalid);
 		invalid = source.deepCopy();
 		invalid.getAsJsonObject("geometry").add("textures", JsonParser.parseString(
+		//? }
 				"{\"notice\":\"hibarirail:textures/psd/guangzhou_2017/waist/door_notice_light_bell.png\"}"));
 		reject(invalid);
 		boolean oversized = false;
@@ -288,11 +368,23 @@ public final class GlassWaistRegression {
 		for (GlassEndWaistShape shape : GlassEndWaistShape.values()) {
 			JsonObject authored = resourceJson("/assets/hibarirail/" + shape.resource());
 			for (boolean flip : new boolean[]{false, true}) {
+				//? if <1.18 {
+				/*
+				JsonObject edited = new JsonParser().parse(authored.toString()).getAsJsonObject();
+				*/
+				//? } else {
 				JsonObject edited = authored.deepCopy();
+				//? }
 				// Deliberately preview the entire artwork: runtime still samples only the blank column.
 				for (var cube : edited.getAsJsonArray("elements")) {
 					for (var entry : cube.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+						//? if <1.18 {
+						/*
+						entry.getValue().getAsJsonObject().add("uv", new JsonParser().parse(flip ? "[0,16,16,0]" : "[0,0,16,16]"));
+						*/
+						//? } else {
 						entry.getValue().getAsJsonObject().add("uv", JsonParser.parseString(flip ? "[0,16,16,0]" : "[0,0,16,16]"));
+						//? }
 					}
 				}
 				DoorWaistGeometry input = DoorWaistGeometry.parse(new StringReader(edited.toString()));
@@ -345,7 +437,13 @@ public final class GlassWaistRegression {
 		try (var stream = GlassWaistRegression.class.getResourceAsStream(path)) {
 			check(stream != null, "Required end resource is packaged: " + path);
 			try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+				//? if <1.18 {
+				/*
+				return new JsonParser().parse(reader).getAsJsonObject();
+				*/
+				//? } else {
 				return JsonParser.parseReader(reader).getAsJsonObject();
+				//? }
 			}
 		}
 	}

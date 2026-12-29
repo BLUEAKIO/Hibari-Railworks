@@ -93,14 +93,26 @@ public final class RouteStationNumberScreen extends Screen {
 	}
 
 	@Override
+	//? if >=1.20.4 {
+	/*
+	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double amount) {
+	*/
+	//? } else {
 	public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+	//? }
 		if (rows.size() > visibleRows() && mouseX >= left() && mouseX < left() + span()
 				&& mouseY >= ROW_TOP && mouseY < height - 60) {
 			scroll -= (int) Math.signum(amount);
 			layout();
 			return true;
 		}
+		//? if >=1.20.4 {
+		/*
+		return super.mouseScrolled(mouseX, mouseY, horizontal, amount);
+		*/
+		//? } else {
 		return super.mouseScrolled(mouseX, mouseY, amount);
+		//? }
 	}
 
 	@Override
@@ -119,7 +131,13 @@ public final class RouteStationNumberScreen extends Screen {
 		final boolean editable = canEdit();
 		lineCodeField.setEditable(editable);
 		for (final Row row : rows) row.field.setEditable(editable);
+		//? if >=1.20.4 {
+		/*
+		renderBackground(graphics, mouseX, mouseY, delta);
+		*/
+		//? } else {
 		renderBackground(graphics);
+		//? }
 		graphics.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF);
 		graphics.drawString(font, Component.translatable("gui.hibarirail.line_code"), left(), 42, 0xFFFFFF);
 		graphics.drawString(font, Component.translatable("gui.hibarirail.route_station_numbers"),

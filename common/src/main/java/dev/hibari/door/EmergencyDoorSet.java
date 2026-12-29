@@ -1,6 +1,12 @@
 package dev.hibari.door;
 
+//? if mtr4 {
+/*
+import org.mtr.mod.block.BlockPSDTop;
+*/
+//? } else {
 import mtr.block.BlockPSDTop;
+//? }
 import net.minecraft.world.level.block.Block;
 
 import org.jetbrains.annotations.Nullable;

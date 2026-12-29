@@ -38,22 +38,47 @@ public final class DoorWaistGeometryRegression {
 			JsonObject edited = json();
 			JsonObject face = first(edited).getAsJsonObject("faces").getAsJsonObject("north");
 			face.addProperty("rotation", turns * 90);
+			//? if <1.18 {
+			/*
+			face.add("uv", new JsonParser().parse("[2,3,14,15]"));
+			*/
+			//? } else {
 			face.add("uv", JsonParser.parseString("[2,3,14,15]"));
+			//? }
 			var vertex = read(edited.toString()).quads().get(0).vertices().get(0);
 			double[][] expected = {{2,15}, {14,15}, {14,3}, {2,3}};
 			close(expected[turns][0] / 16, vertex.u());
 			close(expected[turns][1] / 16, vertex.v());
 		}
 		JsonObject mirrored = json();
+		//? if <1.18 {
+		/*
+		first(mirrored).getAsJsonObject("faces").getAsJsonObject("north").add("uv", new JsonParser().parse("[16,0,0,16]"));
+		*/
+		//? } else {
 		first(mirrored).getAsJsonObject("faces").getAsJsonObject("north").add("uv", JsonParser.parseString("[16,0,0,16]"));
+		//? }
 		close(1, read(mirrored.toString()).quads().get(0).vertices().get(0).u());
 
 		JsonObject cube = json();
+		//? if <1.18 {
+		/*
+		first(cube).add("from", new JsonParser().parse("[0,0,0]"));
+		first(cube).add("to", new JsonParser().parse("[16,16,16]"));
+		*/
+		//? } else {
 		first(cube).add("from", JsonParser.parseString("[0,0,0]"));
 		first(cube).add("to", JsonParser.parseString("[16,16,16]"));
+		//? }
 		JsonObject faces = new JsonObject();
 		String[] directions = {"north", "east", "south", "west", "up", "down"};
+		//? if <1.18 {
+		/*
+		for (String direction : directions) faces.add(direction, new JsonParser().parse("{\"uv\":[0,0,16,16],\"texture\":\"#waist\"}"));
+		*/
+		//? } else {
 		for (String direction : directions) faces.add(direction, JsonParser.parseString("{\"uv\":[0,0,16,16],\"texture\":\"#waist\"}"));
+		//? }
 		first(cube).add("faces", faces);
 		float[][] normals = {{0,0,-1}, {1,0,0}, {0,0,1}, {-1,0,0}, {0,1,0}, {0,-1,0}};
 		var full = read(cube.toString());
@@ -63,12 +88,24 @@ public final class DoorWaistGeometryRegression {
 		}
 		for (String axis : new String[]{"x", "y", "z"}) {
 			for (double angle : new double[]{-45, -22.5, 0, 22.5, 45}) {
+				//? if <1.18 {
+				/*
+				first(cube).add("rotation", new JsonParser().parse("{\"origin\":[8,8,8],\"axis\":\"" + axis + "\",\"angle\":" + angle + ",\"rescale\":true}"));
+				*/
+				//? } else {
 				first(cube).add("rotation", JsonParser.parseString("{\"origin\":[8,8,8],\"axis\":\"" + axis + "\",\"angle\":" + angle + ",\"rescale\":true}"));
+				//? }
 				var quad = read(cube.toString()).quads().get(0);
 				close(1, Math.sqrt(quad.normalX() * quad.normalX() + quad.normalY() * quad.normalY() + quad.normalZ() * quad.normalZ()));
 			}
 		}
+		//? if <1.18 {
+		/*
+		first(cube).add("rotation", new JsonParser().parse("{\"origin\":[8,8,8],\"axis\":\"y\",\"angle\":45}"));
+		*/
+		//? } else {
 		first(cube).add("rotation", JsonParser.parseString("{\"origin\":[8,8,8],\"axis\":\"y\",\"angle\":45}"));
+		//? }
 		var rotated = read(cube.toString()).quads().get(0);
 		close(-Math.sqrt(0.5), rotated.normalX()); close(-Math.sqrt(0.5), rotated.normalZ());
 		close(0.5, rotated.vertices().get(0).x()); close((8 - Math.sqrt(128)) / 16, rotated.vertices().get(0).z());
@@ -93,8 +130,15 @@ public final class DoorWaistGeometryRegression {
 		JsonObject many = json();
 		for (int i = 0; i < 128; i++) many.getAsJsonArray("elements").add(first(json()));
 		reject(many.toString());
+		//? if <1.18 {
+		/*
+		JsonObject manyFaces = new JsonParser().parse(cube.toString()).getAsJsonObject();
+		for (int i = 0; i < 42; i++) manyFaces.getAsJsonArray("elements").add(new JsonParser().parse(first(cube).toString()).getAsJsonObject());
+		*/
+		//? } else {
 		JsonObject manyFaces = cube.deepCopy();
 		for (int i = 0; i < 42; i++) manyFaces.getAsJsonArray("elements").add(first(cube).deepCopy());
+		//? }
 		reject(manyFaces.toString());
 		boolean immutable = false;
 		try { model.quads().clear(); } catch (UnsupportedOperationException expected) { immutable = true; }
@@ -128,7 +172,13 @@ public final class DoorWaistGeometryRegression {
 		String path = "hibarirail:textures/psd/guangzhou_2017/waist/door_notice_light_bell.png";
 		textures.addProperty("notice", path); mixed.add("textures", textures);
 		first(mixed).getAsJsonObject("faces").getAsJsonObject("south").addProperty("texture", "#notice");
+		//? if <1.18 {
+		/*
+		first(mixed).getAsJsonObject("faces").getAsJsonObject("south").add("uv", new JsonParser().parse("[16,1,2,15]"));
+		*/
+		//? } else {
 		first(mixed).getAsJsonObject("faces").getAsJsonObject("south").add("uv", JsonParser.parseString("[16,1,2,15]"));
+		//? }
 		DoorWaistGeometry model = read(mixed.toString());
 		check("waist".equals(model.quads().get(0).material()) && "notice".equals(model.quads().get(1).material()),
 				"Parsing preserves the distinction between switchable artwork and fixed decals");
@@ -139,22 +189,49 @@ public final class DoorWaistGeometryRegression {
 		check(immutable, "Fixed materials are immutable");
 		for (String invalidPath : new String[]{"hibarirail:block/foo", "https://example.com/a.png",
 				"hibarirail:textures/psd/../foo.png", "hibarirail:textures/psd/a.txt"}) {
+			//? if <1.18 {
+			/*
+			JsonObject invalid = new JsonParser().parse(mixed.toString()).getAsJsonObject(); invalid.getAsJsonObject("textures").addProperty("notice", invalidPath);
+			*/
+			//? } else {
 			JsonObject invalid = mixed.deepCopy(); invalid.getAsJsonObject("textures").addProperty("notice", invalidPath);
+			//? }
 			reject(invalid.toString());
 		}
 		for (String key : new String[]{"waist", "BadName", "not-valid", ""}) {
+			//? if <1.18 {
+			/*
+			JsonObject invalid = new JsonParser().parse(mixed.toString()).getAsJsonObject(); invalid.getAsJsonObject("textures").addProperty(key, path);
+			*/
+			//? } else {
 			JsonObject invalid = mixed.deepCopy(); invalid.getAsJsonObject("textures").addProperty(key, path);
+			//? }
 			reject(invalid.toString());
 		}
+		//? if <1.18 {
+		/*
+		JsonObject invalid = new JsonParser().parse(mixed.toString()).getAsJsonObject(); invalid.remove("textures"); reject(invalid.toString());
+		invalid = new JsonParser().parse(mixed.toString()).getAsJsonObject(); invalid.addProperty("textures", "invalid"); reject(invalid.toString());
+		invalid = new JsonParser().parse(mixed.toString()).getAsJsonObject(); invalid.getAsJsonObject("textures").addProperty("notice", 42); reject(invalid.toString());
+		invalid = new JsonParser().parse(mixed.toString()).getAsJsonObject();
+		*/
+		//? } else {
 		JsonObject invalid = mixed.deepCopy(); invalid.remove("textures"); reject(invalid.toString());
 		invalid = mixed.deepCopy(); invalid.addProperty("textures", "invalid"); reject(invalid.toString());
 		invalid = mixed.deepCopy(); invalid.getAsJsonObject("textures").addProperty("notice", 42); reject(invalid.toString());
 		invalid = mixed.deepCopy();
+		//? }
 		for (int i = 0; i < 17; i++) invalid.getAsJsonObject("textures").addProperty("notice_" + i, path);
 		reject(invalid.toString());
 	}
 
+	//? if <1.18 {
+	/*
+	private static JsonObject json() { return new JsonParser().parse(MODEL).getAsJsonObject(); }
+	*/
+	//? } else {
 	private static JsonObject json() { return JsonParser.parseString(MODEL).getAsJsonObject(); }
+	//? }
 	private static JsonObject first(JsonObject root) { return root.getAsJsonArray("elements").get(0).getAsJsonObject(); }
 	private static DoorWaistGeometry read(String json) throws Exception { return DoorWaistGeometry.parse(new StringReader(json)); }
 	private static void reject(String json) throws Exception {

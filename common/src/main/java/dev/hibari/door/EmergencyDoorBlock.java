@@ -41,12 +41,24 @@ public abstract class EmergencyDoorBlock extends HorizontalDirectionalBlock {
 		}
 		if (level.isClientSide) return InteractionResult.SUCCESS;
 		if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer user)
+				//? if <1.20 {
+				/*
+				|| user.getLevel() != server || !server.mayInteract(user, pos)) return InteractionResult.FAIL;
+				*/
+				//? } else {
 				|| user.serverLevel() != server || !server.mayInteract(user, pos)) return InteractionResult.FAIL;
+				//? }
 
 		var action = access.decide(closedPosition(pos, state), state.getValue(FACING), state.getValue(BlockStateProperties.OPEN),
 				user.position(), isKey(user.getItemInHand(hand)));
 		if (action == EmergencyDoorAccess.Action.KEY_REQUIRED) {
+			//? if <1.19 {
+			/*
+			user.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.hibarirail.emergency_door_key_required"), true);
+			*/
+			//? } else {
 			user.displayClientMessage(Component.translatable("message.hibarirail.emergency_door_key_required"), true);
+			//? }
 		} else {
 			setOpenTarget(server, user, pos, state, action == EmergencyDoorAccess.Action.OPEN);
 		}

@@ -22,11 +22,29 @@ public final class HibariSavedData {
 
 	public static <T extends SavedData> T get(ServerLevel level, Function<CompoundTag, T> load, Supplier<T> create, String name) {
 		DimensionDataStorage storage = level.getDataStorage();
+		//? if >=1.20.4 {
+		/*
+		return storage.computeIfAbsent(new SavedData.Factory<T>(() -> {
+		*/
+		//? } else {
 		return storage.computeIfAbsent(load, () -> {
+		//? }
 			Path root = level.getServer().getWorldPath(LevelResource.ROOT);
+			//? if <1.18 {
+			/*
+			Path directory = DimensionType.getStorageFolder(level.dimension(), root.toFile()).toPath().resolve("data");
+			*/
+			//? } else {
 			Path directory = DimensionType.getStorageFolder(level.dimension(), root).resolve("data");
+			//? }
 			return readPrevious(storage, directory, load, create, name);
+		//? if >=1.20.4 {
+		/*
+		}, load, net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE), name);
+		*/
+		//? } else {
 		}, name);
+		//? }
 	}
 
 	static <T extends SavedData> T readPrevious(DimensionDataStorage storage, Path directory,
@@ -38,8 +56,20 @@ public final class HibariSavedData {
 			for (Path file : files) {
 				String filename = file.getFileName().toString();
 				if (!LegacyIdentifiers.dataFile(filename, suffix) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) continue;
+				//? if <1.18 {
+				/*
+				CompoundTag root = storage.readTagFromDisk(filename.substring(0, filename.length() - 4),
+						SharedConstants.getCurrentVersion().getWorldVersion());
+				*/
+				//? } else if >=1.20.4 {
+				/*
+				CompoundTag root = storage.readTagFromDisk(filename.substring(0, filename.length() - 4), net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE,
+						SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+				*/
+				//? } else {
 				CompoundTag root = storage.readTagFromDisk(filename.substring(0, filename.length() - 4),
 						SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+				//? }
 				if (root == null || !root.contains("data", Tag.TAG_COMPOUND)) throw new IOException("Invalid world data: " + file);
 				T data = load.apply(root.getCompound("data"));
 				data.setDirty();

@@ -54,10 +54,22 @@ public final class GlassWaistLayout {
 			if (text.length() + count > 65536) throw invalid("Layout exceeds 64 KiB");
 			text.append(buffer, 0, count);
 		}
+		//? if <1.18 {
+		/*
+		JsonObject root = new JsonParser().parse(text.toString()).getAsJsonObject();
+		*/
+		//? } else {
 		JsonObject root = JsonParser.parseString(text.toString()).getAsJsonObject();
+		//? }
 		Set<String> allowed = Set.of("format_version", "reference_panels", "end_insets", "texture",
 				"texture_size", "background_u", "geometry");
+		//? if <1.18 {
+		/*
+		if (!root.entrySet().stream().map(java.util.Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()).equals(allowed) || number(root.get("format_version")) != 1
+		*/
+		//? } else {
 		if (!root.keySet().equals(allowed) || number(root.get("format_version")) != 1
+		//? }
 				|| number(root.get("reference_panels")) != 3) throw invalid("Unsupported glass waist layout");
 		float[] insets = vector(root.get("end_insets")), size = vector(root.get("texture_size"));
 		if (insets[0] < 0 || insets[0] > 16 || insets[1] < 0 || insets[1] > 16

@@ -51,7 +51,13 @@ public final class StationCodeService {
 
 	public boolean updateExpress(ServerPlayer player, ExpressEdit edit) {
 		if (player.isRemoved() || RailwayData.hasNoPermission(player)) return false;
+		//? if <1.20 {
+		/*
+		ServerLevel level = player.getLevel();
+		*/
+		//? } else {
 		ServerLevel level = player.serverLevel();
+		//? }
 		RailwayData railway = RailwayData.getInstance(level);
 		if (railway == null || railway.routes.stream().noneMatch(r -> r.id == edit.routeId())) return false;
 		StationCodes.get(level).setExpress(edit.routeId(), edit.express());
@@ -62,7 +68,13 @@ public final class StationCodeService {
 	public boolean updateBranch(ServerPlayer player, BranchEdit edit) {
 		if (player.isRemoved() || RailwayData.hasNoPermission(player)
 				|| edit.main() != null && !edit.key().contains(edit.main())) return false;
+		//? if <1.20 {
+		/*
+		ServerLevel level = player.getLevel();
+		*/
+		//? } else {
 		ServerLevel level = player.serverLevel();
+		//? }
 		RailwayData railway = RailwayData.getInstance(level);
 		if (railway == null) return false;
 		Route route = railway.routes.stream().filter(r -> r.id == edit.routeId()).findFirst().orElse(null);
@@ -77,7 +89,13 @@ public final class StationCodeService {
 
 	public void updateBatch(ServerPlayer player, long routeId, int color, Map<Long, String> changes) {
 		if (player.isRemoved() || RailwayData.hasNoPermission(player)) return;
+		//? if <1.20 {
+		/*
+		final ServerLevel level = player.getLevel();
+		*/
+		//? } else {
 		final ServerLevel level = player.serverLevel();
+		//? }
 		final RailwayData railway = RailwayData.getInstance(level);
 		if (railway == null) return;
 		final Route route = railway.routes.stream().filter(entry -> entry.id == routeId && entry.color == color).findFirst().orElse(null);
@@ -95,7 +113,13 @@ public final class StationCodeService {
 
 	public void update(ServerPlayer player, boolean station, long id, int color, String value) {
 		if (player.isRemoved() || RailwayData.hasNoPermission(player)) return;
+		//? if <1.20 {
+		/*
+		final ServerLevel level = player.getLevel();
+		*/
+		//? } else {
 		final ServerLevel level = player.serverLevel();
+		//? }
 		final RailwayData railway = RailwayData.getInstance(level);
 		if (railway == null) return;
 		if (station) {

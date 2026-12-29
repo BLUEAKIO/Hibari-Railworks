@@ -2,7 +2,13 @@ package dev.hibari.client.render;
 
 import dev.hibari.door.waist.GlassWaistRun;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+//? if mtr4 {
+/*
+import org.mtr.mod.block.IBlock.EnumSide;
+*/
+//? } else {
 import mtr.block.IBlock.EnumSide;
+//? }
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 

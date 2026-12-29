@@ -54,7 +54,13 @@ public final class DoorLampService {
 	}
 
 	public void query(ServerPlayer player, DoorLampPackets.Query packet) {
+		//? if <1.20 {
+		/*
+		ServerLevel level = player.getLevel();
+		*/
+		//? } else {
 		ServerLevel level = player.serverLevel();
+		//? }
 		if (!level.dimension().location().equals(packet.dimension()) || packet.anchors().size() > DoorLampPackets.MAX_QUERY) return;
 		Subscription subscription = subscriptions.computeIfAbsent(player.getUUID(), ignored -> new Subscription(packet.dimension()));
 		if (!subscription.dimension.equals(packet.dimension())) {
@@ -77,7 +83,13 @@ public final class DoorLampService {
 		worlds.keySet().removeIf(level -> server.getLevel(level.dimension()) != level);
 		subscriptions.entrySet().removeIf(entry -> {
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			//? if <1.20 {
+			/*
+			return player == null || !player.level.dimension().location().equals(entry.getValue().dimension);
+			*/
+			//? } else {
 			return player == null || !player.level().dimension().location().equals(entry.getValue().dimension);
+			//? }
 		});
 		for (ServerLevel level : server.getAllLevels()) {
 			long tick = level.getGameTime();
@@ -124,7 +136,13 @@ public final class DoorLampService {
 	}
 
 	private static boolean inRange(ServerPlayer player, BlockPos anchor) {
+		//? if <1.18 {
+		/*
+		return net.minecraft.world.phys.Vec3.atCenterOf(anchor).distanceToSqr(player.position()) <= (double) DoorLampPackets.RANGE * DoorLampPackets.RANGE;
+		*/
+		//? } else {
 		return anchor.distToCenterSqr(player.position()) <= (double) DoorLampPackets.RANGE * DoorLampPackets.RANGE;
+		//? }
 	}
 	public void forget(UUID player) { subscriptions.remove(player); queries.remove(player); }
 	public void clear() { subscriptions.clear(); worlds.clear(); queries.clear(); revision = 0; }

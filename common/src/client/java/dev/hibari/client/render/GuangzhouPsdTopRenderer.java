@@ -123,7 +123,13 @@ public final class GuangzhouPsdTopRenderer extends BlockEntityRendererMapper<Gua
 		final String doorNumber = door && level instanceof ClientLevel clientLevel
 				? DoorNumbering.guangzhouDisplayNumber(DoorNumberClient.numberAt(clientLevel, pos.below(2))) : "";
 		final int panelIndex = glass ? glassLeft - segmentStart : 0;
+		//? if <1.18 {
+		/*
+		final int band = (int) (Math.sqrt(net.minecraft.world.phys.Vec3.atCenterOf(pos).distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())) / 4);
+		*/
+		//? } else {
 		final int band = (int) (Math.sqrt(pos.distToCenterSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())) / 4);
+		//? }
 		final var texture = GuangzhouPsdTextureCache.get(spec, panelIndex, band);
 
 		matrices.pushPose();

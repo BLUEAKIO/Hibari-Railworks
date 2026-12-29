@@ -1,7 +1,13 @@
 package dev.hibari.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+//? if <1.19 {
+/*
+import com.mojang.math.Vector3f;
+*/
+//? } else {
 import com.mojang.math.Axis;
+//? }
 import mtr.MTRClient;
 import dev.hibari.door.HoshinoApgDoorBlock;
 import dev.hibari.door.HoshinoApgTracks;
@@ -116,8 +122,14 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		}
 
 		final Minecraft minecraft = Minecraft.getInstance();
+		//? if <1.19 {
+		/*
+		final BakedModel model = ((dev.hibari.client.mixin.DoorModelAccessor) minecraft.getModelManager()).hibarirail$models().getOrDefault(side == EnumSide.LEFT ? leftModel : rightModel, minecraft.getModelManager().getMissingModel());
+		*/
+		//? } else {
 		final BakedModel model = minecraft.getModelManager()
 				.getModel(side == EnumSide.LEFT ? leftModel : rightModel);
+		//? }
 		if (model == null) {
 			return;
 		}
@@ -136,7 +148,13 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		poseStack.pushPose();
 		poseStack.translate(0.5, 0, 0.5);
 		// JSON blockstate Y rotations use the opposite sign of PoseStack rotations.
+		//? if <1.19 {
+		/*
+		poseStack.mulPose(Vector3f.YP.rotationDegrees(yaw));
+		*/
+		//? } else {
 		poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
+		//? }
 		poseStack.translate(-0.5, 0, -0.5);
 		if (apg) renderCabinetEnd(entity, facing, side, track, poseStack, buffers, light, overlay);
 		poseStack.translate(slide, 0, track);
@@ -169,13 +187,25 @@ public final class HoshinoPsdDoorRenderer<T extends BlockPSDAPGDoorBase.TileEnti
 		var anchor = HoshinoApgTracks.leftLeaf(entity.getBlockPos(), facing, left);
 		if (level.hasChunkAt(anchor) && PsdRouteVisibility.hasRoute(HoshinoLampGroupAdapter.apgPlatformId(
 				anchor, ClientData.PLATFORMS, ClientData.DATA_CACHE)) && DoorLampClient.lit(level, anchor)) {
+			//? if <1.19 {
+			/*
+			renderer.renderModel(poses.last(), buffer, null, ((dev.hibari.client.mixin.DoorModelAccessor) mc.getModelManager()).hibarirail$models().getOrDefault(left ? APG_LIT_LEFT : APG_LIT_RIGHT, mc.getModelManager().getMissingModel()),
+			*/
+			//? } else {
 			renderer.renderModel(poses.last(), buffer, null, mc.getModelManager().getModel(left ? APG_LIT_LEFT : APG_LIT_RIGHT),
+			//? }
 					1, 1, 1, IGui.MAX_LIGHT_GLOWING, overlay);
 		}
 		// Both plugs are authored in the rear slot. A rear-track leaf needs the front slot covered.
 		poses.translate(0, 0, -track);
 		float shade = level.getShade(facing.getClockWise(), true);
+		//? if <1.19 {
+		/*
+		renderer.renderModel(poses.last(), buffer, null, ((dev.hibari.client.mixin.DoorModelAccessor) mc.getModelManager()).hibarirail$models().getOrDefault(left ? APG_PLUG_LEFT : APG_PLUG_RIGHT, mc.getModelManager().getMissingModel()),
+		*/
+		//? } else {
 		renderer.renderModel(poses.last(), buffer, null, mc.getModelManager().getModel(left ? APG_PLUG_LEFT : APG_PLUG_RIGHT),
+		//? }
 				shade, shade, shade, light, overlay);
 		poses.popPose();
 	}

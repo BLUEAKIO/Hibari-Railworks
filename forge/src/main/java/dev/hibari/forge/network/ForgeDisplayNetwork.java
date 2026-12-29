@@ -22,15 +22,31 @@ import net.minecraft.world.InteractionResult;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+//? if <1.18 {
+/*
+import net.minecraftforge.fmlserverevents.FMLServerStoppedEvent;
+*/
+//? } else {
 import net.minecraftforge.event.server.ServerStoppedEvent;
+//? }
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+//? if <1.18 {
+/*
+import net.minecraftforge.fmllegacy.network.NetworkDirection;
+import net.minecraftforge.fmllegacy.network.NetworkEvent;
+import net.minecraftforge.fmllegacy.network.NetworkRegistry;
+import net.minecraftforge.fmllegacy.network.PacketDistributor;
+import net.minecraftforge.fmllegacy.network.simple.SimpleChannel;
+*/
+//? } else {
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
+//? }
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +58,11 @@ import java.util.function.Supplier;
 @Mod.EventBusSubscriber(modid = "hibarirail", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeDisplayNetwork {
 	private static final String VERSION = "8";
+	//? if <1.20 {
+	/*
+	private static final MtrRouteEdits ROUTE_EDITS = new MtrRouteEdits();
+	*/
+	//? }
 	private static final StationCodeService CODES = new StationCodeService();
 	private static final LinePowerSupplyService POWER_SUPPLIES = new LinePowerSupplyService();
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -49,12 +70,24 @@ public final class ForgeDisplayNetwork {
 	private static final DoorNumberService SERVICE = new DoorNumberService("hibarirail", new DoorNumberService.Transport() {
 		@Override
 		public void preview(ServerPlayer player, List<DoorNumberService.Entry> entries, boolean guangzhou) {
+			//? if <1.20 {
+			/*
+			send(player, new DoorNumberPreview(player.getLevel().dimension().location(), entries, guangzhou));
+			*/
+			//? } else {
 			send(player, new DoorNumberPreview(player.serverLevel().dimension().location(), entries, guangzhou));
+			//? }
 		}
 
 		@Override
 		public void sync(ServerPlayer player, List<DoorNumberService.Entry> entries) {
+			//? if <1.20 {
+			/*
+			send(player, new DoorNumberResponse(player.getLevel().dimension().location(), entries));
+			*/
+			//? } else {
 			send(player, new DoorNumberResponse(player.serverLevel().dimension().location(), entries));
+			//? }
 		}
 
 		@Override
@@ -106,61 +139,143 @@ public final class ForgeDisplayNetwork {
 
 	@SubscribeEvent(priority = EventPriority.HIGH)
 	public static void useTool(PlayerInteractEvent.RightClickBlock event) {
+		//? if <1.19 {
+		/*
+		if (SETTINGS.interact(event.getPlayer(), event.getWorld(), event.getHand(), event.getPos(),
+		*/
+		//? } else {
 		if (SETTINGS.interact(event.getEntity(), event.getLevel(), event.getHand(), event.getPos(),
+		//? }
 				(player, open) -> send(player, open))) {
 			event.setCancellationResult(InteractionResult.SUCCESS);
 			event.setCanceled(true);
 			return;
 		}
+		//? if <1.19 {
+		/*
+		if (!(event.getPlayer().getItemInHand(event.getHand()).getItem() instanceof DoorNumberToolItem)) return;
+		if (event.getWorld().getBlockState(event.getPos()).getBlock() instanceof EmergencyDoorBlock) return;
+		if (event.getPlayer() instanceof ServerPlayer player) SERVICE.select(player, event.getPos());
+		*/
+		//? } else {
 		if (!(event.getEntity().getItemInHand(event.getHand()).getItem() instanceof DoorNumberToolItem)) return;
 		if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof EmergencyDoorBlock) return;
 		if (event.getEntity() instanceof ServerPlayer player) SERVICE.select(player, event.getPos());
+		//? }
 		event.setCancellationResult(InteractionResult.SUCCESS);
 		event.setCanceled(true);
 	}
 
 	@SubscribeEvent
 	public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+		//? if <1.19 {
+		/*
+		if (event.getPlayer() instanceof ServerPlayer player) sendSnapshot(player);
+		*/
+		//? } else {
 		if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
+		//? }
 	}
 
 	@SubscribeEvent
 	public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+		//? if <1.19 {
+		/*
+		SETTINGS.forget(event.getPlayer().getUUID());
+		SERVICE.forget(event.getPlayer().getUUID());
+		POWER_SUPPLIES.forget(event.getPlayer().getUUID());
+		CODES.forget(event.getPlayer().getUUID());
+		*/
+		//? } else {
 		SETTINGS.forget(event.getEntity().getUUID());
 		SERVICE.forget(event.getEntity().getUUID());
 		POWER_SUPPLIES.forget(event.getEntity().getUUID());
 		CODES.forget(event.getEntity().getUUID());
+		//? }
 	}
 
 	@SubscribeEvent
+	//? if <1.18 {
+	/*
+	public static void stopped(FMLServerStoppedEvent event) {
+	*/
+	//? } else {
 	public static void stopped(ServerStoppedEvent event) {
+	//? }
 		SETTINGS.clear();
 		SERVICE.clear();
 		POWER_SUPPLIES.clear();
+		//? if <1.20 {
+		/*
+		ROUTE_EDITS.clear();
+		*/
+		//? }
 		CODES.clear();
 	}
 
 	@SubscribeEvent
 	public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+		//? if <1.19 {
+		/*
+		SETTINGS.forget(event.getPlayer().getUUID());
+		SERVICE.forget(event.getPlayer().getUUID());
+		if (event.getPlayer() instanceof ServerPlayer player) sendSnapshot(player);
+		*/
+		//? } else {
 		SETTINGS.forget(event.getEntity().getUUID());
 		SERVICE.forget(event.getEntity().getUUID());
 		if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
+		//? }
 	}
 
 	@SubscribeEvent
 	public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+		//? if <1.19 {
+		/*
+		SETTINGS.forget(event.getPlayer().getUUID());
+		SERVICE.forget(event.getPlayer().getUUID());
+		if (event.getPlayer() instanceof ServerPlayer player) sendSnapshot(player);
+		*/
+		//? } else {
 		SETTINGS.forget(event.getEntity().getUUID());
 		SERVICE.forget(event.getEntity().getUUID());
 		if (event.getEntity() instanceof ServerPlayer player) sendSnapshot(player);
+		//? }
 	}
 
 	@SubscribeEvent
 	public static void endTick(TickEvent.ServerTickEvent event) {
+		//? if <1.18 {
+		/*
+		if (event.phase != TickEvent.Phase.END) return;
+		ROUTE_EDITS.flush();
+		CODES.flush(net.minecraftforge.fmllegacy.server.ServerLifecycleHooks.getCurrentServer(), ForgeDisplayNetwork::sendSnapshot);
+		*/
+		//? } else if 1.18.2 {
+		/*
+		if (event.phase != TickEvent.Phase.END) return;
+		ROUTE_EDITS.flush();
+		CODES.flush(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer(), ForgeDisplayNetwork::sendSnapshot);
+		*/
+		//? } else if 1.19.4 {
+		/*
+		if (event.phase != TickEvent.Phase.END) return;
+		ROUTE_EDITS.flush();
+		CODES.flush(event.getServer(), ForgeDisplayNetwork::sendSnapshot);
+		*/
+		//? } else {
 		if (event.phase == TickEvent.Phase.END) CODES.flush(event.getServer(), ForgeDisplayNetwork::sendSnapshot);
+		//? }
 	}
 
 	private static void sendSnapshot(ServerPlayer player) {
+		//? if <1.20 {
+		/*
+		sendSnapshot(player, CODES.snapshot(player.getLevel()));
+		*/
+		//? } else {
 		sendSnapshot(player, CODES.snapshot(player.serverLevel()));
+		//? }
 	}
 
 	private static void sendSnapshot(ServerPlayer player, CompoundTag snapshot) {
@@ -206,7 +321,13 @@ public final class ForgeDisplayNetwork {
 		final NetworkEvent.Context context = supplier.get();
 		final ServerPlayer player = context.getSender();
 		if (player != null && CODES.allowUpdate(player.getUUID())) {
+			//? if <1.20 {
+			/*
+			context.enqueueWork(() -> ROUTE_EDITS.update(CODES, player, edit));
+			*/
+			//? } else {
 			context.enqueueWork(() -> CODES.update(player, edit.station(), edit.id(), edit.color(), edit.value()));
+			//? }
 		}
 		context.setPacketHandled(true);
 	}
@@ -215,7 +336,13 @@ public final class ForgeDisplayNetwork {
 		final NetworkEvent.Context context = supplier.get();
 		final ServerPlayer player = context.getSender();
 		if (player != null && CODES.allowBatch(player.getUUID())) {
+			//? if <1.20 {
+			/*
+			context.enqueueWork(() -> ROUTE_EDITS.updateBatch(CODES, player, edit));
+			*/
+			//? } else {
 			context.enqueueWork(() -> CODES.updateBatch(player, edit.routeId(), edit.color(), edit.changes()));
+			//? }
 		}
 		context.setPacketHandled(true);
 	}
@@ -277,7 +404,13 @@ public final class ForgeDisplayNetwork {
 			if (player != null && POWER_SUPPLIES.allowUpdate(player.getUUID())) {
 				context.enqueueWork(() -> {
 					if (POWER_SUPPLIES.update(player, packet.routeId, packet.supplyId)) {
+						//? if <1.20 {
+						/*
+						CODES.markDirty(player.getLevel());
+						*/
+						//? } else {
 						CODES.markDirty(player.serverLevel());
+						//? }
 					} else if (!player.isRemoved()) sendSnapshot(player);
 				});
 			}

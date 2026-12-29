@@ -10,7 +10,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+//? if <1.18 {
+/*
+import net.minecraftforge.fmlserverevents.FMLServerAboutToStartEvent;
+*/
+//? } else {
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
+//? }
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,7 +35,13 @@ final class LegacyExtshapeRecipeMigration {
 	private LegacyExtshapeRecipeMigration() {
 	}
 
+	//? if <1.18 {
+	/*
+	static void onServerAboutToStart(FMLServerAboutToStartEvent event) {
+	*/
+	//? } else {
 	static void onServerAboutToStart(ServerAboutToStartEvent event) {
+	//? }
 		MinecraftServer server = event.getServer();
 		RecipeManager recipes = server.getRecipeManager();
 		int removed = 0;

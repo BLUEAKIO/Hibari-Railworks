@@ -111,7 +111,13 @@ public final class GuangzhouWaistLayouts extends SavedData {
 	private int budget;
 
 	public static GuangzhouWaistLayouts get(ServerLevel level) {
+		//? if >=1.20.4 {
+		/*
+		return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(GuangzhouWaistLayouts::new, GuangzhouWaistLayouts::load, net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE), DATA_NAME);
+		*/
+		//? } else {
 		return level.getDataStorage().computeIfAbsent(GuangzhouWaistLayouts::load, GuangzhouWaistLayouts::new, DATA_NAME);
+		//? }
 	}
 
 	public Layout confirm(Row row, List<BlockPos> anchors, boolean complete) {

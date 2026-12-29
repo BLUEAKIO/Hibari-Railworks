@@ -7,7 +7,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
+//? if <1.19 {
+/*
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+*/
+//? } else {
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+//? }
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -21,14 +27,26 @@ public final class ForgeLegacyItemMigration {
 
 	@SubscribeEvent
 	public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+		//? if <1.19 {
+		/*
+		if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+		*/
+		//? } else {
 		if (!(event.getEntity() instanceof ServerPlayer player)) return;
+		//? }
 		convert(player.getEnderChestInventory());
 		normalizePlayer(player);
 	}
 
 	@SubscribeEvent
 	public static void opened(PlayerContainerEvent.Open event) {
+		//? if <1.19 {
+		/*
+		if (event.getPlayer() instanceof ServerPlayer player) normalizePlayer(player);
+		*/
+		//? } else {
 		if (event.getEntity() instanceof ServerPlayer player) normalizePlayer(player);
+		//? }
 	}
 
 	@SubscribeEvent
@@ -56,13 +74,30 @@ public final class ForgeLegacyItemMigration {
 	}
 
 	@SubscribeEvent
+	//? if <1.19 {
+	/*
+	public static void loaded(EntityJoinWorldEvent event) {
+		if (!event.getWorld().isClientSide && event.getEntity() instanceof ItemEntity dropped) normalizeDrop(dropped);
+	*/
+	//? } else {
 	public static void loaded(EntityJoinLevelEvent event) {
 		if (!event.getLevel().isClientSide && event.getEntity() instanceof ItemEntity dropped) normalizeDrop(dropped);
+	//? }
 	}
 
 	@SubscribeEvent
 	public static void pickup(EntityItemPickupEvent event) {
+		//? if <1.19 {
+		/*
+		if (!event.getPlayer().level.isClientSide) normalizeDrop(event.getItem());
+		*/
+		//? } else if 1.19.4 {
+		/*
+		if (!event.getEntity().level.isClientSide) normalizeDrop(event.getItem());
+		*/
+		//? } else {
 		if (!event.getEntity().level().isClientSide) normalizeDrop(event.getItem());
+		//? }
 	}
 
 	private static void normalizeDrop(ItemEntity entity) {

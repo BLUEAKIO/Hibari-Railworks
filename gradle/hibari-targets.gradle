@@ -106,6 +106,7 @@ if (!(mod_version ==~ /[A-Za-z0-9][A-Za-z0-9._+-]*/)) {
 }
 
 allprojects {
+	if (path.startsWith(':sources')) return
 	ext.minecraft_version = targetVersion
 	ext.railBranch = targets[targetVersion].branch
 	ext.mtr4Target = railBranch == 'MTR4'

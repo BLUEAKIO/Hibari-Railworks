@@ -21,9 +21,21 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.NetworkDirection;
+//? if >=1.20.4 {
+/*
+import dev.hibari.forge.network.compat.NetworkEvent;
+*/
+//? } else {
 import net.minecraftforge.network.NetworkEvent;
+//? }
 import net.minecraftforge.network.PacketDistributor;
+//? if >=1.20.4 {
+/*
+import dev.hibari.forge.network.compat.SimpleChannel;
+*/
+//? } else {
 import net.minecraftforge.network.simple.SimpleChannel;
+//? }
 
 import java.util.ArrayList;
 import java.util.List;
@@ -115,7 +127,13 @@ public final class ForgeDoorNumberNetwork {
 		SERVICE.forget(event.getEntity().getUUID());
 	}
 
+	//? if >=1.20.4 {
+	/*
+	private static void send(ServerPlayer player, Object packet) { channel.send(PacketDistributor.PLAYER.with(player), packet); }
+	*/
+	//? } else {
 	private static void send(ServerPlayer player, Object packet) { channel.send(PacketDistributor.PLAYER.with(() -> player), packet); }
+	//? }
 
 	public static void requestDoorNumbers(List<BlockPos> anchors) { channel.sendToServer(new DoorNumberQuery(List.copyOf(anchors))); }
 

@@ -7,7 +7,10 @@ import mtr.client.ClientData;
 import mtr.data.Station;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.CycleButton;
+//? if <1.19 {
+//? } else {
 import net.minecraft.client.gui.components.Tooltip;
+//? }
 import net.minecraft.network.chat.Component;
 
 /** One immediately saved choice for both directions of a two-arm fork. */
@@ -26,8 +29,15 @@ public final class BranchPreferenceControl {
 		this.width = width;
 		button = CycleButton.<Choice>builder(this::label)
 				.withValues(Choice.values()).withInitialValue(selected()).displayOnlyValue()
+				//? if <1.19 {
+				/*
+				.withTooltip(choice -> Minecraft.getInstance().font.split(hint(choice), 180))
+				.create(x, y, width, 20, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.branch_main", name(fork.key().junction())),
+				*/
+				//? } else {
 				.withTooltip(choice -> Tooltip.create(hint(choice)))
 				.create(x, y, width, 20, Component.translatable("gui.hibarirail.branch_main", name(fork.key().junction())),
+				//? }
 						(widget, choice) -> {
 							waiting = true;
 							receipt = StationCodeClient.codes().receipt();
@@ -63,13 +73,27 @@ public final class BranchPreferenceControl {
 	private Component direction(Choice choice, boolean compact) {
 		var arm = fork.main(preference(choice));
 		String end = name(arm.terminal());
+		//? if <1.19 {
+		/*
+		if (choice == Choice.AUTO) return new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.branch_auto", end);
+		if (compact || arm.terminal() == arm.neighbor()) return new net.minecraft.network.chat.TextComponent(end);
+		return new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.branch_via", end, name(arm.neighbor()));
+		*/
+		//? } else {
 		if (choice == Choice.AUTO) return Component.translatable("gui.hibarirail.branch_auto", end);
 		if (compact || arm.terminal() == arm.neighbor()) return Component.literal(end);
 		return Component.translatable("gui.hibarirail.branch_via", end, name(arm.neighbor()));
+		//? }
 	}
 
 	private Component fullLabel(Choice choice) {
+		//? if <1.19 {
+		/*
+		return new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.branch_main", name(fork.key().junction()))
+		*/
+		//? } else {
 		return Component.translatable("gui.hibarirail.branch_main", name(fork.key().junction()))
+		//? }
 				.append(": ").append(direction(choice, false));
 	}
 
@@ -79,11 +103,23 @@ public final class BranchPreferenceControl {
 		if (font.width(full) <= width - 8) return full;
 		Component compact = direction(choice, true);
 		if (font.width(compact) <= width - 8) return compact;
+		//? if <1.19 {
+		/*
+		return new net.minecraft.network.chat.TextComponent(font.plainSubstrByWidth(compact.getString(), width - 18) + "…");
+		*/
+		//? } else {
 		return Component.literal(font.plainSubstrByWidth(compact.getString(), width - 18) + "…");
+		//? }
 	}
 
 	private Component hint(Choice choice) {
+		//? if <1.19 {
+		/*
+		return new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.branch_hint", fullLabel(choice));
+		*/
+		//? } else {
 		return Component.translatable("gui.hibarirail.branch_hint", fullLabel(choice));
+		//? }
 	}
 
 	public void refresh() {

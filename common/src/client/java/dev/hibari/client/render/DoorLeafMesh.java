@@ -12,12 +12,25 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+//? if <1.19 {
+/*
+import java.util.Random;
+*/
+//? } else {
 import net.minecraft.util.RandomSource;
+//? }
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+//? if <1.19 {
+/*
+import com.mojang.math.Vector3f;
+import com.mojang.math.Vector4f;
+*/
+//? } else {
 import org.joml.Vector3f;
+//? }
 
 import java.util.Arrays;
 import java.util.List;
@@ -28,9 +41,21 @@ final class DoorLeafMesh {
 	private final DoorLeafModel.Parts parts;
 	private final Face[] frame;
 	private final Face[] glass;
+	//? if <1.19 {
+	/*
+	private final Random random = new Random();
+	*/
+	//? } else {
 	private final RandomSource random = RandomSource.create();
+	//? }
 	private final int[] neighborLight = new int[DIRECTIONS.length];
+	//? if <1.19 {
+	/*
+	private final Vector4f position = new Vector4f();
+	*/
+	//? } else {
 	private final Vector3f position = new Vector3f();
+	//? }
 	private final Vector3f normal = new Vector3f();
 
 	DoorLeafMesh(BakedModel source, boolean lanzhou, boolean upper) {
@@ -90,7 +115,13 @@ final class DoorLeafMesh {
 
 	void render(BlockPos pos, BlockState state, Level level, PoseStack poses, MultiBufferSource buffers,
 			int light, int overlay, BlockEntity waistOwner, Direction facing) {
+		//? if <1.19 {
+		/*
+		boolean fast = frame != null && glass != null && state.getOffset(level, pos).equals(net.minecraft.world.phys.Vec3.ZERO);
+		*/
+		//? } else {
 		boolean fast = frame != null && glass != null && !state.hasOffsetFunction();
+		//? }
 		boolean full = fast && state.isCollisionShapeFullBlock(level, pos);
 		Arrays.fill(neighborLight, -1);
 		VertexConsumer frames = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
@@ -135,12 +166,28 @@ final class DoorLeafMesh {
 				packed = neighborLight[index];
 			}
 			float shade = level.getShade(world, face.shade());
+			//? if <1.19 {
+			/*
+			normal.set(dir.getStepX(), dir.getStepY(), dir.getStepZ());
+			normal.transform(pose.normal());
+			*/
+			//? } else {
 			pose.normal().transform(dir.getStepX(), dir.getStepY(), dir.getStepZ(), normal);
+			//? }
 			float[] v = face.vertices();
 			for (int i = 0; i < v.length; i += 5) {
+				//? if <1.19 {
+				/*
+				position.set(v[i], v[i + 1], v[i + 2], 1);
+				position.transform(pose.pose());
+				buffer.vertex(position.x(), position.y(), position.z(), shade, shade, shade, 1,
+						v[i + 3], v[i + 4], overlay, packed, normal.x(), normal.y(), normal.z());
+				*/
+				//? } else {
 				pose.pose().transformPosition(v[i], v[i + 1], v[i + 2], position);
 				buffer.vertex(position.x, position.y, position.z, shade, shade, shade, 1,
 						v[i + 3], v[i + 4], overlay, packed, normal.x, normal.y, normal.z);
+				//? }
 			}
 		}
 	}

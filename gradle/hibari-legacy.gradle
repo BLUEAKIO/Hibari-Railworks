@@ -1,31 +1,34 @@
-// Keep the 1.20 sources directly editable. Generate only the old API projection.
-def generated = layout.buildDirectory.dir('generated/legacy')
 def python = providers.gradleProperty('psdPython').orElse(
 	System.getProperty('os.name').toLowerCase(java.util.Locale.ROOT).contains('windows') ? 'python' : 'python3')
-def prepare = tasks.register('prepareLegacySources', Exec) {
-	inputs.property 'targetVersion', project.minecraft_version
-	inputs.file(rootProject.file('scripts/legacy_sources.py'))
-	inputs.files(fileTree('src') { include '**/*.java' }, rootProject.fileTree('common/src') { include '**/*.java' })
-	outputs.dir(generated)
-	workingDir rootDir
-	commandLine python.get(), 'scripts/legacy_sources.py', project.name, generated.get().asFile.absolutePath, project.minecraft_version
-}
-['main', 'test', 'client'].each { name ->
+def newer = project.minecraft_version == '1.19.4'
+def fabric = project.name == 'fabric'
+def overrides = ['ExtshapeCompatBlocks.java', 'TrainApi.java', 'DoorAccessor.java', 'TrainAccessor.java',
+		'SidingAccessor.java', 'MtrRouteEdits.java']
+['main', 'client', 'test'].each { name ->
 	def sources = sourceSets.findByName(name)
 	if (sources == null) return
-	def dirs = [generated.get().dir(name)]
-	if (name == 'test') {
-		if (project.minecraft_version == '1.18.2') dirs.addAll([file('src/1.18.2/test'), rootProject.file('common/src/1.18.2/test')])
-	} else if (project.minecraft_version == '1.18.2') {
-		def folder = name == 'main' ? 'java' : 'client'
-		dirs.addAll([file("src/1.18.2/$folder"), rootProject.file("common/src/1.18.2/$folder")])
-		if (project.name == 'forge') dirs.add(rootProject.file('common/src/1.18.2/client'))
+	def folders = [name == 'main' ? 'java' : name]
+	if (!fabric && name == 'main') folders.add('client')
+	def legacyDirs = folders.collectMany { folder ->
+		[loaderSource("src/1.18.2/$folder"), hibariSource("common/src/1.18.2/$folder")]
 	}
-	if (name == 'main' && project.name == 'forge' && project.minecraft_version == '1.17.1') dirs.add(file('src/1.17.1/client'))
-	sources.java.setSrcDirs(dirs)
-	tasks.named(sources.compileJavaTaskName) { dependsOn prepare }
+	def originals = folders.collectMany { folder ->
+		def part = folder == 'java' ? 'main' : folder
+		[loaderSource("src/$part/java"), hibariSource("common/src/$part/java")]
+	}
+	sources.java.setSrcDirs(originals + legacyDirs)
+	if (name == 'main' && !fabric && project.minecraft_version == '1.17.1') {
+		sources.java.srcDir(loaderSource('src/1.17.1/client'))
+	}
+	sources.java.exclude '**/sodium/**', '**/ForgeYmtrFontPack.java', '**/HoshinoLampRuntimeChecks.java',
+			'**/GuangzhouGlassWaistRuntimeChecks.java', '**/GuangzhouWaistRuntimeChecks.java'
+	sources.java.exclude { entry ->
+		if (entry.directory) return false
+		def useLegacy = !newer || entry.name in overrides || name == 'test'
+		if (legacyDirs.any { entry.file.toPath().startsWith(it.toPath()) }) return !useLegacy
+		useLegacy && legacyDirs.any { new File(it, entry.path).isFile() }
+	}
 }
-tasks.withType(Jar).configureEach { dependsOn prepare }
 
 // Put model access in the loader's client configuration, with its own remapping table.
 tasks.withType(ProcessResources).configureEach {
@@ -78,19 +81,5 @@ if (project.hasProperty('hibariRuntimeChecks')) {
 			}
 		}
 		screenCheck.configure { onlyIf { tasks.named('runClient').get().state.failure == null } }
-	}
-	if (project.name == 'fabric') {
-		loom.runs.named('client') {
-			vmArg "-Dhibari.expectedGameDirectory=${project.hibariRunDir.absolutePath}"
-			vmArg "-Dhibari.expectedYmtrVersion=${project.railVersion}"
-			programArg '--width'; programArg '1280'
-			programArg '--height'; programArg '800'
-		}
-	} else {
-		minecraft.runs.named('client') {
-			property 'hibari.expectedGameDirectory', project.hibariRunDir.absolutePath
-			property 'hibari.expectedYmtrVersion', project.railVersion
-			args '--width', '1280', '--height', '800'
-		}
 	}
 }

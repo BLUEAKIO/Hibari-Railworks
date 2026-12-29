@@ -1,0 +1,27 @@
+plugins {
+	id 'dev.architectury.loom'
+	id 'architectury-plugin'
+}
+
+architectury { common('fabric', 'forge') }
+group = project.maven_group
+version = project.mod_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 17
+}
+
+def node = rootProject.sourceNode
+sourceSets.main.java {
+	setSrcDirs([node.layout.buildDirectory.dir('java/common/src/main/java')])
+	include rootProject.coreSources
+}
+sourceSets.test.java.setSrcDirs([])
+tasks.named('compileJava') { dependsOn node.path + ':prepareSources' }
+
+dependencies {
+	minecraft "com.mojang:minecraft:$minecraft_version"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:$loader_version"
+}

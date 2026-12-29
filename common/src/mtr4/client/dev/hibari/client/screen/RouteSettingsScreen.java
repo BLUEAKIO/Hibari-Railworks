@@ -190,7 +190,13 @@ public final class RouteSettingsScreen extends Screen {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 		refresh();
+		//? if >=1.20.4 {
+		/*
+		renderBackground(graphics, mouseX, mouseY, delta);
+		*/
+		//? } else {
 		renderBackground(graphics);
+		//? }
 		graphics.drawCenteredString(font, title, width / 2, 20, 0xFFFFFF);
 		super.render(graphics, mouseX, mouseY, delta);
 	}

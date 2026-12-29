@@ -1,11 +1,19 @@
 package dev.hibari.testing;
 
+//? if 1.19.4 {
+//? } else {
 import com.google.gson.GsonBuilder;
 import dev.hibari.client.screen.DoorNumberPreviewScreen;
 import dev.hibari.door.HibariRailworksFacilities;
 import dev.hibari.door.number.DoorNumbers;
+//? }
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+//? if 1.19.4 {
+/*
+import net.fabricmc.loader.api.FabricLoader;
+*/
+//? } else {
 import dev.hibari.door.number.DoorNumberNetworking;
 import dev.hibari.door.number.DoorNumberService;
 import mtr.block.BlockPSDAPGDoorBase;
@@ -40,7 +48,10 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+//? }
 
+//? if 1.19.4 {
+//? } else {
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -49,7 +60,15 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /** Optional development-only Fabric client checks. This test mod is never included in a distributable jar. */
+//? }
 public final class FabricRuntimeChecks implements ClientModInitializer {
+	//? if 1.19.4 {
+	/*
+	@Override public void onInitializeClient() {
+		var tick = MtrTestWorld.checks(FabricLoader.getInstance().getModContainer("mtr").orElseThrow().getMetadata().getVersion().getFriendlyString());
+		ClientTickEvents.END_CLIENT_TICK.register(client -> tick.run());
+	*/
+	//? } else {
 	private static final String OLD_ITEM = "hibarirail:legacy_main_apg_door";
 	private static final String PUBLIC_ITEM = "hibarirail:mtr_apg_door";
 	private static final String OLD_DOOR = "hibarirail:legacy_main_apg_door";
@@ -88,7 +107,10 @@ public final class FabricRuntimeChecks implements ClientModInitializer {
 			return;
 		}
 		if (Boolean.getBoolean("hibari.runtimeChecks")) ClientTickEvents.END_CLIENT_TICK.register(client -> clientTick());
+	//? }
 	}
+	//? if 1.19.4 {
+	//? } else {
 
 	private void clientTick() {
 		if (finished) return;
@@ -325,4 +347,5 @@ public final class FabricRuntimeChecks implements ClientModInitializer {
 		Minecraft.getInstance().stop();
 	}
 	@FunctionalInterface private interface Checked { void run() throws Exception; }
+	//? }
 }

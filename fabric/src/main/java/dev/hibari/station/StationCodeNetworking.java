@@ -70,7 +70,13 @@ public final class StationCodeNetworking {
 			final long routeId = packet.readLong();
 			final String supplyId = packet.readUtf(LinePowerSupply.MAX_ID_LENGTH);
 			server.execute(() -> {
+				//? if <1.20 {
+				/*
+				if (POWER_SUPPLIES.update(player, routeId, supplyId)) CODES.markDirty(player.getLevel());
+				*/
+				//? } else {
 				if (POWER_SUPPLIES.update(player, routeId, supplyId)) CODES.markDirty(player.serverLevel());
+				//? }
 				else if (!player.isRemoved()) sendSnapshot(player);
 			});
 		});
@@ -96,7 +102,13 @@ public final class StationCodeNetworking {
 	}
 
 	private static void sendSnapshot(ServerPlayer player) {
+		//? if <1.20 {
+		/*
+		sendSnapshot(player, CODES.snapshot(player.getLevel()));
+		*/
+		//? } else {
 		sendSnapshot(player, CODES.snapshot(player.serverLevel()));
+		//? }
 	}
 
 	private static void sendSnapshot(ServerPlayer player, CompoundTag snapshot) {

@@ -37,11 +37,23 @@ public abstract class EditStationScreenMixin extends Screen {
 	@Inject(method = "init", at = @At("TAIL"))
 	private void hibarirail$addStationNumbers(CallbackInfo ci) {
 		StationCodeClient.request();
+		//? if <1.19 {
+		/*
+		final Button button = new Button(width / 2 - 55, 97, 110, 16, new net.minecraft.network.chat.TranslatableComponent("gui.hibarirail.station_numbers"), ignored -> {
+		*/
+		//? } else {
 		final Button button = Button.builder(Component.translatable("gui.hibarirail.station_numbers"), ignored -> {
+		//? }
 			hibarirail$saveStationData();
 			final Station station = (Station) ((EditNameColorScreenBaseAccessor) this).hibarirail$getData();
 			minecraft.setScreen(new StationNumberScreen(this, station));
+		//? if <1.19 {
+		/*
+		});
+		*/
+		//? } else {
 		}).bounds(width / 2 - 55, 97, 110, 16).build();
+		//? }
 		button.active = ClientData.hasPermission();
 		addRenderableWidget(button);
 	}

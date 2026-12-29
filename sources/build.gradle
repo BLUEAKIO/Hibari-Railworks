@@ -1,0 +1,21 @@
+plugins {
+	id 'java-base'
+}
+
+stonecutter.constants.put('mtr4', project.name.endsWith('-mtr4'))
+sourceSets.create('hibari')
+def prepare = stonecutter.tasks.prepare.getOrThrow('hibari')
+prepare.configure {
+	root.set(rootDir)
+	source.setFrom(['common', 'fabric', 'forge'].collect { module ->
+		rootProject.fileTree("$module/src") { include '**/*.java' }
+	})
+	destination.set(layout.buildDirectory.dir('processed'))
+}
+
+tasks.register('prepareSources', Sync) {
+	from prepare.flatMap { it.destination }
+	from(rootDir) { include 'common/src/**/*.java', 'fabric/src/**/*.java', 'forge/src/**/*.java' }
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	into layout.buildDirectory.dir('java')
+}

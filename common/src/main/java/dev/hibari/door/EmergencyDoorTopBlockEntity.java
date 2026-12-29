@@ -6,11 +6,23 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Stationary render anchor: the cover for a PSD, the upper row for an APG. */
 public abstract class EmergencyDoorTopBlockEntity extends PsdDisplayBlockEntity {
+	//? if mtr4 {
+	/*
+	EmergencyDoorTopBlockEntity(BlockEntityType<? extends org.mtr.mapping.mapper.BlockEntityExtension> type, BlockPos pos, BlockState state) {
+	*/
+	//? } else {
 	EmergencyDoorTopBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+	//? }
 		this(type, pos, state, 2);
 	}
 
+	//? if mtr4 {
+	/*
+	EmergencyDoorTopBlockEntity(BlockEntityType<? extends org.mtr.mapping.mapper.BlockEntityExtension> type, BlockPos pos, BlockState state, int below) {
+	*/
+	//? } else {
 	EmergencyDoorTopBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int below) {
+	//? }
 		super(type, pos, state, below);
 	}
 

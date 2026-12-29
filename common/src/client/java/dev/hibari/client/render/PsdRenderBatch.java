@@ -15,7 +15,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Group camera-relative cutout vertices only within one block entity pass. */
+//? if <1.19 {
+/*
+public final class PsdRenderBatch {
+*/
+//? } else {
 final class PsdRenderBatch {
+//? }
 	static final ResourceLocation TRANSPARENT = new ResourceLocation("mtr", "textures/block/transparent.png");
 	private static final int MAX_LAYERS = 128;
 	private static final Map<RenderType, BufferBuilder> LAYERS = new LinkedHashMap<>();
@@ -54,9 +60,21 @@ final class PsdRenderBatch {
 		return builder;
 	}
 
+	//? if <1.19 {
+	/*
+	public static void finish() {
+	*/
+	//? } else {
 	static void finish() {
+	//? }
 		try {
+			//? if <1.20 {
+			/*
+			LAYERS.forEach((layer, builder) -> layer.end(builder, 0, 0, 0));
+			*/
+			//? } else {
 			LAYERS.forEach((layer, builder) -> layer.end(builder, RenderSystem.getVertexSorting()));
+			//? }
 			LAYERS.clear();
 		} finally {
 			reset();

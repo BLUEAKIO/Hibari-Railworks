@@ -351,7 +351,13 @@ final class TokyuPsdTextureCache {
 	private static BufferedImage loadImage(String file) {
 		final ResourceLocation path = new ResourceLocation("hibarirail",
 				"textures/block/railway/tokyu-railway-platform-door/" + file);
+		//? if <1.19 {
+		/*
+		try (InputStream stream = TEXTURES.resources().getResource(path).getInputStream()) {
+		*/
+		//? } else {
 		try (InputStream stream = TEXTURES.resources().getResource(path).orElseThrow().open()) {
+		//? }
 			return ImageIO.read(stream);
 		} catch (Exception exception) {
 			throw new IllegalStateException("Missing Tokyu sign asset " + file, exception);
@@ -425,7 +431,13 @@ final class TokyuPsdTextureCache {
 
 	private static Font load(String path, String fallback) {
 		try (InputStream stream = TEXTURES.resources().getResource(
+				//? if <1.19 {
+				/*
+				new ResourceLocation("hibarirail", path)).getInputStream()) {
+				*/
+				//? } else {
 				new ResourceLocation("hibarirail", path)).orElseThrow().open()) {
+				//? }
 			return Font.createFont(Font.TRUETYPE_FONT, stream);
 		} catch (Exception exception) {
 			return new Font(fallback, Font.PLAIN, 20);

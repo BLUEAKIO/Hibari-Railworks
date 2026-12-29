@@ -1,7 +1,13 @@
 package dev.hibari.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
+//? if <1.18 {
+/*
+import org.slf4j.LoggerFactory;
+*/
+//? } else {
 import com.mojang.logging.LogUtils;
+//? }
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +26,13 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 final class AsyncPsdTextureCache<Spec> {
+	//? if mtr4 {
+	/*
+	private static final ResourceLocation TRANSPARENT = null;
+	*/
+	//? } else {
 	private static final ResourceLocation TRANSPARENT = PsdRenderBatch.TRANSPARENT;
+	//? }
 	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
 		Thread thread = new Thread(task, "Hibari PSD textures");
 		thread.setDaemon(true);
@@ -42,7 +54,13 @@ final class AsyncPsdTextureCache<Spec> {
 		void upload(int limit) {
 			if (uploads.isEmpty()) return;
 			uploads.removeIf(upload -> {
+				//? if mtr4 {
+				/*
+				if (!(net.minecraft.Util.getMillis() - upload.lastSeen > 2000)) return false;
+				*/
+				//? } else {
 				if (!PsdClientResources.expired(upload.lastSeen)) return false;
+				//? }
 				upload.discard();
 				return true;
 			});
@@ -55,7 +73,13 @@ final class AsyncPsdTextureCache<Spec> {
 				try {
 					image = next.image.join();
 				} catch (RuntimeException failure) {
+					//? if <1.18 {
+					/*
+					LoggerFactory.getLogger(AsyncPsdTextureCache.class).error("Could not compose {} texture", next.owner.prefix, failure);
+					*/
+					//? } else {
 					LogUtils.getLogger().error("Could not compose {} texture", next.owner.prefix, failure);
+					//? }
 				}
 				next.register.accept(image);
 			}
@@ -67,7 +91,13 @@ final class AsyncPsdTextureCache<Spec> {
 		final Object spec;
 		final Consumer<NativeImage> register;
 		final CompletableFuture<NativeImage> image;
+		//? if mtr4 {
+		/*
+		long lastSeen = net.minecraft.Util.getMillis();
+		*/
+		//? } else {
 		long lastSeen = PsdClientResources.frame();
+		//? }
 		volatile boolean cancelled;
 
 		<S> Upload(AsyncPsdTextureCache<S> cache, S key, ResourceManager manager) {
@@ -133,7 +163,13 @@ final class AsyncPsdTextureCache<Spec> {
 		ResourceLocation fallback = cached == null ? TRANSPARENT : cached.id();
 		for (Upload upload : pending) {
 			if (upload.spec.equals(spec)) {
+				//? if mtr4 {
+				/*
+				upload.lastSeen = net.minecraft.Util.getMillis();
+				*/
+				//? } else {
 				upload.lastSeen = PsdClientResources.frame();
+				//? }
 				return fallback;
 			}
 		}
@@ -175,7 +211,13 @@ final class AsyncPsdTextureCache<Spec> {
 			else texture.close();
 			freeIds.addLast(id);
 			backoff(spec);
+			//? if <1.18 {
+			/*
+			LoggerFactory.getLogger(AsyncPsdTextureCache.class).error("Could not upload {} texture", prefix, failure);
+			*/
+			//? } else {
 			LogUtils.getLogger().error("Could not upload {} texture", prefix, failure);
+			//? }
 			return;
 		}
 		// Publish first: a failed upload must not evict the last usable image.

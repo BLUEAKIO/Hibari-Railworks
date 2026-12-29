@@ -39,7 +39,13 @@ public record DoorWaistGeometry(List<DoorWaistGeometry.Quad> quads, Map<String, 
 			if (text.length() + count > 262144) throw invalid("Model exceeds 256 KiB");
 			text.append(buffer, 0, count);
 		}
+		//? if <1.18 {
+		/*
+		JsonObject root = object(new JsonParser().parse(text.toString()));
+		*/
+		//? } else {
 		JsonObject root = object(JsonParser.parseString(text.toString()));
+		//? }
 		fields(root, Set.of("format_version", "elements", "textures"));
 		if (number(root.get("format_version")) != 1) throw invalid("Unsupported format_version");
 		Map<String, String> textures = new HashMap<>();
@@ -165,7 +171,13 @@ public record DoorWaistGeometry(List<DoorWaistGeometry.Quad> quads, Map<String, 
 	}
 
 	private static void fields(JsonObject object, Set<String> allowed) {
+		//? if <1.18 {
+		/*
+		for (String key : object.entrySet().stream().map(java.util.Map.Entry::getKey).collect(java.util.stream.Collectors.toSet())) if (!allowed.contains(key)) throw invalid("Unsupported model field: " + key);
+		*/
+		//? } else {
 		for (String key : object.keySet()) if (!allowed.contains(key)) throw invalid("Unsupported model field: " + key);
+		//? }
 	}
 
 	private static double number(JsonElement value) {

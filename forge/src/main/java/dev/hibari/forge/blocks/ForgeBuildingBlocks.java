@@ -31,7 +31,13 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+//? if <1.19 {
+/*
+
+*/
+//? } else {
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+//? }
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.material.FluidState;
@@ -66,11 +72,23 @@ public final class ForgeBuildingBlocks {
 		PUBLIC_ITEMS.register(bus);
 	}
 
+	//? if <1.19 {
+	/*
+	public static void appendBuildingItems(java.util.function.Consumer<net.minecraft.world.level.ItemLike> output) {
+	*/
+	//? } else {
 	public static void appendBuildingItems(net.minecraft.world.item.CreativeModeTab.Output output) {
+	//? }
 		appendItems(output, CreativeTabType.BUILDING);
 	}
 
+	//? if <1.19 {
+	/*
+	private static void appendItems(java.util.function.Consumer<net.minecraft.world.level.ItemLike> output, CreativeTabType tabType) {
+	*/
+	//? } else {
 	private static void appendItems(net.minecraft.world.item.CreativeModeTab.Output output, CreativeTabType tabType) {
+	//? }
 		REGISTERED_BLOCKS.forEach((id, registeredBlock) -> {
 			if (registeredBlock.tab() == tabType) output.accept(registeredBlock.block().get());
 		});
@@ -108,27 +126,63 @@ public final class ForgeBuildingBlocks {
 	}
 
 	private static Block createTunnelConcreteBlock() {
+		//? if >=1.20.4 {
+		/*
+		return new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).strength(1.8F, 6.0F).isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		*/
+		//? } else {
 		return new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		//? }
 	}
 
 	private static Block createTunnelConcreteSlab() {
+		//? if >=1.20.4 {
+		/*
+		return new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).strength(1.8F, 6.0F).isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		*/
+		//? } else {
 		return new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		//? }
 	}
 
 	private static Block createTunnelConcreteStairs() {
+		//? if >=1.20.4 {
+		/*
+		return new StairBlock(Blocks.STONE.defaultBlockState(), BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).strength(1.8F, 6.0F).isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		*/
+		//? } else {
 		return new StairBlock(Blocks.STONE.defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		//? }
 	}
 
 	private static Block createVerticalSlabBlock() {
+		//? if >=1.20.4 {
+		/*
+		return new ExtendedShapeBlocks.VerticalSlab(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		*/
+		//? } else {
 		return new ExtendedShapeBlocks.VerticalSlab(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		//? }
 	}
 
 	private static Block createQuarterPieceBlock() {
+		//? if >=1.20.4 {
+		/*
+		return new ExtendedShapeBlocks.QuarterPiece(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		*/
+		//? } else {
 		return new ExtendedShapeBlocks.QuarterPiece(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		//? }
 	}
 
 	private static Block createVerticalQuarterPieceBlock() {
+		//? if >=1.20.4 {
+		/*
+		return new ExtendedShapeBlocks.VerticalQuarterPiece(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		*/
+		//? } else {
 		return new ExtendedShapeBlocks.VerticalQuarterPiece(BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning));
+		//? }
 	}
 
 	private static Block createVerticalStairsBlock() {
@@ -148,19 +202,47 @@ public final class ForgeBuildingBlocks {
 	}
 
 	private static Block createButtonBlock() {
+		//? if <1.19 {
+		/*
+		return new WaterloggedButtonBlock(controlProperties(Blocks.STONE_BUTTON));
+		*/
+		//? } else {
 		return new WaterloggedButtonBlock(controlProperties(Blocks.STONE_BUTTON), BlockSetType.STONE, 20, false);
+		//? }
 	}
 
 	private static Block createPressurePlateBlock() {
+		//? if <1.19 {
+		/*
+		return new WaterloggedPressurePlateBlock(PressurePlateBlock.Sensitivity.MOBS, controlProperties(Blocks.STONE_PRESSURE_PLATE));
+		*/
+		//? } else if >=1.20.4 {
+		/*
+		return new WaterloggedPressurePlateBlock(controlProperties(Blocks.STONE_PRESSURE_PLATE), BlockSetType.STONE);
+		*/
+		//? } else {
 		return new WaterloggedPressurePlateBlock(PressurePlateBlock.Sensitivity.MOBS, controlProperties(Blocks.STONE_PRESSURE_PLATE), BlockSetType.STONE);
+		//? }
 	}
 
 	private static BlockBehaviour.Properties shapeProperties() {
+		//? if >=1.20.4 {
+		/*
+		return BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning);
+		*/
+		//? } else {
 		return BlockBehaviour.Properties.copy(Blocks.STONE).strength(1.8F, 6.0F).noOcclusion().isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning);
+		//? }
 	}
 
 	private static BlockBehaviour.Properties controlProperties(Block vanillaBlock) {
+		//? if >=1.20.4 {
+		/*
+		return BlockBehaviour.Properties.ofFullCopy(vanillaBlock).strength(1.8F, 6.0F).isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning);
+		*/
+		//? } else {
 		return BlockBehaviour.Properties.copy(vanillaBlock).strength(1.8F, 6.0F).isValidSpawn(ForgeBuildingBlocks::neverAllowSpawning);
+		//? }
 	}
 
 	private static boolean neverAllowSpawning(BlockState state, BlockGetter world, net.minecraft.core.BlockPos pos, EntityType<?> type) {
@@ -173,7 +255,13 @@ public final class ForgeBuildingBlocks {
 
 	private static void scheduleWater(BlockState state, LevelAccessor world, BlockPos pos) {
 		if (state.getValue(BlockStateProperties.WATERLOGGED)) {
+			//? if <1.18 {
+			/*
+			world.getLiquidTicks().scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
+			*/
+			//? } else {
 			world.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
+			//? }
 		}
 	}
 
@@ -183,7 +271,17 @@ public final class ForgeBuildingBlocks {
 
 	private static class WaterloggedFenceGateBlock extends FenceGateBlock implements SimpleWaterloggedBlock {
 		private WaterloggedFenceGateBlock(Properties properties, WoodType woodType) {
+			//? if <1.19 {
+			/*
+			super(properties);
+			*/
+			//? } else if >=1.20.4 {
+			/*
+			super(woodType, properties);
+			*/
+			//? } else {
 			super(properties, woodType);
+			//? }
 			registerDefaultState(defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, false));
 		}
 
@@ -211,9 +309,23 @@ public final class ForgeBuildingBlocks {
 		}
 	}
 
+	//? if <1.19 {
+	/*
+	private static class WaterloggedButtonBlock extends net.minecraft.world.level.block.StoneButtonBlock implements SimpleWaterloggedBlock {
+		private WaterloggedButtonBlock(Properties properties) {
+			super(properties);
+	*/
+	//? } else if >=1.20.4 {
+	/*
+	private static class WaterloggedButtonBlock extends ButtonBlock implements SimpleWaterloggedBlock {
+		private WaterloggedButtonBlock(Properties properties, BlockSetType type, int ticksToStayPressed, boolean arrowsCanPress) {
+			super(type, ticksToStayPressed, properties);
+	*/
+	//? } else {
 	private static class WaterloggedButtonBlock extends ButtonBlock implements SimpleWaterloggedBlock {
 		private WaterloggedButtonBlock(Properties properties, BlockSetType type, int ticksToStayPressed, boolean arrowsCanPress) {
 			super(properties, type, ticksToStayPressed, arrowsCanPress);
+	//? }
 			registerDefaultState(defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, false));
 		}
 
@@ -243,8 +355,20 @@ public final class ForgeBuildingBlocks {
 	}
 
 	private static class WaterloggedPressurePlateBlock extends PressurePlateBlock implements SimpleWaterloggedBlock {
+		//? if <1.19 {
+		/*
+		private WaterloggedPressurePlateBlock(Sensitivity sensitivity, Properties properties) {
+			super(sensitivity, properties);
+		*/
+		//? } else if >=1.20.4 {
+		/*
+		private WaterloggedPressurePlateBlock(Properties properties, BlockSetType type) {
+			super(type, properties);
+		*/
+		//? } else {
 		private WaterloggedPressurePlateBlock(Sensitivity sensitivity, Properties properties, BlockSetType type) {
 			super(sensitivity, properties, type);
+		//? }
 			registerDefaultState(defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, false));
 		}
 

@@ -1,16 +1,33 @@
 package dev.hibari.door;
 
+//? if mtr4 {
+/*
+import org.mtr.mod.block.BlockPSDTop;
+*/
+//? } else {
 import mtr.block.BlockPSDTop;
+//? }
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+//? if <1.19 {
+/*
+import java.util.Random;
+*/
+//? } else {
 import net.minecraft.util.RandomSource;
+//? }
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+//? if >=1.20.4 {
+/*
+import net.minecraft.world.level.LevelReader;
+*/
+//? }
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -31,8 +48,20 @@ import static dev.hibari.door.EmergencyDoorShapes.collisionStep;
 
 /** The lower left cell drives both leaves. Only the part actually swinging into air occupies an extra cell. */
 public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {
+	//? if >=1.20.4 {
+	/*
+	@Override protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.HorizontalDirectionalBlock> codec() { return com.mojang.serialization.MapCodec.unit(this); }
+	*/
+	//? }
 	public static final EnumProperty<EmergencyDoorPart> PART = EnumProperty.create("part", EmergencyDoorPart.class);
 	public static final IntegerProperty STEP = IntegerProperty.create("step", 0, STEPS);
+	//? if <1.20 {
+	/*
+	@Override
+	public PushReaction getPistonPushReaction(BlockState state) { return PushReaction.BLOCK; }
+
+	*/
+	//? }
 	private static final int SYNC = UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE | UPDATE_SUPPRESS_DROPS;
 	private static final DoubleBlockHalf LOWER = DoubleBlockHalf.LOWER;
 	private static final DoubleBlockHalf UPPER = DoubleBlockHalf.UPPER;
@@ -40,7 +69,13 @@ public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {
 	private final boolean extension;
 
 	SwingEmergencyDoorBlock(EmergencyDoorSet doors, boolean extension) {
+		//? if <1.20 {
+		/*
+		super(Properties.of(net.minecraft.world.level.material.Material.METAL).strength(2).noOcclusion().dynamicShape(), doors.shapes.inset);
+		*/
+		//? } else {
 		super(Properties.of().strength(2).noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK), doors.shapes.inset);
+		//? }
 		this.doors = doors;
 		this.extension = extension;
 		registerDefaultState(defaultBlockState().setValue(PART, EmergencyDoorPart.LEFT)
@@ -72,7 +107,13 @@ public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {
 	}
 
 	@Override
+	//? if >=1.20.4 {
+	/*
+	public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+	*/
+	//? } else {
 	public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+	//? }
 		return new ItemStack(doors.item(state.getValue(PART)));
 	}
 
@@ -95,7 +136,13 @@ public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {
 	}
 
 	private boolean isCover(BlockState state, Direction facing) {
+		//? if mtr4 {
+		/*
+		return doors.cover != null && state.is(doors.cover) && state.getValue(BlockPSDTop.FACING.data) == facing;
+		*/
+		//? } else {
 		return doors.cover != null && state.is(doors.cover) && state.getValue(BlockPSDTop.FACING) == facing;
+		//? }
 	}
 
 	private boolean belongs(BlockState extra, BlockState body) {
@@ -125,12 +172,24 @@ public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {
 	}
 
 	@Override
+	//? if >=1.20.4 {
+	/*
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+	*/
+	//? } else {
 	public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+	//? }
 		if (extension && level instanceof ServerLevel server) {
 			BlockPos body = closedPosition(pos, state);
 			if (server.mayInteract(player, body) && belongs(state, level.getBlockState(body))) level.removeBlock(body, false);
 		}
+		//? if >=1.20.4 {
+		/*
+		return super.playerWillDestroy(level, pos, state, player);
+		*/
+		//? } else {
 		super.playerWillDestroy(level, pos, state, player);
+		//? }
 	}
 
 	@Override
@@ -142,15 +201,33 @@ public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {
 		BlockPos anchor = part.anchor(state.getValue(DOUBLE_BLOCK_HALF) == UPPER ? body.below() : body, facing);
 		Group group = new Group(anchor, facing, part.at(0));
 		if (!group.loaded(level) || !group.complete(level, user) || !group.clear(level, user, open)) {
+			//? if <1.19 {
+			/*
+			user.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.hibarirail.emergency_door_blocked"), true);
+			*/
+			//? } else {
 			user.displayClientMessage(Component.translatable("message.hibarirail.emergency_door_blocked"), true);
+			//? }
 			return;
 		}
 		group.apply(level, level.getBlockState(anchor).getValue(STEP), open);
+		//? if <1.18 {
+		/*
+		level.getBlockTicks().scheduleTick(anchor, doors.body, 1);
+		*/
+		//? } else {
 		level.scheduleTick(anchor, doors.body, 1);
+		//? }
 	}
 
 	@Override
+	//? if <1.19 {
+	/*
+	public void tick(BlockState state, ServerLevel level, BlockPos pos, Random random) {
+	*/
+	//? } else {
 	public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	//? }
 		EmergencyDoorPart part = state.getValue(PART);
 		if (extension || part.column != 0 || state.getValue(DOUBLE_BLOCK_HALF) != LOWER) return;
 		Group group = new Group(pos, state.getValue(FACING), part);
@@ -159,17 +236,35 @@ public class SwingEmergencyDoorBlock extends EmergencyDoorBlock {
 		int next = step + (open ? 1 : -1);
 		if (next < 0 || next > STEPS) return;
 		if (!group.loaded(level)) {
+			//? if <1.18 {
+			/*
+			level.getBlockTicks().scheduleTick(pos, this, 20);
+			*/
+			//? } else {
 			level.scheduleTick(pos, this, 20);
+			//? }
 			return;
 		}
 		if (!group.complete(level, null)) return;
 		if (!group.hasSwingSpace(level, next)) {
 			// A solid block may have been placed after the initial clearance check.
+			//? if <1.18 {
+			/*
+			level.getBlockTicks().scheduleTick(pos, this, 5);
+			*/
+			//? } else {
 			level.scheduleTick(pos, this, 5);
+			//? }
 			return;
 		}
 		group.apply(level, next, open);
+		//? if <1.18 {
+		/*
+		if (next != (open ? STEPS : 0)) level.getBlockTicks().scheduleTick(pos, this, 1);
+		*/
+		//? } else {
 		if (next != (open ? STEPS : 0)) level.scheduleTick(pos, this, 1);
+		//? }
 	}
 
 	private final class Group {

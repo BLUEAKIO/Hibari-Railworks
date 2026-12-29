@@ -209,7 +209,13 @@ final class LanzhouPsdRouteTextureCache {
 		if (base == null) {
 			try (InputStream input = TEXTURES.resources().getResource(
 					new ResourceLocation("hibarirail", "textures/block/railway/lanzhou-railway-platform-door/empty.png"))
+					//? if <1.19 {
+					/*
+					.getInputStream()) {
+					*/
+					//? } else {
 					.orElseThrow().open()) {
+					//? }
 				base = ImageIO.read(input);
 			} catch (Exception exception) {
 				throw new IllegalStateException("Missing Lanzhou glass cover base", exception);
@@ -222,7 +228,13 @@ final class LanzhouPsdRouteTextureCache {
 		if (font == null) {
 			try (InputStream input = TEXTURES.resources().getResource(
 					new ResourceLocation("hibarirail", "font/noto_sans_sc_regular.ttf"))
+					//? if <1.19 {
+					/*
+					.getInputStream()) {
+					*/
+					//? } else {
 					.orElseThrow().open()) {
+					//? }
 				font = Font.createFont(Font.TRUETYPE_FONT, input);
 			} catch (Exception exception) {
 				font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);

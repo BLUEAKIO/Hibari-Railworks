@@ -72,7 +72,13 @@ public final class LanzhouPsdTopRenderer extends BlockEntityRendererMapper<Lanzh
 		final boolean hasRoute = PsdRouteVisibility.hasRoute(platformId);
 		if (door) {
 			boolean lit = hasRoute && level.getBlockEntity(pos.below()) instanceof LanzhouPsdDoorBlockEntity leaf
+					//? if <1.20 {
+					/*
+					&& DoorLampClient.lit(level, pos.below(2), PsdLampRenderer.lit(((dev.hibari.mixin.mtr.DoorAccessor) (Object) leaf).hibarirail$open()));
+					*/
+					//? } else {
 					&& DoorLampClient.lit(level, pos.below(2), PsdLampRenderer.lit(leaf.getOpenValue()));
+					//? }
 			PsdLampRenderer.LANZHOU.render(facing, lit, matrices, buffers, light, overlay);
 		}
 		if (!hasRoute) return;

@@ -15,8 +15,20 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+//? if <1.18 {
+/*
+import net.minecraftforge.client.event.ModelRegistryEvent;
+
+*/
+//? } else if 1.18.2 {
+/*
+import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+*/
+//? } else {
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+//? }
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -28,6 +40,31 @@ public final class ForgeDoorClient {
 	private ForgeDoorClient() { }
 
 	@SubscribeEvent
+	//? if <1.18 {
+	/*
+	public static void additionalModels(ModelRegistryEvent event) {
+		MtrDoorRenderer.registerModels(net.minecraftforge.client.model.ModelLoader::addSpecialModel);
+		PsdLampRenderer.registerModels(net.minecraftforge.client.model.ModelLoader::addSpecialModel);
+		SwingEmergencyRenderer.registerModels(net.minecraftforge.client.model.ModelLoader::addSpecialModel);
+		HoshinoPsdDoorRenderer.registerModels(net.minecraftforge.client.model.ModelLoader::addSpecialModel);
+		net.minecraftforge.client.model.ModelLoader.addSpecialModel(LanzhouPsdDoorRenderer.LEFT_LOWER);
+		net.minecraftforge.client.model.ModelLoader.addSpecialModel(LanzhouPsdDoorRenderer.LEFT_UPPER);
+		net.minecraftforge.client.model.ModelLoader.addSpecialModel(LanzhouPsdDoorRenderer.RIGHT_LOWER);
+		net.minecraftforge.client.model.ModelLoader.addSpecialModel(LanzhouPsdDoorRenderer.RIGHT_UPPER);
+	*/
+	//? } else if 1.18.2 {
+	/*
+	public static void additionalModels(ModelRegistryEvent event) {
+		MtrDoorRenderer.registerModels(net.minecraftforge.client.model.ForgeModelBakery::addSpecialModel);
+		PsdLampRenderer.registerModels(net.minecraftforge.client.model.ForgeModelBakery::addSpecialModel);
+		SwingEmergencyRenderer.registerModels(net.minecraftforge.client.model.ForgeModelBakery::addSpecialModel);
+		HoshinoPsdDoorRenderer.registerModels(net.minecraftforge.client.model.ForgeModelBakery::addSpecialModel);
+		net.minecraftforge.client.model.ForgeModelBakery.addSpecialModel(LanzhouPsdDoorRenderer.LEFT_LOWER);
+		net.minecraftforge.client.model.ForgeModelBakery.addSpecialModel(LanzhouPsdDoorRenderer.LEFT_UPPER);
+		net.minecraftforge.client.model.ForgeModelBakery.addSpecialModel(LanzhouPsdDoorRenderer.RIGHT_LOWER);
+		net.minecraftforge.client.model.ForgeModelBakery.addSpecialModel(LanzhouPsdDoorRenderer.RIGHT_UPPER);
+	*/
+	//? } else {
 	public static void additionalModels(ModelEvent.RegisterAdditional event) {
 		MtrDoorRenderer.registerModels(event::register);
 		PsdLampRenderer.registerModels(event::register);
@@ -37,14 +74,27 @@ public final class ForgeDoorClient {
 		event.register(LanzhouPsdDoorRenderer.LEFT_UPPER);
 		event.register(LanzhouPsdDoorRenderer.RIGHT_LOWER);
 		event.register(LanzhouPsdDoorRenderer.RIGHT_UPPER);
+	//? }
 	}
 
 	@SubscribeEvent
 	public static void setup(FMLClientSetupEvent event) {
 		event.enqueueWork(() -> {
+			//? if <1.18 {
+			/*
+			MinecraftForge.EVENT_BUS.addListener((TickEvent.RenderTickEvent frame) -> {
+				if (frame.phase == TickEvent.Phase.START) PsdRenderBatch.begin(null);
+			*/
+			//? } else if 1.18.2 {
+			/*
+			MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent stage) -> {
+				if (stage.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) PsdRenderBatch.begin(stage.getFrustum());
+			*/
+			//? } else {
 			MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent stage) -> {
 				if (stage.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) PsdRenderBatch.begin(stage.getFrustum());
 				if (stage.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) PsdRenderBatch.finish();
+			//? }
 			});
 			MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent tick) -> {
 				if (tick.phase == TickEvent.Phase.END) PsdClientResources.tick();

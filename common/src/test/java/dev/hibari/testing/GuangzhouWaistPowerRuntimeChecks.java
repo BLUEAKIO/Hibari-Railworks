@@ -30,8 +30,11 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+//? if <1.19 {
+//? } else {
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+//? }
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -67,19 +70,49 @@ public final class GuangzhouWaistPowerRuntimeChecks {
 		if (finished || inAction) return; inAction = true; Minecraft client = Minecraft.getInstance();
 		try {
 			if (++totalTicks > 24000 || stage > 1 && ++ticks > 1600) throw new AssertionError("Waist power timeout at " + stage);
+			//? if <1.19 {
+			/*
+			MtrTestWorld.confirm(client, world);
 			switch (stage) {
+			*/
+			//? } else if 1.19.4 {
+			/*
+			MtrTestWorld.confirm(client, world); switch (stage) {
+			*/
+			//? } else {
+			switch (stage) {
+			//? }
 				case 0 -> {
+					//? if <1.19 {
+					//? } else {
 					if (client.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen screen) { screen.onClose(); return; }
+					//? }
 					if (!(client.screen instanceof TitleScreen) || client.getOverlay() != null) return;
 					check(client.gameDirectory.getCanonicalFile().toPath().equals(Path.of(System.getProperty("hibari.expectedGameDirectory")).toRealPath()), "isolated_game_directory");
 					checks.put("started_at_epoch_ms", started); checks.put("game_directory", client.gameDirectory.toString()); checks.put("user_saves_opened", false);
 					client.options.pauseOnLostFocus = false; client.options.hideGui = true;
+					//? if <1.18 {
+					/*
+					client.options.renderDistance = 6;  client.options.fov = 60;
+					*/
+					//? } else if 1.18.2 {
+					/*
+					client.options.renderDistance = 6; client.options.simulationDistance = 6; client.options.fov = 60;
+					*/
+					//? } else {
 					client.options.renderDistance().set(6); client.options.simulationDistance().set(6); client.options.fov().set(60);
+					//? }
 					world = "qa-waist-power-" + started; checks.put("world", world);
+					//? if <1.19 {
+					/*
+					MtrTestWorld.create(client, world); advance();
+					*/
+					//? } else {
 					client.createWorldOpenFlows().createFreshLevel(world,
 							new LevelSettings(world, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
 							new WorldOptions(12345, false, false), registries -> registries.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
 									.getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()); advance();
+					//? }
 				}
 				case 1 -> { if (inWorld()) { server(this::prepare); advance(); } }
 				case 2 -> {
@@ -113,13 +146,25 @@ public final class GuangzhouWaistPowerRuntimeChecks {
 					if (door(row.anchor(1)).waistSelection().index() != 1) return;
 					for (int i = 1; i < 6; i++) check(door(row.anchor(i)).waistSelection().index() == i, "removal_reindexes_" + i);
 					check(door(row.anchor(1)).waistSelection().layoutVersion() > originalVersion, "removal_updates_layout_version");
+					//? if <1.20 {
+					/*
+					server(() -> { setDoor(row, 0, true); player().getLevel().setBlockAndUpdate(row.anchor(1).below(), Blocks.REDSTONE_BLOCK.defaultBlockState()); }); advance();
+					*/
+					//? } else {
 					server(() -> { setDoor(row, 0, true); player().serverLevel().setBlockAndUpdate(row.anchor(1).below(), Blocks.REDSTONE_BLOCK.defaultBlockState()); }); advance();
+					//? }
 				}
 				case 8 -> {
 					if (!ready(70) || !matches(true, false)) return; verify(true, false, "insertion_restores_order");
 					check(door(ROWS.get(0).anchor(1)).getDoorOpenValue() == BlockPSDAPGDoorBase.MAX_OPEN_VALUE, "open_door_keeps_warning");
 					capture("open-warning-and-fixed-stickers.png");
+					//? if <1.20 {
+					/*
+					server(() -> { player().getLevel().setBlockAndUpdate(ROWS.get(0).anchor(1).below(), Blocks.STONE.defaultBlockState()); camera(ROWS.get(0).anchor(1), true); }); advance();
+					*/
+					//? } else {
 					server(() -> { player().serverLevel().setBlockAndUpdate(ROWS.get(0).anchor(1).below(), Blocks.STONE.defaultBlockState()); camera(ROWS.get(0).anchor(1), true); }); advance();
+					//? }
 				}
 				case 9 -> {
 					if (!ready(50)) return; verify(true, false, "back_side_same_warning"); capture("closed-back.png");
@@ -129,12 +174,24 @@ public final class GuangzhouWaistPowerRuntimeChecks {
 					if (!reload.isDone()) return; reload.join();
 					if (client.getOverlay() != null) { settled = 0; return; }
 					if (++settled < 30) return; verify(true, false, "resource_reload_keeps_selection"); capture("after-resource-reload.png");
+					//? if <1.20 {
+					/*
+					server(() -> player().teleportTo(player().getLevel(), 1500, 80, 1500, 0, 0)); advance();
+					*/
+					//? } else {
 					server(() -> player().teleportTo(player().serverLevel(), 1500, 80, 1500, 0, 0)); advance();
+					//? }
 				}
 				case 11 -> {
 					if (!ready(400)) return;
 					server(() -> {
+						//? if <1.20 {
+						/*
+						var level = player().getLevel(); Row row = ROWS.get(0);
+						*/
+						//? } else {
 						var level = player().serverLevel(); Row row = ROWS.get(0);
+						//? }
 						check(!level.hasChunkAt(row.first()), "actual_server_chunk_unloaded");
 						var layout = GuangzhouWaistLayouts.get(level).layout(GuangzhouWaistLayouts.Row.of(P, row.first(), row.facing()));
 						check(layout.anchors().size() == 6 && layout.index(row.anchor(1)) == 2, "unloaded_row_retains_saved_indices");
@@ -143,21 +200,71 @@ public final class GuangzhouWaistPowerRuntimeChecks {
 				}
 				case 12 -> {
 					if (!ready(100) || !matches(true, false)) return; verify(true, false, "chunk_reload_keeps_order"); capture("after-chunk-reload.png");
+					//? if <1.20 {
+					/*
+					server(() -> { RailwayData.getInstance(player().getLevel()).setDirty(); player().getLevel().getDataStorage().save(); }); advance();
+					*/
+					//? } else {
 					server(() -> { RailwayData.getInstance(player().serverLevel()).setDirty(); player().serverLevel().getDataStorage().save(); }); advance();
+					//? }
 				}
 				case 13 -> {
 					if (!ready(20) || written.get() != captures.size()) return;
+					//? if <1.19 {
+					/*
+					client.level.disconnect(); client.clearLevel(new GenericDirtMessageScreen(new net.minecraft.network.chat.TranslatableComponent("menu.savingLevel"))); client.setScreen(new TitleScreen()); advance();
+					*/
+					//? } else {
 					client.level.disconnect(); client.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel"))); client.setScreen(new TitleScreen()); advance();
+					//? }
 				}
 				case 14 -> {
 					if (!(client.screen instanceof TitleScreen) || client.getSingleplayerServer() != null) return;
 					check(world.startsWith("qa-waist-power-") && Files.isRegularFile(client.gameDirectory.toPath().resolve("saves").resolve(world).resolve("level.dat")), "only_owned_world_reopened");
+					//? if <1.19 {
+					/*
+					client.loadLevel(world); advance();
+					*/
+					//? } else {
 					client.createWorldOpenFlows().loadLevel(new TitleScreen(), world); advance();
+					//? }
 				}
 				case 15 -> {
 					if (!inWorld() || ticks < 100 || !matches(true, false)) return; verify(true, false, "actual_world_reopen_keeps_power_and_order"); capture("after-world-reopen.png"); advance();
 				}
 				case 16 -> {
+                //? if <1.20 {
+                /*
+                    MtrDoorChecks.creative(); check(true, "creative_facilities");
+                    server(() -> MtrDoorChecks.place(player())); advance();
+                }
+                case 17 -> {
+                    if (!ready(50)) return;
+                    MtrDoorChecks.verify(client.level, true); check(true, "six_styles_placed_and_powered"); capture("six-open.png");
+                    server(() -> {
+                        var level = player().getLevel();
+                        MtrDoorChecks.control(level, 0); MtrDoorChecks.verify(level, true);
+                        check(true, "redstone_overrides_mtr_close"); MtrDoorChecks.lock(level, true);
+                    }); advance();
+                }
+                case 18 -> {
+                    if (!ready(40)) return;
+                    MtrDoorChecks.verify(client.level, false); check(true, "lock_closes_both_leaves"); capture("six-closed.png");
+                    server(() -> {
+                        var level = player().getLevel(); MtrDoorChecks.lock(level, false);
+                        MtrDoorChecks.control(level, BlockPSDAPGDoorBase.MAX_OPEN_VALUE);
+                    }); advance();
+                }
+                case 19 -> {
+                    if (!ready(40)) return;
+                    MtrDoorChecks.verify(client.level, true); check(true, "mtr_open_synced");
+                    server(() -> MtrDoorChecks.control(player().getLevel(), 0)); advance();
+                }
+                case 20 -> {
+                    if (!ready(40)) return;
+                    MtrDoorChecks.verify(client.level, false); check(true, "mtr_close_synced");
+                */
+                //? }
 					if (written.get() != captures.size()) return;
 					for (String name : captures) { Path file = output.resolve("screenshots").resolve(name); check(Files.isRegularFile(file) && Files.getLastModifiedTime(file).toMillis() >= started, "fresh_" + name); }
 					checks.put("screenshots", List.copyOf(captures)); finish(null);
@@ -167,7 +274,13 @@ public final class GuangzhouWaistPowerRuntimeChecks {
 	}
 
 	private void prepare() {
+		//? if <1.20 {
+		/*
+		var level = player().getLevel();
+		*/
+		//? } else {
 		var level = player().serverLevel();
+		//? }
 		level.setDefaultSpawnPos(new BlockPos(2000, 80, 2000), 0);
 		level.setDayTime(6000); level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
 		for (int x = -7; x < 80; x++) for (int z = -8; z < 38; z++) level.setBlock(new BlockPos(x, 79, z), Blocks.STONE.defaultBlockState(), 2);
@@ -203,13 +316,31 @@ public final class GuangzhouWaistPowerRuntimeChecks {
 		camera(ROWS.get(0).anchor(2), false);
 	}
 	private static void addPlatform(RailwayData railway, long id, BlockPos start, BlockPos end, RailAngle angle) {
+		//? if <1.20 {
+		/*
+		RailwayData.addRail(MtrTestWorld.rails(railway), railway.platforms, railway.sidings, TransportMode.TRAIN, start, end,
+		*/
+		//? } else {
 		RailwayData.addRail(railway.getRailsMap(), railway.platforms, railway.sidings, TransportMode.TRAIN, start, end,
+		//? }
 				new Rail(start, angle, end, angle.getOpposite(), RailType.PLATFORM, TransportMode.TRAIN), id);
+		//? if <1.20 {
+		/*
+		RailwayData.addRail(MtrTestWorld.rails(railway), railway.platforms, railway.sidings, TransportMode.TRAIN, end, start,
+		*/
+		//? } else {
 		RailwayData.addRail(railway.getRailsMap(), railway.platforms, railway.sidings, TransportMode.TRAIN, end, start,
+		//? }
 				new Rail(end, angle.getOpposite(), start, angle, RailType.PLATFORM, TransportMode.TRAIN), 0);
 	}
 	private static void setDoor(Row row, int i, boolean exists) {
+		//? if <1.20 {
+		/*
+		var level = player().getLevel();
+		*/
+		//? } else {
 		var level = player().serverLevel();
+		//? }
 		for (int leaf = 0; leaf < 2; leaf++) {
 			BlockPos lower = row.anchor(i).relative(row.facing().getClockWise(), leaf);
 			for (int h = 0; h < 3; h++) {
@@ -260,12 +391,25 @@ public final class GuangzhouWaistPowerRuntimeChecks {
 		return Minecraft.getInstance().level.getBlockEntity(pos) instanceof GuangzhouPsdDoorBlockEntity door ? door : null;
 	}
 	private static void camera(BlockPos pos, boolean back) {
+		//? if <1.20 {
+		/*
+		player().teleportTo(player().getLevel(), pos.getX() + 1, 80, back ? 6 : -5, back ? 180 : 0, 7);
+		*/
+		//? } else {
 		player().teleportTo(player().serverLevel(), pos.getX() + 1, 80, back ? 6 : -5, back ? 180 : 0, 7);
+		//? }
 	}
 	private static ServerPlayer player() { Minecraft client = Minecraft.getInstance(); return client.getSingleplayerServer().getPlayerList().getPlayer(client.player.getUUID()); }
 	private boolean inWorld() { var client = Minecraft.getInstance(); return client.player != null && client.level != null && client.screen == null; }
+	//? if <1.20 {
+	/*
+	private void server(Runnable action) { pending = CompletableFuture.runAsync(() -> { action.run(); actionTick = player().getLevel().getGameTime(); }, Minecraft.getInstance().getSingleplayerServer()); }
+	private boolean ready(int delay) { if (!pending.isDone()) return false; pending.join(); return ticks >= delay && player().getLevel().getGameTime() - actionTick >= delay; }
+	*/
+	//? } else {
 	private void server(Runnable action) { pending = CompletableFuture.runAsync(() -> { action.run(); actionTick = player().serverLevel().getGameTime(); }, Minecraft.getInstance().getSingleplayerServer()); }
 	private boolean ready(int delay) { if (!pending.isDone()) return false; pending.join(); return ticks >= delay && player().serverLevel().getGameTime() - actionTick >= delay; }
+	//? }
 	private void capture(String name) throws Exception { Files.createDirectories(output); captures.add(name); Screenshot.grab(output.toFile(), name, Minecraft.getInstance().getMainRenderTarget(), ignored -> written.incrementAndGet()); }
 	private void check(boolean valid, String name) { if (!valid) throw new AssertionError(name); checks.put(name, true); }
 	private void advance() throws Exception { stage++; ticks = 0; checks.put("success", false); checks.put("stage", stage); write(); }

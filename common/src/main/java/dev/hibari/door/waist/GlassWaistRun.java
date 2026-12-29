@@ -1,6 +1,12 @@
 package dev.hibari.door.waist;
 
+//? if mtr4 {
+/*
+import org.mtr.mod.block.IBlock.EnumSide;
+*/
+//? } else {
 import mtr.block.IBlock.EnumSide;
+//? }
 
 import java.util.function.IntFunction;
 

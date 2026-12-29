@@ -1,7 +1,13 @@
 package dev.hibari.client.render;
 
 import dev.hibari.client.StationCodeDisplay;
+//? if <1.18 {
+/*
+import org.slf4j.LoggerFactory;
+*/
+//? } else {
 import com.mojang.logging.LogUtils;
+//? }
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -129,7 +135,13 @@ final class GuangzhouPsdTextureCache {
 					throw failure;
 				} catch (Exception failure) {
 					closeImages(images);
+					//? if <1.18 {
+					/*
+					LoggerFactory.getLogger(GuangzhouPsdTextureCache.class).error("Could not compose Guangzhou PSD texture", failure);
+					*/
+					//? } else {
 					LogUtils.getLogger().error("Could not compose Guangzhou PSD texture", failure);
+					//? }
 					return null;
 				}
 			}, WORKER);
@@ -246,7 +258,13 @@ final class GuangzhouPsdTextureCache {
 		try {
 			images = job.result.join();
 		} catch (RuntimeException failure) {
+			//? if <1.18 {
+			/*
+			LoggerFactory.getLogger(GuangzhouPsdTextureCache.class).error("Guangzhou PSD worker failed", failure);
+			*/
+			//? } else {
 			LogUtils.getLogger().error("Guangzhou PSD worker failed", failure);
+			//? }
 			images = null;
 		}
 		if (images == null) {
@@ -279,7 +297,13 @@ final class GuangzhouPsdTextureCache {
 			TILES.release(id);
 			job.discard();
 			FAILED.put(spec, tick + 100);
+			//? if <1.18 {
+			/*
+			LoggerFactory.getLogger(GuangzhouPsdTextureCache.class).error("Could not register Guangzhou PSD texture", failure);
+			*/
+			//? } else {
 			LogUtils.getLogger().error("Could not register Guangzhou PSD texture", failure);
+			//? }
 			return true;
 		}
 		job.tiles[index] = new Tile(id, image.getHeight());
@@ -1178,7 +1202,13 @@ final class GuangzhouPsdTextureCache {
 		// The offline sign preview runs without a Minecraft resource manager.
 		if (resources == null) return new Font(Font.SANS_SERIF, Font.PLAIN, 20);
 		try (InputStream stream = resources.getResource(
+				//? if <1.19 {
+				/*
+				new ResourceLocation("hibarirail", path)).getInputStream()) {
+				*/
+				//? } else {
 				new ResourceLocation("hibarirail", path)).orElseThrow().open()) {
+				//? }
 			return Font.createFont(Font.TRUETYPE_FONT, stream);
 		} catch (Exception exception) {
 			return new Font(Font.SANS_SERIF, Font.PLAIN, 20);

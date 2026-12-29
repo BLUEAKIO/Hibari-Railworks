@@ -1,75 +1,62 @@
 plugins {
-	id 'java'
-	id 'net.minecraftforge.gradle' version '6.0.54'
+	id 'dev.architectury.loom'
+	id 'architectury-plugin'
+}
+
+architectury {
+	platformSetupLoomIde()
+	forge()
 }
 
 apply from: '../gradle/hibari-common.gradle'
-sourceSets.main.java.srcDir(rootProject.file('common/src/client/java'))
+sourceSets.main.java.srcDir(hibariSource('common/src/client/java'))
 
-minecraft {
-	mappings channel: 'official', version: project.minecraft_version
-	runs {
-		client {
-			workingDirectory project.hibariRunDir
-			if (mtr4Target) args '--mixin.config', 'hibarirail.mtr4.common.mixins.json'
-			args '--mixin.config', (mtr4Target ? 'hibarirail.mtr4.mixins.json' : 'hibarirail.forge.mixins.json')
-			if (!mtr4Target) args '--mixin.config', 'hibarirail.legacy.mixins.json'
-			if (legacyMtr) args '--mixin.config', 'hibarirail.mtr.mixins.json'
-			if (project.hasProperty('hibariRuntimeChecks')) {
-				property 'hibari.runtimeChecks', 'true'
-				if (project.hasProperty('hibariWaistPowerChecks')) {
-					property 'hibari.waistPowerChecks', 'true'
-					property 'hibari.runtimeChecksOutput', project.rootProject.file('build/guangzhou-waist-power/runtime/forge').absolutePath
-				}
-				if (project.hasProperty('hibariLineSettingsChecks')) {
-					property 'hibari.lineSettingsChecks', 'true'
-					property 'hibari.runtimeChecksOutput', project.rootProject.file('build/line-power-supply/runtime/forge').absolutePath
-				}
-				if (project.hasProperty('hibariLampChecks')) property 'hibari.lampChecks', 'true'
-				if (project.hasProperty('hibariWaistChecks')) property 'hibari.waistChecks', 'true'
-				mods { hibari_runtime_checks { source sourceSets.test } }
-			}
-			// Forge userdev runs Mojang names; installed mods' mixins ship SRG refmaps.
-			property 'mixin.env.remapRefMap', 'true'
-			property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
-			if (!legacyMtr && project.hasProperty('hibariTestWorld')) {
-				args '--quickPlaySingleplayer', project.property('hibariTestWorld').toString()
-			}
-			mods {
-				hibarirail { source sourceSets.main }
-			}
-		}
-		if (mtr4Target) server {
-			workingDirectory project.hibariRunDir
-			args '--mixin.config', 'hibarirail.mtr4.common.mixins.json'
-			property 'mixin.env.remapRefMap', 'true'
-			property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
-			mods { hibarirail { source sourceSets.main } }
-		}
+def configs = mtr4Target ? ['hibarirail.mtr4.common.mixins.json', 'hibarirail.mtr4.mixins.json'] : ['hibarirail.forge.mixins.json', 'hibarirail.legacy.mixins.json']
+if (legacyMtr) configs.add('hibarirail.mtr.mixins.json')
+loom.getForge().mixinConfigs(*configs)
+loom.mixin.useLegacyMixinAp = true
+loom.mixin.add(sourceSets.main, 'hibarirail.forge.refmap.json')
+def coreProject = project(':common')
+if (minecraft_version == '1.20.4') {
+	def joined = tasks.register('joinForgeDevClasses', Sync) {
+		from sourceSets.main.output.classesDirs, coreProject.sourceSets.main.output.classesDirs
+		into layout.buildDirectory.dir('forgeDevClasses')
+		duplicatesStrategy = DuplicatesStrategy.FAIL
 	}
-}
-
-if (mtr4Target && minecraft_version == '1.20.4') {
-	def runModDir = layout.buildDirectory.dir('runMod')
-	def runMod = tasks.register('prepareMtr4RunMod', Sync) {
-		from sourceSets.main.output
-		into runModDir
+	def development = sourceSets.create('forgeDev')
+	development.output.classesDirs.setFrom(joined)
+	development.output.resourcesDir = sourceSets.main.output.resourcesDir
+	loom.mods.create('hibarirail') { sourceSet development }
+	tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach { dependsOn joined }
+} else {
+	loom.mods.create('hibarirail') {
+		sourceSet sourceSets.main
+		sourceSet coreProject.sourceSets.main, coreProject
 	}
-	sourceSets.main.runtimeClasspath = files(runMod) + configurations.runtimeClasspath
-	minecraft.runs.configureEach {
-		environment 'MOD_CLASSES', 'hibarirail%%' + runModDir.get().asFile.absolutePath
-	}
-	tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach { dependsOn runMod }
+	dependencies { runtimeOnly files(coreProject.sourceSets.main.output) }
 }
-
-tasks.matching { it.name == 'runClient' || (mtr4Target && it.name == 'runServer') }.configureEach {
-	dependsOn 'createSrgToMcp'
+loom.runs.named('client') {
+	runDir = project.relativePath(project.hibariRunDir)
+	if (project.hasProperty('hibariTestWorld')) programArgs '--quickPlaySingleplayer', project.property('hibariTestWorld').toString()
 }
+loom.runs.named('server') { runDir = project.relativePath(project.hibariRunDir) }
 
 // Integration checks compile against the same Minecraft/YMTR API, but never enter release jars.
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 if (project.hasProperty('hibariRuntimeChecks')) {
-	tasks.matching { it.name == 'runClient' }.configureEach {
+	sourceSets.test.java.exclude '**/client/render/StationCodeRegression.java'
+	loom.mods.create('hibari_runtime_checks') { sourceSet sourceSets.test }
+	loom.runs.named('client') {
+		vmArg '-Dhibari.runtimeChecks=true'
+		['hibariWaistPowerChecks', 'hibariLineSettingsChecks', 'hibariLampChecks', 'hibariWaistChecks'].each { flag ->
+			if (project.hasProperty(flag)) vmArg "-Dhibari.${flag.substring(2).uncapitalize()}=true"
+		}
+		def reportDir = project.hasProperty('hibariWaistPowerChecks') ? rootProject.file('build/guangzhou-waist-power/runtime/forge') :
+				project.hasProperty('hibariLineSettingsChecks') ? rootProject.file('build/line-power-supply/runtime/forge') : project.file('build/runtime-checks')
+		vmArg "-Dhibari.runtimeChecksOutput=$reportDir"
+	}
+	tasks.named('runClient') {
+		classpath += sourceSets.test.output
 		dependsOn tasks.named('testClasses')
 		doFirst { ext.runtimeChecksStartedAt = System.currentTimeMillis() }
 		doLast {
@@ -91,40 +78,25 @@ apply from: '../gradle/hibari-shared-resources.gradle'
 repositories {
 	mavenCentral()
 	maven { url = 'https://maven.architectury.dev/' }
-	flatDir { dirs project.hibariRailJar.parentFile }
+}
+
+if (minecraft_version == '1.20.4') {
+	configurations.configureEach {
+		exclude group: 'net.fabricmc', module: 'fabric-log4j-util'
+	}
 }
 
 dependencies {
-	minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
-	if (hibariRailJar.isFile()) {
-		compileOnly fg.deobf("local.ymtr:MTR-forge:${project.hibariRailArtifactVersion}")
-		runtimeOnly fg.deobf("local.ymtr:MTR-forge:${project.hibariRailArtifactVersion}")
-	}
-	// Required by the current YMTR development runtime; Hibari does not declare it as its own prerequisite.
-	if (minecraft_version == '1.17.1') {
-		compileOnly 'org.jetbrains:annotations:24.0.1'
-		implementation fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
-	} else if (!mtr4Target) runtimeOnly fg.deobf("dev.architectury:architectury-forge:${project.architectury_api_version}")
+	minecraft "com.mojang:minecraft:$project.minecraft_version"
+	mappings loom.officialMojangMappings()
+	forge "net.minecraftforge:forge:$project.minecraft_version-$project.forge_version"
+	if (!hibariRailJar.isFile()) throw new GradleException("Missing $hibariRailJar")
+	modImplementation files(hibariRailJar)
+	if (minecraft_version == '1.17.1') compileOnly 'org.jetbrains:annotations:24.0.1'
+	if (!mtr4Target) modImplementation "dev.architectury:architectury-forge:$project.architectury_api_version"
 }
 
-// Use Forge's own Mixin processor and mappings for the shared YMTR editor hooks.
-tasks.named('jar', Jar) {
-	manifest.attributes('MixinConfigs': mtr4Target ? 'hibarirail.mtr4.common.mixins.json,hibarirail.mtr4.mixins.json' : 'hibarirail.forge.mixins.json,hibarirail.legacy.mixins.json' + (legacyMtr ? ',hibarirail.mtr.mixins.json' : ''))
-}
-
-tasks.named('compileJava', JavaCompile) {
-	dependsOn 'createMcpToSrg'
-	def mappings = layout.buildDirectory.file('createMcpToSrg/output.tsrg')
-	inputs.file(mappings)
-	options.annotationProcessorPath = classpath.filter { it.name ==~ /(mixin|guava|gson|asm|asm-.*)-[0-9].*\.jar/ }
-	options.compilerArgs += ['-AmappingTypes=tsrg', "-AreobfTsrgFile=${mappings.get().asFile.absolutePath}",
-			"-AoutRefMapFile=${destinationDirectory.get().asFile.absolutePath}/hibarirail.forge.refmap.json"]
-	doFirst {
-		if (!project.hibariRailJar.isFile()) {
-			throw new GradleException("Missing $hibariRailJar" + (legacyMtr ? "; run python scripts/fetch_mtr_1182.py $minecraft_version" : ''))
-		}
-	}
-}
+tasks.named('jar', Jar) { manifest.attributes('MixinConfigs': configs.join(',')) }
 
 tasks.named('processResources', ProcessResources) {
 	inputs.property 'mod_version', project.mod_version

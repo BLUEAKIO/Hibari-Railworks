@@ -61,7 +61,13 @@ public final class StationCodeClient {
 	public static boolean isReady() { return CODES.isReady(); }
 
 	@SubscribeEvent
+	//? if <1.19 {
+	/*
+	public static void loggedOut(ClientPlayerNetworkEvent.LoggedOutEvent event) { CODES.apply(null); }
+	*/
+	//? } else {
 	public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) { CODES.apply(null); }
+	//? }
 
 	public static void apply(CompoundTag snapshot) { CODES.apply(snapshot); }
 }

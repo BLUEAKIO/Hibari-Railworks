@@ -81,7 +81,13 @@ public final class PsdItem extends Item {
 			for (int y = 0; y < height; y++) {
 				final BlockPos target = column.above(y);
 				if (!level.isInWorldBounds(target) || !level.getWorldBorder().isWithinBounds(target)
+						//? if <1.19 {
+						/*
+						|| !level.getBlockState(target).getMaterial().isReplaceable()) return InteractionResult.FAIL;
+						*/
+						//? } else {
 						|| !level.getBlockState(target).canBeReplaced()) return InteractionResult.FAIL;
+						//? }
 				if (player != null && (!((ServerLevel) level).mayInteract(player, target)
 						|| !player.mayUseItemAt(target, context.getClickedFace(), context.getItemInHand()))) {
 					return InteractionResult.FAIL;

@@ -109,7 +109,13 @@ public final class GuangzhouDoorWaistRenderer {
 	private static Model geometryFor(boolean right) {
 		return GEOMETRY.computeIfAbsent(right, side -> {
 			ResourceLocation model = new ResourceLocation("hibarirail", GuangzhouDoorWaist.geometryPath(side));
+			//? if <1.19 {
+			/*
+			try (var reader = new java.io.InputStreamReader(Minecraft.getInstance().getResourceManager().getResource(model).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)) {
+			*/
+			//? } else {
 			try (var reader = Minecraft.getInstance().getResourceManager().getResourceOrThrow(model).openAsReader()) {
+			//? }
 				DoorWaistGeometry geometry = DoorWaistGeometry.parse(reader);
 				Map<String, ResourceLocation> fixed = new HashMap<>();
 				geometry.textures().forEach((name, path) -> fixed.put(name, new ResourceLocation(path)));

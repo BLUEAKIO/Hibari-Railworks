@@ -65,7 +65,13 @@ public final class LinePowerSupplyRegression {
 		storage.set("hibarirail_station_codes", codes);
 		storage.save();
 		final CompoundTag disk = storage.readTagFromDisk("hibarirail_station_codes",
+				//? if <1.18 {
+				/*
+				SharedConstants.getCurrentVersion().getWorldVersion());
+				*/
+				//? } else {
 				SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+				//? }
 		check(disk != null && StationCodes.load(disk.getCompound("data")).powerSupply(largeId) == LinePowerSupply.THIRD_RAIL,
 				"large route IDs and supply choices survive actual disk writes");
 		System.out.println("Hibari line power-supply regressions passed");

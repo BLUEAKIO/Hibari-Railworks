@@ -5,7 +5,13 @@ import dev.hibari.client.network.StationCodeClient;
 import dev.hibari.door.EmergencyDoorTopBlockEntity;
 import dev.hibari.door.HibariRailworksFacilities;
 import dev.hibari.HibariRailworksMod;
+//? if <1.19 {
+/*
+import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
+*/
+//? } else {
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+//? }
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
@@ -39,16 +45,31 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 
 	private static <T extends BlockEntity> void registerRenderer(BlockEntityType<T> type,
 			BlockEntityRendererProvider<T> provider) {
+		//? if <1.19 {
+		/*
+		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(type, provider);
+		*/
+		//? } else {
 		BlockEntityRenderers.register(type, provider);
+		//? }
 		final BlockEntityType<T> old = HibariRailworksFacilities.oldType(type);
+		//? if <1.19 {
+		/*
+		if (old != null) net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(old, provider);
+		*/
+		//? } else {
 		if (old != null) BlockEntityRenderers.register(old, provider);
+		//? }
 	}
 
 	@Override
 	public void onInitializeClient() {
 		StationCodeClient.register();
 		WorldRenderEvents.AFTER_ENTITIES.register(context -> PsdRenderBatch.begin(context.frustum()));
+		//? if <1.19 {
+		//? } else {
 		WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> PsdRenderBatch.finish());
+		//? }
 		ClientTickEvents.END_CLIENT_TICK.register(client -> PsdClientResources.tick());
 		ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
 			@Override
@@ -61,6 +82,18 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 				PsdClientResources.reload();
 			}
 		});
+		//? if <1.19 {
+		/*
+		ModelLoadingRegistry.INSTANCE.registerModelProvider((manager, output) -> {
+			MtrDoorRenderer.registerModels(output);
+			HoshinoPsdDoorRenderer.registerModels(output);
+			PsdLampRenderer.registerModels(output);
+			SwingEmergencyRenderer.registerModels(output);
+			java.util.List.of(LanzhouPsdDoorRenderer.LEFT_LOWER, LanzhouPsdDoorRenderer.LEFT_UPPER,
+					LanzhouPsdDoorRenderer.RIGHT_LOWER, LanzhouPsdDoorRenderer.RIGHT_UPPER).forEach(output);
+
+		*/
+		//? } else {
 		ModelLoadingPlugin.register(context -> {
 			MtrDoorRenderer.registerModels(context::addModels);
 			HoshinoPsdDoorRenderer.registerModels(context::addModels);
@@ -69,6 +102,7 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 			context.addModels(LanzhouPsdDoorRenderer.LEFT_LOWER, LanzhouPsdDoorRenderer.LEFT_UPPER,
 					LanzhouPsdDoorRenderer.RIGHT_LOWER, LanzhouPsdDoorRenderer.RIGHT_UPPER);
 			context.modifyModelAfterBake().register((model, bakeContext) -> DoorGlassModels.wrap(bakeContext.id(), model));
+		//? }
 		});
 		putLayer(HibariRailworksFacilities.PSD_DOOR_BLOCK, RenderType.cutout());
 		putLayer(HibariRailworksFacilities.PSD_GLASS_BLOCK, RenderType.cutout());
@@ -102,7 +136,13 @@ public final class YmtrClientInitializer implements ClientModInitializer {
 		putLayer(HibariRailworksFacilities.APG_GLASS_END_BLOCK, RenderType.cutout());
 		registerRenderer(HibariRailworksFacilities.MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> new MtrDoorRenderer<>());
+		//? if <1.19 {
+		/*
+		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(mtr.BlockEntityTypes.PSD_TOP_TILE_ENTITY.get(),
+		*/
+		//? } else {
 		BlockEntityRenderers.register(mtr.BlockEntityTypes.PSD_TOP_TILE_ENTITY.get(),
+		//? }
 				context -> new RenderPSDTop(context.getBlockEntityRenderDispatcher()));
 		registerRenderer(HibariRailworksFacilities.HOSHINO_PSD_DOOR_BLOCK_ENTITY_TYPE,
 				context -> new HoshinoPsdDoorRenderer<>());

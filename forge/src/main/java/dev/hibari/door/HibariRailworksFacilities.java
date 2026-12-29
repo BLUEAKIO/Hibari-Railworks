@@ -1,14 +1,27 @@
 package dev.hibari.door;
 
 import net.minecraftforge.eventbus.api.IEventBus;
+//? if <1.19 {
+/*
+import dev.hibari.forge.FacilityRegistration;
+
+*/
+//? } else {
 import net.minecraftforge.registries.RegisterEvent;
 import net.minecraft.core.registries.Registries;
+//? }
 
 import dev.hibari.door.number.DoorNumberToolItem;
 import dev.hibari.item.UtilityKeyItem;
 
 import net.minecraft.core.Registry;
+//? if <1.19 {
+/*
+import net.minecraft.core.Registry;
+*/
+//? } else {
 import net.minecraft.core.registries.BuiltInRegistries;
+//? }
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -260,7 +273,13 @@ public final class HibariRailworksFacilities {
 		if (replacementItem == null) return stack;
 		// Forge serialization also retains capability data, not just the vanilla item tag.
 		final var saved = stack.serializeNBT();
+		//? if <1.19 {
+		/*
+		saved.putString("id", Registry.ITEM.getKey(replacementItem).toString());
+		*/
+		//? } else {
 		saved.putString("id", BuiltInRegistries.ITEM.getKey(replacementItem).toString());
+		//? }
 		final ItemStack replacement = ItemStack.of(saved);
 		replacement.setCount(stack.getCount());
 		return replacement;
@@ -275,10 +294,22 @@ public final class HibariRailworksFacilities {
 	}
 
 	private static <T> void registerRenamed(Registry<T> registry, String path, T value) {
+		//? if <1.19 {
+		/*
+		if (!currentEvent.equals(registry)) return;
+		*/
+		//? } else {
 		if (!currentEvent.getRegistryKey().equals(registry.key())) return;
+		//? }
 		final String oldPath = "legacy_main_" + path.substring(4);
 		final ResourceLocation previous = new ResourceLocation("hibarirail", oldPath);
+		//? if <1.19 {
+		/*
+		if (registry == Registry.BLOCK) {
+		*/
+		//? } else {
 		if (registry == BuiltInRegistries.BLOCK) {
+		//? }
 			final Block primary = (Block) value;
 			final Block old;
 			try {
@@ -288,39 +319,76 @@ public final class HibariRailworksFacilities {
 			}
 			OLD_BLOCKS.put(primary, old);
 			PRIMARY_BLOCKS.put(old, primary);
+		//? if <1.19 {
+		/*
+			defer(Registry.BLOCK, previous, old);
+		} else if (registry == Registry.BLOCK_ENTITY_TYPE) {
+		*/
+		//? } else {
 			defer(BuiltInRegistries.BLOCK, previous, old);
 		} else if (registry == BuiltInRegistries.BLOCK_ENTITY_TYPE) {
+		//? }
 			final BlockEntityType<?> primary = (BlockEntityType<?>) value;
 			final BlockEntityType<?> old = oldTypeFor(primary);
 			OLD_TYPES.put(primary, old);
+		//? if <1.19 {
+		/*
+			defer(Registry.BLOCK_ENTITY_TYPE, previous, old);
+		} else if (registry == Registry.ITEM) {
+		*/
+		//? } else {
 			defer(BuiltInRegistries.BLOCK_ENTITY_TYPE, previous, old);
 		} else if (registry == BuiltInRegistries.ITEM) {
+		//? }
 			final Item primary = (Item) value;
 			if (!(primary instanceof PsdItem item)) throw new IllegalStateException("Unsupported old door item " + oldPath);
 			final Item old = item.legacyCopy(OLD_BLOCKS::get);
 			OLD_ITEMS.put(old, primary);
+			//? if <1.19 {
+			/*
+			defer(Registry.ITEM, previous, old);
+			*/
+			//? } else {
 			defer(BuiltInRegistries.ITEM, previous, old);
+			//? }
 		}
 		defer(registry, new ResourceLocation("hibarirail", path), value);
 	}
 
 
+	//? if <1.19 {
+	/*
+	private static Registry<?> currentEvent;
+	public static void register(IEventBus bus) { FacilityRegistration.listen(bus, HibariRailworksFacilities::onRegister); }
+	private static void onRegister(Registry<?> event) {
+		if (event.equals(Registry.BLOCK)) initializeBlocks();
+		else if (event.equals(Registry.BLOCK_ENTITY_TYPE)) initializeTypes();
+		else if (event.equals(Registry.ITEM)) initializeItems();
+	*/
+	//? } else {
 	private static RegisterEvent currentEvent;
 	public static void register(IEventBus bus) { bus.addListener(HibariRailworksFacilities::onRegister); }
 	private static void onRegister(RegisterEvent event) {
 		if (event.getRegistryKey().equals(Registries.BLOCK)) initializeBlocks();
 		else if (event.getRegistryKey().equals(Registries.BLOCK_ENTITY_TYPE)) initializeTypes();
 		else if (event.getRegistryKey().equals(Registries.ITEM)) initializeItems();
+	//? }
 		else return;
 		currentEvent = event;
 		try { registerAll(); } finally { currentEvent = null; }
 	}
 	private static <T> void defer(Registry<T> registry, ResourceLocation id, T value) {
+		//? if <1.19 {
+		/*
+		if (currentEvent == registry) FacilityRegistration.register(registry, id, value);
+		*/
+		//? } else {
 		if (!currentEvent.getRegistryKey().equals(registry.key())) return;
 		if (registry == BuiltInRegistries.BLOCK) currentEvent.register(Registries.BLOCK, id, () -> (Block) value);
 		else if (registry == BuiltInRegistries.ITEM) currentEvent.register(Registries.ITEM, id, () -> (Item) value);
 		else if (registry == BuiltInRegistries.BLOCK_ENTITY_TYPE) currentEvent.register(Registries.BLOCK_ENTITY_TYPE, id, () -> (BlockEntityType<?>) value);
 		else throw new IllegalArgumentException("Unsupported Hibari registry: " + registry);
+		//? }
 	}
 	public static java.util.List<Block> aliasBlocks(Block primary) {
 		Block old = oldBlock(primary);
@@ -332,6 +400,113 @@ public final class HibariRailworksFacilities {
 	}
 
 	public static void registerAll() {
+		//? if <1.19 {
+		/*
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "door_number_tool"), DOOR_NUMBER_TOOL);
+		registerRenamed(Registry.BLOCK, "mtr_psd_door", PSD_DOOR_BLOCK);
+		registerRenamed(Registry.BLOCK, "mtr_psd_glass", PSD_GLASS_BLOCK);
+		registerRenamed(Registry.BLOCK, "mtr_psd_glass_end", PSD_GLASS_END_BLOCK);
+		registerRenamed(Registry.BLOCK, "mtr_psd_glass_end_top", PSD_GLASS_END_TOP_BLOCK);
+		registerRenamed(Registry.BLOCK_ENTITY_TYPE, "mtr_psd_door", MAIN_PSD_DOOR_BLOCK_ENTITY_TYPE);
+		registerRenamed(Registry.BLOCK_ENTITY_TYPE, "mtr_psd_glass_end_top", MAIN_PSD_GLASS_END_TOP_BLOCK_ENTITY_TYPE);
+		registerRenamed(Registry.ITEM, "mtr_psd_door", MAIN_PSD_DOOR);
+		registerRenamed(Registry.ITEM, "mtr_psd_glass", MAIN_PSD_GLASS);
+		registerRenamed(Registry.ITEM, "mtr_psd_glass_end", MAIN_PSD_GLASS_END);
+		registerRenamed(Registry.BLOCK, "mtr_psd_glass_color_strip", PSD_GLASS_COLOR_STRIP_BLOCK);
+		registerRenamed(Registry.BLOCK, "mtr_psd_glass_color_strip_top", PSD_GLASS_COLOR_STRIP_TOP_BLOCK);
+		registerRenamed(Registry.BLOCK_ENTITY_TYPE, "mtr_psd_glass_color_strip_top", MAIN_PSD_GLASS_COLOR_STRIP_TOP_BLOCK_ENTITY_TYPE);
+		registerRenamed(Registry.ITEM, "mtr_psd_glass_color_strip", MAIN_PSD_GLASS_COLOR_STRIP);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "lanzhou_psd_door"), LANZHOU_PSD_DOOR_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "lanzhou_psd_glass"), LANZHOU_PSD_GLASS_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "lanzhou_psd_glass_end"), LANZHOU_PSD_GLASS_END_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "lanzhou_psd_top"), LANZHOU_PSD_TOP_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "lanzhou_psd_glass_end_top"), LANZHOU_PSD_END_TOP_BLOCK);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "lanzhou_psd_door"), LANZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "lanzhou_psd_top"), LANZHOU_PSD_TOP_BLOCK_ENTITY_TYPE);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "lanzhou_psd_glass_end_top"), LANZHOU_PSD_END_TOP_BLOCK_ENTITY_TYPE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "lanzhou_psd_door"), LANZHOU_PSD_DOOR);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "lanzhou_psd_glass"), LANZHOU_PSD_GLASS);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "lanzhou_psd_glass_end"), LANZHOU_PSD_GLASS_END);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "tokyu_psd_door"), TOKYU_PSD_DOOR_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "tokyu_psd_glass"), TOKYU_PSD_GLASS_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "tokyu_psd_glass_end"), TOKYU_PSD_GLASS_END_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "tokyu_psd_glass_color_strip"), TOKYU_PSD_GLASS_COLOR_STRIP_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "tokyu_psd_top"), TOKYU_PSD_TOP_BLOCK);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "tokyu_psd_door"), TOKYU_PSD_DOOR_BLOCK_ENTITY_TYPE);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "tokyu_psd_top"), TOKYU_PSD_TOP_BLOCK_ENTITY_TYPE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "tokyu_psd_door"), TOKYU_PSD_DOOR);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "tokyu_psd_glass"), TOKYU_PSD_GLASS);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "tokyu_psd_glass_end"), TOKYU_PSD_GLASS_END);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "tokyu_psd_glass_color_strip"), TOKYU_PSD_GLASS_COLOR_STRIP);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "guangzhou_psd_door_2017"), GUANGZHOU_PSD_DOOR_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "guangzhou_psd_glass_2017"), GUANGZHOU_PSD_GLASS_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "guangzhou_psd_glass_end_2017"), GUANGZHOU_PSD_GLASS_END_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "guangzhou_psd_glass_color_strip_2017"), GUANGZHOU_PSD_GLASS_COLOR_STRIP_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "guangzhou_psd_top_2017"), GUANGZHOU_PSD_TOP_BLOCK);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "guangzhou_psd_door_2017"), GUANGZHOU_PSD_DOOR_BLOCK_ENTITY_TYPE);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "guangzhou_psd_top_2017"), GUANGZHOU_PSD_TOP_BLOCK_ENTITY_TYPE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "guangzhou_psd_door_2017"), GUANGZHOU_PSD_DOOR);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "guangzhou_psd_glass_2017"), GUANGZHOU_PSD_GLASS);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "guangzhou_psd_glass_end_2017"), GUANGZHOU_PSD_GLASS_END);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "guangzhou_psd_glass_color_strip_2017"), GUANGZHOU_PSD_GLASS_COLOR_STRIP);
+		registerRenamed(Registry.BLOCK, "mtr_apg_door", APG_DOOR_BLOCK);
+		registerRenamed(Registry.BLOCK, "mtr_apg_glass", APG_GLASS_BLOCK);
+		registerRenamed(Registry.BLOCK, "mtr_apg_glass_end", APG_GLASS_END_BLOCK);
+		registerRenamed(Registry.BLOCK_ENTITY_TYPE, "mtr_apg_door", MAIN_APG_DOOR_BLOCK_ENTITY_TYPE);
+		registerRenamed(Registry.BLOCK_ENTITY_TYPE, "mtr_apg_glass", MAIN_APG_GLASS_BLOCK_ENTITY_TYPE);
+		registerRenamed(Registry.ITEM, "mtr_apg_door", MAIN_APG_DOOR);
+		registerRenamed(Registry.ITEM, "mtr_apg_glass", MAIN_APG_GLASS);
+		registerRenamed(Registry.ITEM, "mtr_apg_glass_end", MAIN_APG_GLASS_END);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "mtr_emergency_full"), MAIN_PSD_EMERGENCY_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "mtr_emergency_full_swing"), MAIN_PSD_EMERGENCY_BLOCK.doors.swing);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "mtr_emergency_full"), MAIN_PSD_EMERGENCY);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "mtr_emergency_full_wide"), MAIN_PSD_EMERGENCY_WIDE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "mtr_emergency_full_end"), MAIN_PSD_EMERGENCY_END);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_psd_door"), HOSHINO_PSD_DOOR_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_psd_glass"), HOSHINO_PSD_GLASS_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_psd_glass_end"), HOSHINO_PSD_GLASS_END_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_psd_top"), HOSHINO_PSD_TOP_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_emergency"), HOSHINO_EMERGENCY_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_emergency_swing"), HOSHINO_EMERGENCY_SWING_BLOCK);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "hoshino_psd_door"), HOSHINO_PSD_DOOR_BLOCK_ENTITY_TYPE);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "hoshino_psd_top"), HOSHINO_PSD_TOP_BLOCK_ENTITY_TYPE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_psd_door"), HOSHINO_PSD_DOOR);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_psd_glass"), HOSHINO_PSD_GLASS);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_psd_glass_end"), HOSHINO_PSD_GLASS_END);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_emergency"), HOSHINO_EMERGENCY);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_emergency_wide"), HOSHINO_EMERGENCY_WIDE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_emergency_end"), HOSHINO_EMERGENCY_END);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "lanzhou_emergency"), LANZHOU_EMERGENCY_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "lanzhou_emergency_swing"), LANZHOU_EMERGENCY_BLOCK.doors.swing);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "lanzhou_emergency"), LANZHOU_EMERGENCY);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "lanzhou_emergency_wide"), LANZHOU_EMERGENCY_WIDE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "lanzhou_emergency_end"), LANZHOU_EMERGENCY_END);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "tokyu_emergency"), TOKYU_EMERGENCY_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "tokyu_emergency_swing"), TOKYU_EMERGENCY_SWING_BLOCK);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "tokyu_emergency"), TOKYU_EMERGENCY);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "tokyu_emergency_wide"), TOKYU_EMERGENCY_WIDE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "tokyu_emergency_end"), TOKYU_EMERGENCY_END);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "guangzhou_emergency_2017"), GUANGZHOU_EMERGENCY_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "guangzhou_emergency_swing_2017"), GUANGZHOU_EMERGENCY_BLOCK.doors.swing);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "guangzhou_emergency_2017"), GUANGZHOU_EMERGENCY);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "guangzhou_emergency_wide_2017"), GUANGZHOU_EMERGENCY_WIDE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "guangzhou_emergency_end_2017"), GUANGZHOU_EMERGENCY_END);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "mtr_emergency_half"), MAIN_APG_EMERGENCY_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "mtr_emergency_half_swing"), MAIN_APG_EMERGENCY_BLOCK.doors.swing);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "mtr_emergency_half"), MAIN_APG_EMERGENCY_TYPE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "mtr_emergency_half"), MAIN_APG_EMERGENCY);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "mtr_emergency_half_wide"), MAIN_APG_EMERGENCY_WIDE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "mtr_emergency_half_end"), MAIN_APG_EMERGENCY_END);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_apg_door"), HOSHINO_APG_DOOR_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_apg_glass"), HOSHINO_APG_GLASS_BLOCK);
+		defer(Registry.BLOCK, new ResourceLocation("hibarirail", "hoshino_apg_glass_end"), HOSHINO_APG_GLASS_END_BLOCK);
+		defer(Registry.BLOCK_ENTITY_TYPE, new ResourceLocation("hibarirail", "hoshino_apg_door"), HOSHINO_APG_DOOR_BLOCK_ENTITY_TYPE);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_apg_door"), HOSHINO_APG_DOOR);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_apg_glass"), HOSHINO_APG_GLASS);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "hoshino_apg_glass_end"), HOSHINO_APG_GLASS_END);
+		defer(Registry.ITEM, new ResourceLocation("hibarirail", "utility_key"), UTILITY_KEY);
+		*/
+		//? } else {
 		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "door_number_tool"), DOOR_NUMBER_TOOL);
 		registerRenamed(BuiltInRegistries.BLOCK, "mtr_psd_door", PSD_DOOR_BLOCK);
 		registerRenamed(BuiltInRegistries.BLOCK, "mtr_psd_glass", PSD_GLASS_BLOCK);
@@ -435,9 +610,16 @@ public final class HibariRailworksFacilities {
 		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "hoshino_apg_glass"), HOSHINO_APG_GLASS);
 		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "hoshino_apg_glass_end"), HOSHINO_APG_GLASS_END);
 		defer(BuiltInRegistries.ITEM, new ResourceLocation("hibarirail", "utility_key"), UTILITY_KEY);
+		//? }
 	}
 
+	//? if <1.19 {
+	/*
+	public static void appendItems(java.util.function.Consumer<net.minecraft.world.level.ItemLike> output) {
+	*/
+	//? } else {
 	public static void appendItems(net.minecraft.world.item.CreativeModeTab.Output output) {
+	//? }
 		output.accept(DOOR_NUMBER_TOOL);
 		output.accept(UTILITY_KEY);
 		output.accept(MAIN_PSD_DOOR);

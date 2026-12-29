@@ -66,7 +66,13 @@ public final class DoorNumberClient {
 			final int count = packet.readVarInt();
 			client.execute(() -> {
 				if (client.screen instanceof DoorNumberPreviewScreen screen) screen.onResult(success, count);
+				//? if <1.19 {
+				/*
+				else if (client.player != null) client.player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent(
+				*/
+				//? } else {
 				else if (client.player != null) client.player.displayClientMessage(Component.translatable(
+				//? }
 						success ? "gui.hibarirail.door_number_saved" : "gui.hibarirail.door_number_failed", count), false);
 			});
 		});

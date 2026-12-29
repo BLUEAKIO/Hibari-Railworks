@@ -64,7 +64,13 @@ public final class DoorNumbers extends SavedData {
 		staged.setBatchCodes(anchors, inside, outside);
 		CompoundTag root = new CompoundTag();
 		root.put("data", staged.save(new CompoundTag()));
+		//? if <1.18 {
+		/*
+		root.putInt("DataVersion", SharedConstants.getCurrentVersion().getWorldVersion());
+		*/
+		//? } else {
 		root.putInt("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+		//? }
 		Files.createDirectories(directory);
 		Path temporary = Files.createTempFile(directory, DATA_NAME, ".tmp");
 		try {

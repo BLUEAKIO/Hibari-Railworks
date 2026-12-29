@@ -53,7 +53,13 @@ class PlatformCover extends BlockPSDTop {
 	public ItemStack getPickStack2(BlockView level, BlockPos pos, BlockState state) {
 		BlockState below = level.getBlockState(pos.down());
 		if (SwingEmergencyDoorBlock.supports(below.data, state.data)) {
+			//? if >=1.20.4 {
+			/*
+			return new ItemStack(new net.minecraft.world.item.ItemStack(((SwingEmergencyDoorBlock) below.data.getBlock()).doors.item(below.data.getValue(SwingEmergencyDoorBlock.PART))));
+			*/
+			//? } else {
 			return new ItemStack(below.data.getBlock().getCloneItemStack(level.data, pos.down().data, below.data));
+			//? }
 		}
 		if (HibariRailworksFacilities.coverFor(below.data.getBlock()) != this) return new ItemStack(net.minecraft.world.item.ItemStack.EMPTY);
 		return new ItemStack(new net.minecraft.world.item.ItemStack(below.data.getBlock().asItem()));

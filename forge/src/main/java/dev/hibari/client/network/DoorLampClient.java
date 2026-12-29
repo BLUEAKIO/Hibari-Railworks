@@ -22,7 +22,13 @@ public final class DoorLampClient {
 	private static final DoorLampClientCache CACHE = new DoorLampClientCache();
 	private DoorLampClient() { }
 	@SubscribeEvent public static void frame(TickEvent.RenderTickEvent event) { if (event.phase == TickEvent.Phase.START) CACHE.beginFrame(); }
+	//? if <1.19 {
+	/*
+	@SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggedOutEvent event) { CACHE.clear(); }
+	*/
+	//? } else {
 	@SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { CACHE.clear(); }
+	//? }
 	@SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
 		if (event.phase != TickEvent.Phase.END) return;
 		world();
@@ -42,7 +48,13 @@ public final class DoorLampClient {
 	private static void subscribe(Level level, BlockPos anchor) {
 		world();
 		var player = Minecraft.getInstance().player;
+		//? if <1.18 {
+		/*
+		if (player != null && net.minecraft.world.phys.Vec3.atCenterOf(anchor).distanceToSqr(player.position()) <= (double) DoorLampPackets.RANGE * DoorLampPackets.RANGE)
+		*/
+		//? } else {
 		if (player != null && anchor.distToCenterSqr(player.position()) <= (double) DoorLampPackets.RANGE * DoorLampPackets.RANGE)
+		//? }
 			HoshinoLampVisual.subscribe(level, anchor, CACHE);
 	}
 	public static DoorLampRules.Meaning meaning(Level level, BlockPos anchor) {

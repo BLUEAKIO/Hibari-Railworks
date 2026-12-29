@@ -5,7 +5,13 @@ import dev.hibari.client.network.DoorLampClient;
 import dev.hibari.door.MainApgDoorBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if <1.19 {
+/*
+import com.mojang.math.Vector3f;
+*/
+//? } else {
 import com.mojang.math.Axis;
+//? }
 import mtr.MTRClient;
 import mtr.block.BlockAPGGlass;
 import mtr.block.BlockAPGGlassEnd;
@@ -84,7 +90,13 @@ final class MtrDoorRenderer<T extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBa
 			VertexConsumer out = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
 			poses.pushPose();
 			poses.translate(0.5, 0, 0.5);
+			//? if <1.19 {
+			/*
+			poses.mulPose(Vector3f.YP.rotationDegrees(-facing.toYRot()));
+			*/
+			//? } else {
 			poses.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+			//? }
 			poses.translate(-0.5, 0, -0.5);
 			if (upper) renderLamp(entity, level, facing, right, apg, poses, out, light, overlay);
 			// The secondary panel telescopes behind the primary at half speed.
@@ -111,7 +123,13 @@ final class MtrDoorRenderer<T extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBa
 			Block neighbor = level.getBlockState(entity.getBlockPos().relative(outward)).getBlock();
 			if (!(neighbor instanceof BlockAPGGlass || neighbor instanceof BlockAPGGlassEnd)) return;
 		}
+		//? if <1.20 {
+		/*
+		int value = ((dev.hibari.mixin.mtr.DoorAccessor) (Object) entity).hibarirail$open();
+		*/
+		//? } else {
 		int value = entity.getOpenValue();
+		//? }
 		boolean lit = value > 0 && (value >= BlockPSDAPGDoorBase.MAX_OPEN_VALUE || (System.currentTimeMillis() / 500) % 2 == 0);
 		var lower = entity.getBlockPos().below();
 		lit = DoorLampClient.lit(level, right ? lower.relative(facing.getCounterClockWise()) : lower, lit);
@@ -131,7 +149,13 @@ final class MtrDoorRenderer<T extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBa
 	private static void draw(ResourceLocation id, PoseStack poses, VertexConsumer out, int light, int overlay) {
 		Minecraft minecraft = Minecraft.getInstance();
 		minecraft.getBlockRenderer().getModelRenderer().renderModel(poses.last(), out, null,
+				//? if <1.19 {
+				/*
+				((dev.hibari.client.mixin.DoorModelAccessor) minecraft.getModelManager()).hibarirail$models().getOrDefault(id, minecraft.getModelManager().getMissingModel()), 1, 1, 1, light, overlay);
+				*/
+				//? } else {
 				minecraft.getModelManager().getModel(id), 1, 1, 1, light, overlay);
+				//? }
 	}
 
 	@Override

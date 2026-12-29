@@ -1,6 +1,6 @@
-// Shared project conventions; loader-specific dependencies remain in their respective build.gradle files.
-if (JavaVersion.current() != JavaVersion.VERSION_17) {
-	throw new GradleException("Hibari Railworks requires JDK 17 for Gradle; current Java: " + System.getProperty('java.version'))
+// Settings shared by both loader projects. Loader dependencies stay in their own build files.
+if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21)) {
+	throw new GradleException('Run Gradle with JDK 21 and install JDK 17 for Minecraft.')
 }
 
 group = project.maven_group
@@ -11,19 +11,19 @@ ext.hibariRunDir = rootProject.file("run/${minecraft_version}-Hibari${mod_versio
 ext.hibariRailArtifactVersion = mtr4Target ? "${railVersion}+${minecraft_version}" : railVersion
 ext.hibariRailJar = rootProject.file("local-deps/${railBranch == 'YMTR' ? 'ymtr' : 'mtr'}/MTR-${project.name}-${hibariRailArtifactVersion}.jar")
 
-// Register after ForgeGradle's own afterEvaluate -> projectsEvaluated callback:
-// the plugin assigns runClient's group when it creates the task.
-afterEvaluate {
-	gradle.projectsEvaluated {
-		tasks.named('runClient') {
-			group = null
-			description = hibariLaunchLabel
-		}
-		if (project.name == 'fabric') {
-			tasks.named('runServer') { description = "$hibariLaunchLabel (server)" }
-		}
+if (project.hasProperty('hibariRuntimeChecks')) {
+	loom.runs.named('client') {
+		vmArg "-Dhibari.expectedGameDirectory=${project.hibariRunDir.absolutePath}"
+		vmArg "-Dhibari.expectedYmtrVersion=${project.railVersion}"
+		programArgs '--width', '1280', '--height', '800'
 	}
 }
+
+tasks.named('runClient') {
+	group = null
+	description = hibariLaunchLabel
+}
+tasks.named('runServer') { description = "$hibariLaunchLabel (server)" }
 
 base.archivesName = "HibariRail-MTRAddons-${project.name.capitalize()}-${project.minecraft_version}"
 // Add the railway branch to file names only, keeping the mod version and classifiers separate.
@@ -41,15 +41,50 @@ tasks.withType(ProcessResources).configureEach { filteringCharset = 'UTF-8' }
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
-	if (project.minecraft_version != '1.17.1' || name in ['compileJava', 'compileClientJava', 'compileTestJava']) options.release = 17
+	options.release = 17
 }
 
-sourceSets.main.java.srcDir(rootProject.file('common/src/main/java'))
-sourceSets.main.java.srcDir(rootProject.file("common/src/$minecraft_version/java"))
-sourceSets.main.java.srcDir("src/$minecraft_version/java")
-if (legacyMtr) sourceSets.main.resources.srcDir(rootProject.file('common/src/1.18.2/resources'))
+def node = rootProject.sourceNode
+ext.hibariPrepare = node.path + ':prepareSources'
+ext.hibariTree = node.layout.buildDirectory.dir('java').get()
+def loader = project.name
+ext.hibariSource = { path -> hibariTree.dir(path).asFile }
+ext.loaderSource = { path -> hibariSource("$loader/$path") }
+def shared = configurations.create('shared')
+def bundled = configurations.create('bundled')
+configurations.compileClasspath.extendsFrom(shared)
+if (loader == 'fabric') {
+	configurations.runtimeClasspath.extendsFrom(shared)
+	configurations.developmentFabric.extendsFrom(shared)
+}
+configurations.testCompileClasspath.extendsFrom(shared)
+configurations.testRuntimeClasspath.extendsFrom(shared)
+dependencies {
+	add('shared', project(path: ':common', configuration: 'namedElements')) { transitive = false }
+	add('bundled', project(path: ':common', configuration: 'transformProduction' + loader.capitalize())) { transitive = false }
+}
+sourceSets.main.java.exclude(rootProject.coreSources)
+tasks.named('jar', Jar) {
+	dependsOn bundled
+	from({ zipTree(bundled.singleFile) }) { include 'dev/hibari/**/*.class' }
+}
+tasks.named('sourcesJar', Jar) {
+	from(hibariSource('common/src/main/java')) { include rootProject.coreSources }
+}
+tasks.withType(JavaCompile).configureEach { dependsOn hibariPrepare }
+tasks.withType(Jar).configureEach { dependsOn hibariPrepare }
+sourceSets.main.java.setSrcDirs([loaderSource('src/main/java'), hibariSource('common/src/main/java'),
+		hibariSource("common/src/$minecraft_version/java"), loaderSource("src/$minecraft_version/java")])
+if (legacyMtr) {
+	sourceSets.main.resources.srcDir(rootProject.file('common/src/1.18.2/resources'))
+	tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '1000'] }
+}
 sourceSets.main.resources.srcDir(rootProject.file('resources'))
-sourceSets.test.java.srcDir(rootProject.file('common/src/test/java'))
+sourceSets.test.java.setSrcDirs([loaderSource('src/test/java'), hibariSource('common/src/test/java')])
+
+tasks.named('test', Test) {
+	failOnNoDiscoveredTests = false
+}
 
 def stationCodeTest = tasks.register('stationCodeRegressionTest', JavaExec) {
 	group = 'verification'
