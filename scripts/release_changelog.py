@@ -45,10 +45,12 @@ def change(kind, text, selector, targets):
 
 def parse_notes(body, targets):
     lines = body.splitlines()
-    draft.require(lines and lines[0].strip() == '## 更新内容', '缺少更新内容标题')
+    start = next((index for index, line in enumerate(lines) if line.strip()), 0)
+    if lines and lines[start].strip() == '## 更新内容':
+        start += 1
     kind = None
     changes = []
-    for number, line in enumerate(lines[1:], 2):
+    for number, line in enumerate(lines[start:], start + 1):
         stripped = line.strip()
         if not stripped or stripped.startswith('<!--') and stripped.endswith('-->'):
             continue

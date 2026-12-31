@@ -34,7 +34,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/release_changelog.py --github
       - uses: actions/upload-artifact@v7
+        id: archive
+        continue-on-error: true
         with:
+          retention-days: 3
           name: hibari-website-changelog
           path: build/changelog/changelog.json
           if-no-files-found: error
+      - name: Preserve complete export if artifact storage is unavailable
+        if: steps.archive.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          file=build/changelog/changelog.json
+          test -s "$file"
+          gzip -cn "$file" | base64 > "$RUNNER_TEMP/changelog.b64"
+          test "$(wc -c < "$RUNNER_TEMP/changelog.b64")" -lt 1000000
+          echo '::warning::Artifact upload failed. Recover changelog.json from the run summary.'
+          {
+            echo 'Copy the encoded block to changelog.b64 and run: `base64 -d changelog.b64 | gzip -dc > changelog.json`'
+            echo '~~~'
+            cat "$RUNNER_TEMP/changelog.b64"
+            echo '~~~'
+            sha256sum "$file"
+          } >> "$GITHUB_STEP_SUMMARY"

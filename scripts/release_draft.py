@@ -217,6 +217,17 @@ def draft_source(release):
     return target
 
 
+def check_draft_tag(tag, sha):
+    refs = api("git/matching-refs/tags/" + quote(tag))
+    for ref in refs:
+        if ref["ref"] != "refs/tags/" + tag:
+            continue
+        obj = ref["object"]
+        if obj["type"] == "tag":
+            obj = api("git/tags/" + obj["sha"])["object"]
+        require(obj["type"] == "commit" and obj["sha"] == sha, "Tag and draft targets differ")
+
+
 def plan():
     sha = os.environ["GITHUB_SHA"]
     tag = os.environ.get("REPAIR_TAG", "")
@@ -235,8 +246,7 @@ def plan():
         destination_info = {"release_id": release["id"], "draft": release["draft"]}
         if release["draft"]:
             sha = draft_source(release)
-            refs = api("git/matching-refs/tags/" + quote(tag))
-            require(not any(ref["ref"] == "refs/tags/" + tag for ref in refs), "Draft tag already exists")
+            check_draft_tag(tag, sha)
         else:
             obj = api("git/ref/tags/" + quote(tag))["object"]
             if obj["type"] == "tag":
@@ -329,6 +339,7 @@ def uploaded_assets(spec):
     current = destination(spec)
     if current["draft"]:
         require(draft_source(current) == spec["sha"], "Draft target changed during upload")
+        check_draft_tag(spec["tag"], spec["sha"])
     return asset_index(current)
 
 

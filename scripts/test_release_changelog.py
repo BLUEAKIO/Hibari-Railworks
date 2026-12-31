@@ -70,7 +70,10 @@ class ReleaseChangelogTest(unittest.TestCase):
 
     def test_invalid_format_or_unmatched_scope_fails(self):
         targets = json.loads(changelog.HISTORY.read_text(encoding='utf-8'))['v1.3.1']['targets']
-        for body in ('### 修复' + chr(10) + '- 修复显示',
+        body = '### 修复\r\n- 修复显示\r\n### 说明\r\n- 非强制更新\r\n**Full Changelog**: link'
+        self.assertEqual([item['text'] for item in changelog.parse_notes(body, targets)],
+                         ['修复显示', '非强制更新'])
+        for body in ('没有分类' + chr(10) + '- 修复显示',
                      '## 更新内容' + chr(10) + '### 不明分类' + chr(10) + '- 修复显示',
                      '## 更新内容' + chr(10) + '### 修复' + chr(10) + '- 【1.17.1】修复显示',
                      '## 更新内容' + chr(10) + '### 修复' + chr(10) + '<!-- 占位 -->'):

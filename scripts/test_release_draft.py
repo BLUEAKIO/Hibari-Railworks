@@ -338,6 +338,15 @@ class ReleaseDraftTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 draft.attach(spec, self.assets)
 
+    def test_draft_tag_must_match_commit(self):
+        ref = {'ref': 'refs/tags/v1.2.0', 'object': {'type': 'commit', 'sha': SHA}}
+        self.api.side_effect = [[ref], [ref], [ref], {'object': {'type': 'commit', 'sha': SHA}}]
+        draft.check_draft_tag('v1.2.0', SHA)
+        with self.assertRaisesRegex(ValueError, 'targets differ'):
+            draft.check_draft_tag('v1.2.0', PIN)
+        ref['object'] = {'type': 'tag', 'sha': PIN}
+        draft.check_draft_tag('v1.2.0', SHA)
+
     def test_manual_draft_must_be_unique_and_match_source(self):
         release = {'id': 42, 'tag_name': 'v1.2.0', 'draft': True, 'target_commitish': 'main'}
         with patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_dispatch', REPAIR_TAG='v1.2.0'):
